@@ -60,3 +60,13 @@ or noted accordingly.
 
 No major rewrite is proposed in this document. Remediation is phased in
 `DEVELOPMENT_ROADMAP.md` and requires approval before major changes.
+
+---
+
+## M3 Update (2026-12-19)
+
+- **Module 4 (Historical financial database) / Module 5 (Data explorer):** upgraded — 7 banks with verified data, 20 institution-year records, 262 observations; core audited indicators complete for all records.
+- **Module 16 (AI financial research assistant):** upgraded from mock to **partially implemented** — client-side LLM integration (OpenAI/Mistral/Gemini) with trust-compliant prompting, RAG-style context building over `verified_dataset.json`, inline citation links, and automatic keyword-engine fallback. Live API calls require the user's own API key; only mocked-transport tests are run in CI.
+- **Module 24 (Data administration & verification):** upgraded — validator now flags restatements, duplicate documents, >200% YoY anomalies and coverage gaps.
+- **Module 20 (Management report generator):** upgraded — methodology/limitations section, data-quality disclosures and source reference appendix.
+- **Still missing / deferred:** NBE industry aggregates (`data/industry_aggregates.json`, true market-share denominators); deposit-mix visualization; operational metrics (branches/employees/customers/digital users) for the four M3-added banks; Hibret and Awash extraction; NIB 2024/25 (download failed — NIB 2022/23 used instead).

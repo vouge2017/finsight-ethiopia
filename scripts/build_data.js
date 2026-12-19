@@ -47,16 +47,22 @@ function rowsFor(instId) {
     .filter(o => o.institution_id === instId)
     .map(o => o.fiscal_year))];
   return keys.map(fy => {
-    const obs = dataset.observations.filter(o => o.institution_id === instId && o.fiscal_year === fy);
+    const allObs = dataset.observations.filter(o => o.institution_id === instId && o.fiscal_year === fy);
+    const ownObs = allObs.filter(o => !o.is_comparative);
+    const obs = ownObs.length ? ownObs : allObs;
     const val = m => {
-      const o = obs.find(x => x.metric === m);
+      // Prefer the institution's own report; fall back to comparative columns
+      // from other reports when the own report does not carry the metric.
+      const o = allObs.find(x => x.metric === m && !x.is_comparative) || allObs.find(x => x.metric === m);
       return o ? o.value : null;
     };
     const doc = docs[obs[0].source_document_id];
     const inst = institutions[instId];
     const nii = val('nii');
     const totalOI = val('total_operating_income');
-    const nonii = (totalOI !== null && nii !== null)
+    const reportedNonii = val('nonii');
+    const nonii = reportedNonii !== null ? reportedNonii
+      : (totalOI !== null && nii !== null)
       ? Math.round((totalOI - nii) * 1000) / 1000
       : (val('fee_commission_income') !== null && val('other_income') !== null
           ? Math.round((val('fee_commission_income') + val('other_income')) * 1000) / 1000
@@ -94,7 +100,8 @@ fs.writeFileSync(
 );
 
 // Per-institution wide CSVs (app-import compatible + component columns)
-for (const instId of ['dashen', 'wegagen', 'boa']) {
+const institutionsWithData = [...new Set(dataset.observations.map(o => o.institution_id))];
+for (const instId of institutionsWithData) {
   fs.writeFileSync(path.join(DATA, `${instId}.csv`), toCSV(WIDE_COLS, rowsFor(instId)));
 }
 

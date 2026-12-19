@@ -351,10 +351,25 @@
             <div class="card-head">
               <div>
                 <div class="card-title">Ask FinSight — Research Assistant</div>
-                <div class="card-sub">Offline data-engine demo (answers strictly from your loaded dataset + citations)</div>
+                <div class="card-sub">Source-grounded answers from your verified dataset; live LLM optional</div>
               </div>
-              <span class="pill amber">Demo Engine</span>
+              <span class="pill amber" id="aiEnginePill">Keyword Engine</span>
             </div>
+
+            <details class="no-print" style="margin-bottom:10px;">
+              <summary class="small" style="cursor:pointer;">AI settings (optional — OpenAI / Mistral / Gemini)</summary>
+              <div class="row mt-12">
+                <select id="aiProvider">
+                  <option value="openai">OpenAI</option>
+                  <option value="mistral">Mistral</option>
+                  <option value="gemini">Gemini</option>
+                </select>
+                <input type="text" id="aiModel" placeholder="Model (e.g. gpt-4o-mini)" />
+                <input type="password" id="aiKey" placeholder="API key (browser storage only)" />
+                <button type="button" class="btn sm" onclick="saveAISettings()">Save</button>
+              </div>
+              <p class="small muted" id="aiStatus"></p>
+            </details>
 
             <div class="chip-row" style="margin-bottom:12px;">
               <button type="button" class="chip" onclick="askPreset('Which institution had the highest deposit growth?')">Highest deposit growth?</button>
@@ -532,6 +547,7 @@
 
 <script src="js/validator.js" defer></script>
 <script src="js/analytics.js" defer></script>
+<script src="js/ai_engine.js" defer></script>
 <script src="data/verified_dataset.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>

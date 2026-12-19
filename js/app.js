@@ -189,17 +189,26 @@ function buildRowsFromDataset(dataset) {
     const parts = k.split("|");
     const inst = institutions[parts[0]];
     const fy = parts[1];
-    const doc = docs[obs[0].source_document_id];
-    const val = m => { const o = obs.find(x => x.metric === m); return o ? o.value : null; };
+    const ownObs = obs.filter(o => !o.is_comparative);
+    const primaryObs = ownObs.length ? ownObs : obs;
+    const doc = docs[primaryObs[0].source_document_id];
+    const val = m => {
+      // Prefer the institution's own report; fall back to comparative columns
+      // from other reports when the own report does not carry the metric.
+      const o = obs.find(x => x.metric === m && !x.is_comparative) || obs.find(x => x.metric === m);
+      return o ? o.value : null;
+    };
     const verification = {};
     obs.forEach(o => { verification[o.metric] = o.verification_status; });
     const nii = val("nii");
     const totalOI = val("total_operating_income");
-    const nonii = (totalOI !== null && nii !== null)
+    const reportedNonii = val("nonii");
+    const nonii = reportedNonii !== null ? reportedNonii
+      : (totalOI !== null && nii !== null)
       ? Math.round((totalOI - nii) * 1000) / 1000
       : (val("fee_commission_income") !== null && val("other_income") !== null
           ? Math.round((val("fee_commission_income") + val("other_income")) * 1000) / 1000 : null);
-    const statuses = new Set(obs.map(o => o.verification_status));
+    const statuses = new Set(primaryObs.map(o => o.verification_status));
     rows.push({
       name: inst.name, sector: inst.sector, tier: inst.tier, year: fy,
       assets: val("assets"), deposits: val("deposits"), loans: val("net_loans"), equity: val("equity"),
@@ -213,7 +222,7 @@ function buildRowsFromDataset(dataset) {
       other_income: val("other_income"),
       gross_loans: val("gross_loans"), net_loans: val("net_loans"),
       source_title: doc.title, source_url: doc.url,
-      source_page: [...new Set(obs.map(o => `${o.statement_or_section} p.${o.printed_page} (PDF p.${o.pdf_page})`))].join("; "),
+      source_page: [...new Set(primaryObs.map(o => `${o.statement_or_section} p.${o.printed_page} (PDF p.${o.pdf_page})`))].join("; "),
       status: statuses.size === 1 && statuses.has("verified_audited") ? "Verified (Audited)" : "Mixed — field statuses in citation",
       verification, observations: obs
     });
@@ -288,8 +297,10 @@ function updateBanner() {
     const ds = verifiedDataset();
     const counts = { verified_audited: 0, verified_narrative: 0, derived_estimated: 0, extracted_pending_review: 0 };
     if (ds) ds.observations.forEach(o => { if (counts[o.verification_status] !== undefined) counts[o.verification_status]++; });
+    const instCount = new Set(RAW_DATA.map(r => r.name)).size;
+    const lastUpdated = ds && ds.meta && ds.meta.last_updated ? ds.meta.last_updated : "n/a";
     b.className = "banner custom";
-    b.innerHTML = `<div><strong>VERIFIED ETHIOPIAN DATA ACTIVE:</strong> ${RAW_DATA.length} institution-year records · field-level trust: <span style="color:var(--accent)">✓ ${counts.verified_audited} audited</span> · <span style="color:var(--blue)">${counts.verified_narrative} narrative</span> · <span style="color:var(--amber)">${counts.derived_estimated} derived/approx</span>. Click [Src] or any indicator for page-level citations, formulas &amp; inputs.</div><div><button class="link-btn" onclick="switchView('data')">Data center →</button></div>`;
+    b.innerHTML = `<div><strong>VERIFIED ETHIOPIAN DATA ACTIVE:</strong> ${instCount} institutions · ${RAW_DATA.length} institution-year records · Last updated: ${esc(lastUpdated)} · field-level trust: <span style="color:var(--accent)">✓ ${counts.verified_audited} audited</span> · <span style="color:var(--blue)">${counts.verified_narrative} narrative</span> · <span style="color:var(--amber)">${counts.derived_estimated} derived/approx</span>. Click [Src] or any indicator for page-level citations, formulas &amp; inputs.</div><div><button class="link-btn" onclick="switchView('data')">Data center →</button></div>`;
   } else {
     b.className = "banner";
     b.innerHTML = `<div><strong>DEMO MODE · ILLUSTRATIVE DATA:</strong> Pre-loaded figures use fictional sample institutions (ETB) to demonstrate capabilities — <u>not</u> audited Ethiopian bank numbers.</div><div><button class="link-btn" onclick="switchView('data')">Import verified NBE / bank CSV &amp; citations →</button></div>`;
@@ -812,10 +823,29 @@ function renderCompare() {
       if (rel < 0.03) pos = `<span class="pill blue">Near Avg</span>`;
       else pos = good ? `<span class="pill green">Above Peers</span>` : `<span class="pill amber">Below Peers</span>`;
     }
+    // M3: Best/Worst in group highlight + coverage % per metric row
+    const group = [focus, ...peers];
+    const vals = group.map(r => nOrNull(r[m.key])).filter(v => v !== null);
+    const coverage = group.length ? (vals.length / group.length) * 100 : 0;
+    let bestName = null, worstName = null;
+    if (m.higherBetter !== null && vals.length >= 2) {
+      const bestVal = m.higherBetter ? Math.max(...vals) : Math.min(...vals);
+      const worstVal = m.higherBetter ? Math.min(...vals) : Math.max(...vals);
+      const bestRow = group.find(r => nOrNull(r[m.key]) === bestVal);
+      const worstRow = group.find(r => nOrNull(r[m.key]) === worstVal);
+      bestName = bestRow ? bestRow.name : null;
+      worstName = worstRow && worstRow.name !== bestName ? worstRow.name : null;
+    }
+    const cell = (r, isFocus) => {
+      let c = m.fmt(r[m.key]);
+      if (bestName === r.name) c += ` <span class="pill green" title="Best in group">Best</span>`;
+      if (worstName === r.name) c += ` <span class="pill red" title="Worst in group">Worst</span>`;
+      return `<td class="num"${isFocus ? ' style="font-weight:700;color:var(--accent)"' : ""}>${c}</td>`;
+    };
     html += `<tr>
-      <td><strong class="src-tag" onclick="openCitation('${inlineArg(focus.name)}', '${inlineArg(year)}')" title="Citation, formula &amp; inputs">${m.label}</strong></td>
-      <td class="num" style="font-weight:700;color:var(--accent)">${m.fmt(fv)}</td>
-      ${peers.map(p => `<td class="num">${m.fmt(p[m.key])}</td>`).join("")}
+      <td><strong class="src-tag" onclick="openCitation('${inlineArg(focus.name)}', '${inlineArg(year)}')" title="Citation, formula &amp; inputs">${m.label}</strong> <span class="small muted">· ${coverage.toFixed(0)}% cov</span></td>
+      ${cell(focus, true)}
+      ${peers.map(p => cell(p, false)).join("")}
       <td class="num">${m.fmt(pa)}</td>
       <td>${pos}</td>
     </tr>`;
@@ -1037,6 +1067,7 @@ function initChat() {
     <div class="msg-meta">FinSight Research Engine · Grounded in Active Dataset</div>
     Ask a question or click a prompt above. Every number is computed directly from the loaded records with source links.
   </div>`;
+  aiStatus();
 }
 
 let chatSeq = 0;
@@ -1053,6 +1084,45 @@ function withChart(html, items, fmt) {
   return html + `<div class="chart-box mt-12" id="${activeChatId}"></div>`;
 }
 
+const AI_KEYS = { provider: "finsight_ai_provider", model: "finsight_ai_model", key: "finsight_ai_key" };
+function getAISettings() {
+  try {
+    return {
+      provider: localStorage.getItem(AI_KEYS.provider) || "openai",
+      model: localStorage.getItem(AI_KEYS.model) || "",
+      apiKey: localStorage.getItem(AI_KEYS.key) || ""
+    };
+  } catch (e) { return { provider: "openai", model: "", apiKey: "" }; }
+}
+function saveAISettings() {
+  const provider = document.getElementById("aiProvider").value;
+  const model = document.getElementById("aiModel").value.trim();
+  const apiKey = document.getElementById("aiKey").value.trim();
+  try {
+    localStorage.setItem(AI_KEYS.provider, provider);
+    localStorage.setItem(AI_KEYS.model, model);
+    if (apiKey) localStorage.setItem(AI_KEYS.key, apiKey);
+    else localStorage.removeItem(AI_KEYS.key);
+  } catch (e) {}
+  const s = getAISettings();
+  document.getElementById("aiKey").value = "";
+  aiStatus();
+  return s;
+}
+function aiStatus() {
+  const s = getAISettings();
+  const status = document.getElementById("aiStatus");
+  const pill = document.getElementById("aiEnginePill");
+  const configured = !!s.apiKey;
+  if (status) status.textContent = configured
+    ? `AI configured: ${s.provider} / ${s.model || "default model"}. Key stored in this browser only.`
+    : "No API key configured — the offline keyword engine is used. Add a key above to enable live AI answers.";
+  if (pill) {
+    pill.textContent = configured ? `AI: ${s.provider}` : "Keyword Engine";
+    pill.className = "pill " + (configured ? "green" : "amber");
+  }
+}
+
 function handleAsk(e) {
   e.preventDefault();
   const inp = document.getElementById("chatInput");
@@ -1060,11 +1130,53 @@ function handleAsk(e) {
   if (!q) return;
   inp.value = "";
 
-  activeChatId = `chatChart-${++chatSeq}`;
-  pendingChart = null;
-
   const log = document.getElementById("chatLog");
   log.innerHTML += `<div class="msg user">${esc(q)}</div>`;
+
+  const settings = getAISettings();
+  const ds = verifiedDataset();
+  if (!settings.apiKey || !ds || !(typeof globalThis !== "undefined" && globalThis.FinSightAI)) {
+    askKeyword(q); // graceful fallback: offline keyword engine
+    return;
+  }
+  askAI(q, settings, ds);
+}
+
+async function askAI(q, settings, ds) {
+  const log = document.getElementById("chatLog");
+  const thinkingId = `chat-thinking-${++chatSeq}`;
+  log.innerHTML += `<div class="msg ai" id="${thinkingId}"><div class="msg-meta">FinSight AI · ${esc(settings.provider)}</div>Thinking…</div>`;
+  log.scrollTop = log.scrollHeight;
+  const AI = globalThis.FinSightAI;
+  const context = AI.buildContext(q, ds);
+  let res;
+  try {
+    res = await AI.callAI({
+      apiKey: settings.apiKey, provider: settings.provider, model: settings.model,
+      systemPrompt: AI.buildSystemPrompt(), context, query: q
+    });
+  } catch (err) {
+    res = { ok: false, reason: "network_error", error: String(err && err.message || err) };
+  }
+  const box = document.getElementById(thinkingId);
+  if (res.ok) {
+    box.innerHTML = `<div class="msg-meta">FinSight AI · ${esc(res.provider)} / ${esc(res.model)} · grounded in verified dataset</div>${AI.formatResponse(res.text, getInstitutions("ALL"))}`;
+  } else {
+    box.innerHTML = `<div class="msg-meta">AI unavailable (${esc(res.reason)}: ${esc(res.error || "")}) — falling back to the offline keyword engine</div>`;
+    const ans = answerQuery(q);
+    log.innerHTML += `<div class="msg ai"><div class="msg-meta">FinSight Research Engine · fallback</div>${ans}</div>`;
+    if (pendingChart) {
+      renderHBarChart(activeChatId, pendingChart.items, pendingChart.fmt);
+      pendingChart = null;
+    }
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+function askKeyword(q) {
+  activeChatId = `chatChart-${++chatSeq}`;
+  pendingChart = null;
+  const log = document.getElementById("chatLog");
   const ans = answerQuery(q);
   log.innerHTML += `<div class="msg ai"><div class="msg-meta">FinSight Research Engine · ${esc(document.getElementById("globalYear").value)}</div>${ans}</div>`;
   if (pendingChart) {
@@ -1179,6 +1291,21 @@ function renderReport() {
     peer: "Peer Benchmarking Summary"
   };
 
+  // M3: data-quality disclosures + source reference appendix for real data
+  let qualitySummary = "Synthetic demo record — figures are illustrative, not audited.";
+  let appendix = `<p class="small muted">No field-level observations available for this record (synthetic demo dataset).</p>`;
+  if (r.observations && r.observations.length) {
+    const counts = {};
+    r.observations.forEach(o => { counts[o.verification_status] = (counts[o.verification_status] || 0) + 1; });
+    qualitySummary = Object.entries(counts).map(([k, v]) => `${v} × ${k}`).join(" · ");
+    appendix = `<div class="table-wrap"><table><thead><tr><th>Field</th><th class="num">Value</th><th>Status</th><th>Citation / derivation</th></tr></thead><tbody>${r.observations.map(o => `<tr>
+      <td>${esc(o.metric)}</td>
+      <td class="num">${o.value === null ? "—" : fmtNum(o.value, 3)}</td>
+      <td>${esc(o.verification_status)}</td>
+      <td class="muted">${esc(o.statement_or_section)} p.${esc(o.printed_page)} (PDF p.${esc(o.pdf_page)})${o.derivation_note ? " · " + esc(o.derivation_note) : ""}${o.notes ? " · " + esc(o.notes) : ""}</td>
+    </tr>`).join("")}</tbody></table></div>`;
+  }
+
   el.innerHTML = `
     <div style="border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:12px;">
       <div class="small muted">FINSIGHT ETHIOPIA · ${DATA_MODE === "demo" ? "ILLUSTRATIVE DEMO BRIEF (NOT AUDITED)" : "CUSTOM DATASET BRIEF"}</div>
@@ -1215,6 +1342,19 @@ function renderReport() {
 
     <h3>4. Source &amp; Methodology Note</h3>
     <p class="small muted">Source: ${esc(r.source_title)} (${esc(r.source_page || "n/a")}) · Status: <strong>${esc(r.status)}</strong>. ROA and ROE use average opening/closing balances where prior-year data exists. Peer averages are unweighted means of covered same-sector institutions (${peers.length} peers).</p>
+
+    <h3>5. Methodology, Data Quality &amp; Limitations</h3>
+    <ul>
+      <li>Missing or undisclosed values are <strong>null</strong> (unknown), never zero; averages and charts skip null values.</li>
+      <li>Verification statuses: verified_audited (audited IFRS statements) · verified_narrative (Directors'/management narrative) · derived_estimated (algebraically derived or approximate, with derivation note) · extracted_pending_review · synthetic_demo.</li>
+      <li>Field-level quality for this record: ${esc(qualitySummary)}</li>
+      <li>YoY growth is computed only between consecutive fiscal years; multi-year spans expose CAGR with years_span instead of a misleading 1-year figure.</li>
+      <li>Comparability warnings may apply: gross vs net loans, FX/trading income treatment, standalone vs consolidated statements, and restatements flagged by the validator.</li>
+      <li>Peer averages are unweighted and cover only institutions in this dataset; they are not industry totals.</li>
+    </ul>
+
+    <h3>6. Source Reference Appendix</h3>
+    ${appendix}
   `;
 }
 
