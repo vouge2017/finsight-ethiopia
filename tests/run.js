@@ -40,6 +40,8 @@ const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8')
 
 const FinSightAnalytics = require('../js/analytics.js');
 const FinSightValidator = require('../js/validator.js');
+const DatasetRegression = require('../scripts/check_dataset_regression.js');
+const AdvisoryEvidence = require('../scripts/build_advisory_evidence.js');
 globalThis.FinSightAnalytics = FinSightAnalytics;
 globalThis.FinSightValidator = FinSightValidator;
 const FinSightAI = require('../js/ai_engine.js');
@@ -350,6 +352,61 @@ test('M2: validator passes canonical dataset and rejects broken records', () => 
   const t2 = broken2.observations.find(o => o.verification_status === 'derived_estimated');
   delete t2.derivation_note;
   assert.strictEqual(V.validateDataset(broken2).ok, false, 'derived_estimated without derivation_note must fail');
+});
+
+test('REP-003: current canonical dataset matches measured regression baseline', () => {
+  const baseline = require('../data/dataset_regression_baseline.json');
+  assert.strictEqual(baseline.baseline_status, 'initial_measured_snapshot_review_required');
+  assert.strictEqual(baseline.baseline_owner_approval, null, 'owner approval must not be invented');
+  assert.deepStrictEqual(DatasetRegression.compareBaseline(verifiedData, baseline).errors, []);
+});
+
+test('REP-003: detects deleted and silently changed observations while allowing additions', () => {
+  const baseline = DatasetRegression.createBaseline({
+    institutions: [{ id: 'i1', name: 'Alpha' }],
+    source_documents: [{ id: 'd1', title: 'Report' }],
+    observations: [{ id: 'o1', institution_id: 'i1', fiscal_year: '2024/25', metric: 'assets', value: 100, verification_status: 'verified_audited' }],
+  }, 'Synthetic regression fixture baseline for unit test');
+  const changed = { institutions: [{ id: 'i1', name: 'Alpha' }], source_documents: [{ id: 'd1', title: 'Report' }], observations: [
+    { id: 'o1', institution_id: 'alpha', fiscal_year: '2024/25', metric: 'assets', value: 99, verification_status: 'verified_audited' },
+  ] };
+  const errors = DatasetRegression.compareBaseline(changed, baseline).errors;
+  assert.ok(errors.some(e => e.includes('Changed observation fingerprint: o1')));
+  const removed = { institutions: [], source_documents: [], observations: [] };
+  const removedErrors = DatasetRegression.compareBaseline(removed, baseline).errors;
+  assert.ok(removedErrors.some(e => e.includes('Removed observation: o1')));
+  const added = { institutions: [{ id: 'i1', name: 'Alpha' }, { id: 'i2', name: 'Beta' }], source_documents: [{ id: 'd1', title: 'Report' }], observations: [
+    { id: 'o1', institution_id: 'i1', fiscal_year: '2024/25', metric: 'assets', value: 100, verification_status: 'verified_audited' },
+    { id: 'o2', institution_id: 'i2', fiscal_year: '2024/25', metric: 'assets', value: 200, verification_status: 'verified_audited' },
+  ] };
+  assert.deepStrictEqual(DatasetRegression.compareBaseline(added, baseline).errors, []);
+  const metadataBaseline = DatasetRegression.createBaseline({ meta: { units: { monetary: 'ETB M' } }, institutions: [], source_documents: [], observations: [] }, 'Metadata fingerprint regression fixture');
+  const metadataChanged = DatasetRegression.compareBaseline({ meta: { units: { monetary: 'Birr' } }, institutions: [], source_documents: [], observations: [] }, metadataBaseline);
+  assert.ok(metadataChanged.errors.some(e => e.includes('Dataset metadata changed')));
+});
+
+test('REP-003 baseline updates require an explicit reason', () => {
+  assert.throws(() => DatasetRegression.createBaseline({ institutions: [], source_documents: [], observations: [] }, 'short'), /at least 12 characters/);
+});
+
+test('ADV-002: deterministic evidence packet preserves citations and excludes unresolved conflicts', () => {
+  const packet = AdvisoryEvidence.buildAdvisoryEvidence(verifiedData, { fiscalYear: '2023/24', institutionIds: ['cbo'] });
+  assert.strictEqual(packet.artifact_status, 'candidate_evidence_not_a_publication');
+  assert.strictEqual(packet.guardrails.industry_market_share_computed, false);
+  const cbo = packet.records[0];
+  const otherIncome = cbo.metrics.find(m => m.metric === 'other_income');
+  assert.strictEqual(otherIncome.value, null);
+  assert.strictEqual(otherIncome.evidence_state, 'conflict_excluded');
+  assert.strictEqual(otherIncome.alternatives.length, 2);
+  assert.ok(otherIncome.alternatives.every(a => a.source_document_id && a.pdf_page));
+  const loans = cbo.metrics.find(m => m.metric === 'net_loans');
+  assert.notStrictEqual(loans.value, null);
+  assert.ok(loans.citation.source_document_id && loans.citation.pdf_page);
+  const zemen = AdvisoryEvidence.buildAdvisoryEvidence(verifiedData, { fiscalYear: '2024/25', institutionIds: ['zemen'] }).records[0];
+  for (const metric of ['assets', 'liabilities', 'deposits']) {
+    assert.strictEqual(zemen.metrics.find(m => m.metric === metric).value, null, `${metric} conflict must not be selected`);
+  }
+  assert.throws(() => AdvisoryEvidence.buildAdvisoryEvidence(verifiedData, { fiscalYear: '24/25' }), /YYYY\/YY/);
 });
 
 test('M2: buildRowsFromDataset derives nonii correctly and keeps components', () => {

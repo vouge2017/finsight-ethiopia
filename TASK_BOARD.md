@@ -16,7 +16,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 | DOC-002 | Implement local PDF inventory utility | IMPLEMENTED / REVIEW_REQUIRED | — | Folder picker/CLI, recursive scan, stable IDs/checksums, pypdf metadata, CSV+JSON exports; tested with synthetic fixtures. Windows execution remains user validation. |
 | DOC-003 | Assess PDF validity and text/OCR needs | IMPLEMENTED / REVIEW_REQUIRED | DOC-002 | Corrupt/empty/encrypted/readable files reported; page text availability estimate; OCR is not performed. |
 | DOC-004 | Generate institution/year coverage and exceptions | IMPLEMENTED / REVIEW_REQUIRED | DOC-002 | Provisional filename candidates, coverage CSV, and exceptions generated; user must review ambiguous classifications. |
-| REP-003 | Add dataset regression gate | TODO | — | CI detects unexplained observation/source/coverage losses against an approved manifest. |
+| REP-003 | Add dataset regression gate | IMPLEMENTED / REVIEW_REQUIRED | Current canonical M3 snapshot | `scripts/check_dataset_regression.js`, `data/dataset_regression_baseline.json`, CI and tests detect missing/changed institutions, sources, observations, and coverage; additions allowed. Initial measured baseline is explicitly marked owner-review-required, not approved. |
 
 ## P1 — Extraction and review (do not start bulk publishing before pilot)
 
@@ -53,10 +53,10 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 | EXT-002 | Financial/operational table extraction pilot | BLOCKED / P0 | Five accessible PDFs + reviewed gold pages; founder supplies local sample or sanitized excerpts | Table/cell candidate preserving raw unit, page and excerpts; measured cell accuracy against gold; reviewer signs off | Build isolated adapter on synthetic samples meanwhile; do not publish |
 | EXT-003 | Selective OCR | READY / P1 | DF-02 text quality and licensed OCR choice | Optional OCR only for chosen no-text pages, coordinates/confidence logged; verify language/hardware/license; text/native-vs-OCR provenance | Technology/license review before dependency addition |
 | VAL-008 | Financial review and approval workflow | READY / P0 | Observation schema and source evidence | Candidate/reviewed/approved states, reviewer/date, approve/correct/reject history; publication export excludes unapproved | Define minimal non-destructive staging schema |
-| REP-003 | Dataset regression baseline | READY / P0 | Approved canonical manifest | CI fails on unexplained observation/source/coverage loss; intentional changes require baseline update | Generate current measured baseline and test CI gate |
+| REP-003 | Dataset regression baseline | IMPLEMENTED / REVIEW_REQUIRED / P0 | Canonical dataset; owner acceptance of initial snapshot still pending | `scripts/check_dataset_regression.js`, initial measured manifest and CI check; fails on removals/silent edits; additions allowed; update requires explicit reason | Founder/reviewer accepts or revises initial baseline policy; continue using the gate meanwhile |
 | OSS-001 | Hire-Your-McK technical/license evaluation | REVIEW_REQUIRED | Completed report pinned to commit | Founder/advisor decision recorded before reuse; report itself does not approve adoption | Review `docs/architecture/OPEN_SOURCE_EVALUATION.md` |
-| ADV-001 | Advisory output specification | READY / P1 | Business/reviewer requirements | Evidence schema and output acceptance rubric; separate publication center from user reports | Draft schema from canonical dataset, no external dependency |
-| ADV-002 | Financial evidence adapter | READY / P1 | ADV-001; trusted formulas | Read-only export from approved observations and deterministic metrics; conflicts/missing values disclosed | Start with synthetic fixture then reconcile canonical input |
+| ADV-001 | Advisory output specification | IMPLEMENTED / REVIEW_REQUIRED / P1 | Canonical schema and existing trust rules | JSON schema contract is implemented in `scripts/build_advisory_evidence.js`; candidate artifact, provenance, conflicts, nulls, estimates and publication guardrails are explicitly modeled | Financial/editorial reviewer approves labels and required output fields before client publication |
+| ADV-002 | Financial evidence adapter | IMPLEMENTED / REVIEW_REQUIRED / P1 | Canonical observations; no external package | `scripts/build_advisory_evidence.js` creates deterministic, cited JSON packets; conflicts are null/excluded, pending/estimated states labeled, no market share; synthetic and canonical tests pass | Financial reviewer confirms output labels and source-eligibility policy; no publication/PPTX claims |
 | ADV-003 | Editable PowerPoint generation | READY / P1 | ADV-001/002; license decision for renderer | Deterministic no-LLM PPTX; native editable charts; machine-checked values/source mapping | Isolated prototype; no copied external code pending approval |
 | ADV-004 | Excel sources/calculations workbook | READY / P1 | ADV-001/002 | Formula/source workbook reconciles exactly with calculation engine and report spec | Bundle workbook only after tests |
 | ADV-005 | Financial presentation QA | READY / P1 | ADV-003/004 | Automated consistency checks plus documented human review; no unresolved conflicts silently included | Create report-to-dataset reconciliation tests |
@@ -67,13 +67,21 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 ## Current execution queue
 
-1. **EXT-001/DF-02-001:** run page text extraction on an authorized local sample using `data_factory\\run_extract_text.bat`; keep outputs private, share only reviewed summary.
-2. **DF-01-PILOT / DOC-001:** run inventory against founder's local collection, reconcile actual acquisition outcomes and counts; keep PDFs/registry private.
-3. **REP-003:** add approved dataset-regression manifest and CI tests.
-4. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
-5. **ADV-001/002:** define evidence adapter/spec and synthetic deterministic export; then prototype PPTX/XLSX output.
-6. **EXT-002/EXT-007:** obtain five authorized reports and reviewer-annotated gold values; measure extraction accuracy and effort.
-7. **AI-002:** build evidence-backed golden Q&A fixtures and abstention tests before live provider evaluation.
+1. **REP-003 review:** owner/advisor reviews the measured baseline policy; acceptance is not inferred. The CI gate is active meanwhile.
+
+## Completion evidence — 2026-12-19
+
+- **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. CI invokes the check. Initial measured manifest remains review-required with no owner approval asserted.
+- **ADV-001/002:** `node scripts/build_advisory_evidence.js --year 2023/24 --institutions cbo` produced a local, deterministic packet; CBO's three conflicting metrics were explicitly null/excluded and alternative sources/pages retained. Automated fixture tests include Zemen 2024/25 conflicts. No customer-ready publication or real-data update was produced.
+2. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
+3. **ADV-005:** implement candidate-packet quality checks and cross-field/source reconciliation; current JSON evidence adapter is implemented but no presentation rendering exists.
+4. **DF-01-PILOT / DOC-001:** founder runs inventory on the local collection and reconciles actual acquisition outcomes; keep PDFs/registry private.
+5. **EXT-001/DF-02-001:** founder reviews DF-02 page text on an authorized local sample.
+6. **FIN-002:** decide ROA/ROE average-balance treatment when the prior available year is not adjacent before changing formulas.
+7. **EXT-002/EXT-007:** compare table extraction against five authorized reports and reviewer-annotated gold values.
+8. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
+9. **ADV-003/004:** evaluate approved/licensed paths for editable PPTX and audited source/calculation workbook.
+10. **AI-002/003:** build evidence-backed golden Q&A fixtures and abstention tests before live provider evaluation.
 
 ## Task completion record
 
