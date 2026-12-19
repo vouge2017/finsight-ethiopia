@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · PR #9 merged to `main` at `faa7828eee15bbc737efb8ac57c3ddadbf891300`. REP-003 and initial ADV-001/002 adapter implementation are pushed in PR #10 (open; Tests check queued at last check) from `arena/e1a3b4c0-finsight-ethiopia`.
+Last verified: 2026-12-19 UTC · PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; latest main verified by fetch. ADV-005 evidence packet QA is implemented and tested on `arena/e1a3b4c0-finsight-ethiopia`; changes are not yet pushed in a follow-up PR.
 
 ## Executive status
 
@@ -12,17 +12,16 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 |---|---|
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
 | Session branch | arena/e1a3b4c0-finsight-ethiopia |
-| Local work branch at audit start | `db573e1cb89c28af3e8c56e2373a3ca9612770cf` (OSS-001 report) |
-| Main implementation commit | `942cea3dd3026510249fd959379555ff5baaf8fd` |
-| Latest remote main | `faa7828eee15bbc737efb8ac57c3ddadbf891300` (PR #9 merge) |
-| PR #5 / #6 / #7 / #8 / #9 | Merged |
-| Current PR | #10 open: https://github.com/vouge2017/finsight-ethiopia/pull/10 |
-| CI on PR #9 merge | Tests workflow passed |
+| Session branch head before ADV-005 | `7ea7cd0` (standalone EthioPayroll concept) |
+| Latest remote main | `6edeb024da1c14d8fdaa0562e742fba0332472a9` (PR #10 merge) |
+| PR #5 / #6 / #7 / #8 / #9 / #10 | Merged |
+| Open PR at check | None |
+| CI on PR #10 | Tests and GitGuardian checks passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Tests at current implementation checkpoint | 51 JavaScript groups pass; 17 Python DF-01/02 tests pass with declared pypdf in a temporary venv; validator 0 hard errors with existing conflict/duplicate warnings |
+| Tests at current implementation checkpoint | 53 JavaScript groups pass; 17 Python DF-01/02 tests passed at previous checkpoint; dataset validator 0 hard errors with existing conflict/duplicate warnings |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -46,7 +45,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 - DF-01 inventory and DF-02 native page-text candidate extraction are implemented/tested against synthetic fixtures. DF-02 does not extract financial values, OCR, review, or publish. No founder PDFs are in the workspace or Git history.
 - OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved.
 - REP-003 regression gate now snapshots stable institution/source/observation fingerprints, dataset metadata, and institution-year/metric coverage. CI rejects removals or silent edits; additions are allowed. Initial baseline remains `initial_measured_snapshot_review_required` pending owner acceptance.
-- ADV-001/002 local evidence adapter emits a deterministic, source-cited candidate JSON packet by fiscal year; unresolved conflicts stay null with alternatives preserved, estimated/pending values are explicitly labeled, and publication approval is required. No PPTX/XLSX generation or financial-data changes.
+- ADV-001/002 local evidence adapter emits a deterministic, source-cited candidate JSON packet by fiscal year; unresolved conflicts stay null with alternatives preserved, pending/synthetic observations are not selected, estimated values are explicitly labeled, and publication approval is required. No PPTX/XLSX generation or financial-data changes.
+- ADV-005 validator checks evidence packet structure, source references, selected-value provenance, coverage reconciliation, and conflict/pending guardrails. 53 JS groups pass; publication still requires financial/editorial human review.
 - Full source/data audit is in `docs/PROJECT_IMPLEMENTATION_AUDIT.md`; Windows instructions are in `FOUNDER_OPERATING_GUIDE.md`.
 - Current `data/industry_aggregates.json` is a null-only scaffold, not extracted industry data.
 - `scripts/test_live_ai.js` is an opt-in evaluation harness; live calls are not evidence of grounded quality without retrieved evidence and human review.
@@ -66,6 +66,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | EXT-001 / DF-02-001 native text extraction | TESTED / REVIEW_REQUIRED | `data_factory/extract_text.py`; seven synthetic tests, pypdf v6.21.4 in temporary venv; real Windows/PDF pilot pending |
 | FIN-001 conflict suppression | TESTED / REVIEW_REQUIRED | conflicting metric values excluded from app calculation/ranking rows and AI retrieval; six conflicts remain for human resolution |
 | REP-003 dataset regression gate | IMPLEMENTED / REVIEW_REQUIRED | `scripts/check_dataset_regression.js`, `data/dataset_regression_baseline.json`, CI step and adversarial tests; initial snapshot approval remains outstanding |
+| ADV-005 evidence packet QA | IMPLEMENTED / TESTED | `scripts/validate_advisory_evidence.js`; 2 test groups cover invalid citations, value-source mismatch/conflict exposure, coverage drift, pending and synthetic evidence |
+| DEC-001 retail deposit decision workflow | READY / P1 | Customer/campaign inputs must be clearly synthetic until authorized data; build diagnostic, assumption-based scenario, action/KPI and impact evaluation flow without causal claims |
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
 

@@ -44,23 +44,26 @@ function buildAdvisoryEvidence(dataset, options = {}) {
         if (aTrusted !== bTrusted) return Number(bTrusted) - Number(aTrusted);
         return Number(!!a.is_comparative) - Number(!!b.is_comparative) || String(a.id).localeCompare(String(b.id));
       })[0];
-      const selectedDoc = selected ? documents.get(selected.source_document_id) : null;
+      const isPending = selected && ['extracted_pending_review', 'synthetic_demo'].includes(selected.verification_status);
+      const eligible = !!selected && !conflicting && !isPending && selected.value !== null && selected.value !== undefined;
+      const selectedDoc = eligible ? documents.get(selected.source_document_id) : null;
       let evidenceState;
       if (conflicting) evidenceState = 'conflict_excluded';
+      else if (isPending && selected.verification_status === 'synthetic_demo') evidenceState = 'synthetic_demo_excluded';
+      else if (isPending) evidenceState = 'pending_review_excluded';
       else if (!selected || selected.value === null || selected.value === undefined) evidenceState = 'missing_or_pending';
       else if (selected.verification_status === 'derived_estimated') evidenceState = 'derived_or_estimated_label_required';
-      else if (selected.verification_status === 'extracted_pending_review') evidenceState = 'pending_review_excluded';
       else evidenceState = 'reported_observation_with_citation';
       return {
         metric,
-        value: conflicting || !selected ? null : selected.value,
-        raw_value: conflicting || !selected ? null : selected.raw_value,
-        raw_unit: selected ? selected.raw_unit : null,
-        verification_status: conflicting ? 'conflicting_sources' : (selected ? selected.verification_status : null),
+        value: eligible ? selected.value : null,
+        raw_value: eligible ? selected.raw_value : null,
+        raw_unit: eligible ? selected.raw_unit : null,
+        verification_status: conflicting ? 'conflicting_sources' : (eligible ? selected.verification_status : null),
         evidence_state: evidenceState,
-        selected_observation_id: selected ? selected.id : null,
-        selected_is_comparative: selected ? !!selected.is_comparative : null,
-        citation: selected ? {
+        selected_observation_id: eligible ? selected.id : null,
+        selected_is_comparative: eligible ? !!selected.is_comparative : null,
+        citation: eligible ? {
           source_document_id: selected.source_document_id,
           document_title: selectedDoc.title,
           source_url: selectedDoc.url || null,
