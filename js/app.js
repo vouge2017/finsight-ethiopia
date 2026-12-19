@@ -329,12 +329,16 @@ const tip = document.getElementById("tooltip");
 function showTip(e, html) {
   tip.innerHTML = html;
   tip.style.display = "block";
-  const x = Math.min(window.innerWidth - 250, e.clientX + 12);
-  const y = Math.max(10, e.clientY - 36);
+  const t = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
+  const x = Math.min(window.innerWidth - 250, t.clientX + 12);
+  const y = Math.max(10, t.clientY - 36);
   tip.style.left = x + "px";
   tip.style.top = y + "px";
 }
 function hideTip() { tip.style.display = "none"; }
+document.addEventListener("touchstart", e => {
+  if (!e.target || !e.target.closest || !e.target.closest("svg")) hideTip();
+});
 
 function renderLineChart(containerId, labels, seriesList, yFormatter) {
   const el = document.getElementById(containerId);
@@ -378,7 +382,7 @@ function renderLineChart(containerId, labels, seriesList, yFormatter) {
     }
     pts.forEach(p => {
       const html = `<strong>${esc(s.name)}</strong><br>${esc(p.lbl)}: ${esc(yFormatter(p.v))}`;
-      svg += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${s.color}" stroke="var(--bg-elev)" stroke-width="2" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"/>`;
+      svg += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${s.color}" stroke="var(--bg-elev)" stroke-width="2" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" ontouchstart="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"><title>${esc(s.name)} — ${esc(p.lbl)}: ${esc(yFormatter(p.v))}</title></circle>`;
     });
   });
 
@@ -402,18 +406,31 @@ function renderHBarChart(containerId, items, valFormatter) {
   const rowH = 30, pad = { t: 6, r: 95, b: 8, l: 158 };
   const W = 520, H = pad.t + pad.b + items.length * rowH;
   const iw = W - pad.l - pad.r;
-  const maxV = Math.max(...items.map(i => Math.abs(i.value || 0)), 1);
+  const values = items.map(i => Number(i.value) || 0);
+  const minV = Math.min(0, ...values);
+  const maxV = Math.max(0, ...values);
+  const span = (maxV - minV) || 1;
+  const xZero = pad.l + ((0 - minV) / span) * iw;
+  const xVal = v => pad.l + ((v - minV) / span) * iw;
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  if (minV < 0) {
+    svg += `<line class="zero-axis" x1="${xZero.toFixed(1)}" y1="${pad.t}" x2="${xZero.toFixed(1)}" y2="${H - pad.b}" stroke="var(--muted)" stroke-width="1"/>`;
+  }
   items.forEach((it, idx) => {
     const y = pad.t + idx * rowH;
-    const bw = Math.max(2, (Math.abs(it.value || 0) / maxV) * iw);
+    const v = values[idx];
+    const xEnd = xVal(v);
+    const x = Math.min(xZero, xEnd);
+    const bw = Math.max(2, Math.abs(xEnd - xZero));
     const shortLbl = it.label.length > 22 ? it.label.slice(0, 21) + "…" : it.label;
-    const html = `<strong>${esc(it.label)}</strong><br>${esc(valFormatter(it.value))}${it.sub ? `<br><span style="color:#94a3b8">${esc(it.sub)}</span>` : ""}`;
+    const html = `<strong>${esc(it.label)}</strong><br>${esc(valFormatter(v))}${it.sub ? `<br><span style="color:#94a3b8">${esc(it.sub)}</span>` : ""}`;
+    const tipHandler = `onmousemove="showTip(event, '${inlineArg(html)}')" ontouchstart="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"`;
     svg += `<text x="${pad.l - 8}" y="${y + 18}" text-anchor="end" font-size="11" fill="var(--text)">${esc(shortLbl)}</text>`;
     svg += `<rect x="${pad.l}" y="${y + 6}" width="${iw}" height="16" rx="4" fill="var(--bg-soft)"/>`;
-    svg += `<rect x="${pad.l}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${it.color || 'var(--accent)'}" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"/>`;
-    svg += `<text x="${pad.l + bw + 6}" y="${y + 18}" font-size="10.5" font-weight="600" fill="var(--muted)">${esc(valFormatter(it.value))}</text>`;
+    svg += `<rect x="${x.toFixed(1)}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${it.color || 'var(--accent)'}" style="cursor:pointer" ${tipHandler}><title>${esc(it.label)}: ${esc(valFormatter(v))}</title></rect>`;
+    const labelX = v >= 0 ? xEnd + 6 : xEnd - 6;
+    svg += `<text x="${labelX.toFixed(1)}" y="${y + 18}" text-anchor="${v >= 0 ? "start" : "end"}" font-size="10.5" font-weight="600" fill="var(--muted)">${esc(valFormatter(v))}</text>`;
   });
   svg += `</svg>`;
   el.innerHTML = svg;
@@ -904,9 +921,18 @@ function initChat() {
   </div>`;
 }
 
+let chatSeq = 0;
+let activeChatId = null;
+let pendingChart = null;
+
 function askPreset(q) {
   document.getElementById("chatInput").value = q;
   handleAsk(new Event("submit"));
+}
+
+function withChart(html, items, fmt) {
+  pendingChart = { items, fmt };
+  return html + `<div class="chart-box mt-12" id="${activeChatId}"></div>`;
 }
 
 function handleAsk(e) {
@@ -916,10 +942,17 @@ function handleAsk(e) {
   if (!q) return;
   inp.value = "";
 
+  activeChatId = `chatChart-${++chatSeq}`;
+  pendingChart = null;
+
   const log = document.getElementById("chatLog");
   log.innerHTML += `<div class="msg user">${esc(q)}</div>`;
   const ans = answerQuery(q);
   log.innerHTML += `<div class="msg ai"><div class="msg-meta">FinSight Research Engine · ${esc(document.getElementById("globalYear").value)}</div>${ans}</div>`;
+  if (pendingChart) {
+    renderHBarChart(activeChatId, pendingChart.items, pendingChart.fmt);
+    pendingChart = null;
+  }
   log.scrollTop = log.scrollHeight;
 }
 
@@ -937,14 +970,19 @@ function answerQuery(q) {
       const peers = rows.filter(x => x.name !== matched.name && x.sector === matched.sector);
       peerNote = `<p class="small muted">Same-sector peer averages (${peers.length} peers): ROA ${fmtPct(avgOf(peers, "roa"), 2)} · ROE ${fmtPct(avgOf(peers, "roe"), 1)} · deposit growth ${fmtPct(avgOf(peers, "dep_growth"), 1)}.</p>`;
     }
-    return `<p><strong>${esc(matched.name)}</strong> (${esc(matched.sector)} · ${esc(year)}) ${srcLink(matched.name, year)}</p>
+    return withChart(`<p><strong>${esc(matched.name)}</strong> (${esc(matched.sector)} · ${esc(year)}) ${srcLink(matched.name, year)}</p>
       <ul style="margin-left:18px;margin-top:4px;">
         <li>Deposits: <strong>${fmtETB(matched.deposits)}</strong> (${fmtPct(matched.dep_growth, 1, true)} YoY)</li>
         <li>Assets: <strong>${fmtETB(matched.assets)}</strong> · Loans: <strong>${fmtETB(matched.loans)}</strong> (LDR ${fmtPct(matched.ldr)})</li>
         <li>Net Profit: <strong>${fmtETB(matched.net_profit)}</strong> · ROA: <strong>${fmtPct(matched.roa, 2)}</strong> · ROE: <strong>${fmtPct(matched.roe, 1)}</strong></li>
         <li>Cost-to-Income: <strong>${fmtPct(matched.cti, 1)}</strong> · Branches: <strong>${fmtNum(matched.branches)}</strong> (ETB ${fmtNum(matched.dep_per_branch, 0)}M/branch)</li>
         <li>Customers: <strong>${fmtNum(matched.customers_k)}K</strong> · Avg Deposit/Customer: <strong>ETB ${fmtNum(matched.dep_per_cust, 0)}</strong></li>
-      </ul>${peerNote}`;
+      </ul>${peerNote}`, [
+      { label: "Deposits", value: matched.deposits, color: "var(--accent)" },
+      { label: "Assets", value: matched.assets, color: "var(--blue)" },
+      { label: "Loans", value: matched.loans, color: "var(--purple)" },
+      { label: "Net Profit", value: matched.net_profit, color: "var(--amber)" }
+    ], v => fmtETB(v));
   }
 
   if (ql.includes("source") || ql.includes("citation") || ql.includes("nbe")) {
@@ -956,39 +994,44 @@ function answerQuery(q) {
   if (ql.includes("mfi") || ql.includes("microfinance") || ql.includes("coop") || ql.includes("union") || ql.includes("sacco")) {
     const sub = rows.filter(r => r.sector === "MFI" || r.sector === "Coop Union");
     if (!sub.length) return "No MFI or Cooperative Union records are loaded for this year.";
-    return `<p><strong>Microfinance &amp; Cooperative Unions (${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Microfinance &amp; Cooperative Unions (${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th>Type</th><th class="num">Deposits</th><th class="num">Loans</th><th class="num">ROA</th></tr></thead>
       <tbody>${sub.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td>${esc(r.sector)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtETB(r.loans)}</td><td class="num">${fmtPct(r.roa, 2)}</td></tr>`).join("")}</tbody></table>
-      <p class="small muted mt-12">Note: MFIs and SACCO unions often show higher loan-to-deposit ratios than commercial banks because lending is partly funded by equity, member shares, or wholesale borrowing.</p>`;
+      <p class="small muted mt-12">Note: MFIs and SACCO unions often show higher loan-to-deposit ratios than commercial banks because lending is partly funded by equity, member shares, or wholesale borrowing.</p>`,
+      sub.map(r => ({ label: r.name, value: r.deposits, color: "var(--blue)" })), v => fmtETB(v));
   }
 
   if (ql.includes("branch")) {
     const s = [...rows].sort((a, b) => (b.dep_per_branch || 0) - (a.dep_per_branch || 0));
-    return `<p><strong>Highest Deposit per Branch (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> leads at <strong>ETB ${fmtNum(s[0].dep_per_branch, 0)}M</strong>/branch.</p>
+    return withChart(`<p><strong>Highest Deposit per Branch (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> leads at <strong>ETB ${fmtNum(s[0].dep_per_branch, 0)}M</strong>/branch.</p>
       <table><thead><tr><th>Institution</th><th class="num">Branches</th><th class="num">Dep / Branch</th></tr></thead>
-      <tbody>${s.slice(0, 6).map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtNum(r.branches)}</td><td class="num">ETB ${fmtNum(r.dep_per_branch, 0)}M</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.slice(0, 6).map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtNum(r.branches)}</td><td class="num">ETB ${fmtNum(r.dep_per_branch, 0)}M</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.dep_per_branch, color: "var(--accent)" })), v => `ETB ${fmtNum(v, 0)}M`);
   }
 
   if (ql.includes("roa") || ql.includes("roe") || ql.includes("profit")) {
     const s = [...rows].sort((a, b) => (b.roa || 0) - (a.roa || 0));
-    return `<p><strong>Profitability Ranking by ROA (${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Profitability Ranking by ROA (${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th class="num">Net Profit</th><th class="num">ROA</th><th class="num">ROE</th></tr></thead>
-      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.net_profit)}</td><td class="num">${fmtPct(r.roa, 2)}</td><td class="num">${fmtPct(r.roe, 1)}</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.net_profit)}</td><td class="num">${fmtPct(r.roa, 2)}</td><td class="num">${fmtPct(r.roe, 1)}</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.roa, color: "var(--purple)" })), v => fmtPct(v, 2));
   }
 
   if (ql.includes("cost") || ql.includes("efficien") || ql.includes("cti")) {
     const s = [...rows].filter(r => r.cti !== null).sort((a, b) => a.cti - b.cti);
-    return `<p><strong>Cost-to-Income Ranking (lower is better, ${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Cost-to-Income Ranking (lower is better, ${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th class="num">CTI</th><th class="num">OpEx</th></tr></thead>
-      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtPct(r.cti, 1)}</td><td class="num">${fmtETB(r.opex)}</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtPct(r.cti, 1)}</td><td class="num">${fmtETB(r.opex)}</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.cti, color: "var(--amber)" })), v => fmtPct(v, 1));
   }
 
   // Default: deposit growth ranking
   const s = [...rows].filter(r => r.dep_growth !== null).sort((a, b) => b.dep_growth - a.dep_growth);
   if (!s.length) return "Deposit growth requires at least two fiscal years of data.";
-  return `<p><strong>Deposit Growth Ranking (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> ranked #1 at <strong>${fmtPct(s[0].dep_growth, 1, true)}</strong> YoY (group avg: ${fmtPct(avgOf(s, "dep_growth"), 1)}).</p>
+  return withChart(`<p><strong>Deposit Growth Ranking (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> ranked #1 at <strong>${fmtPct(s[0].dep_growth, 1, true)}</strong> YoY (group avg: ${fmtPct(avgOf(s, "dep_growth"), 1)}).</p>
     <table><thead><tr><th>Institution</th><th class="num">Deposits</th><th class="num">YoY Growth</th></tr></thead>
-    <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtPct(r.dep_growth, 1, true)}</td></tr>`).join("")}</tbody></table>`;
+    <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtPct(r.dep_growth, 1, true)}</td></tr>`).join("")}</tbody></table>`,
+    s.slice(0, 6).map(r => ({ label: r.name, value: r.dep_growth, color: "var(--accent)" })), v => fmtPct(v, 1, true));
 }
 
 function openReportFor(name, type) {

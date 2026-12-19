@@ -8,7 +8,7 @@ A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian 
 - **Compare & Benchmark** — side-by-side peer analysis with gap explanations
 - **Deposit Intelligence** — growth trends, branch productivity, benchmark gap sizing
 - **Scenario Simulator** — what-if economics for deposit mobilization campaigns
-- **Ask FinSight** — offline rule-based Q&A over the loaded dataset
+- **Ask FinSight** — offline rule-based Q&A over the loaded dataset, with charts in the answers
 - **Report Builder** — printable executive briefings (print / save as PDF)
 - **Data Center** — CSV import/export, single-record entry, citation registry
 
@@ -67,4 +67,4 @@ Download a template from the Data Center view. Every record carries a source cit
 
 - Backend integration with shared datasets and user accounts
 - LLM + RAG research assistant over uploaded NBE directives and audited PDFs
-- Accessibility and chart improvements (touch tooltips, zero-axis bars)
+- Full accessibility pass (keyboard navigation, screen-reader labels beyond chart titles)

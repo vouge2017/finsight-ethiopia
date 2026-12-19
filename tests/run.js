@@ -98,6 +98,30 @@ test('downloadCSV prefixes formula cells, leaves numbers untouched', () => {
   assert.ok(lastBlob.includes(',-5,'));
 });
 
+test('renderHBarChart draws negative bars from a zero axis', () => {
+  renderHBarChart('testNeg', [{ label: 'Pos', value: 100 }, { label: 'Neg', value: -50 }], v => String(v));
+  const svg = elements['testNeg'].innerHTML;
+  assert.ok(svg.includes('<svg'));
+  assert.ok(svg.includes('zero-axis'));
+  assert.ok(!svg.includes('NaN'));
+});
+
+test('renderHBarChart keeps all-positive bars left-aligned', () => {
+  renderHBarChart('testPos', [{ label: 'A', value: 100 }, { label: 'B', value: 50 }], v => String(v));
+  const svg = elements['testPos'].innerHTML;
+  assert.ok(!svg.includes('zero-axis'));
+  assert.ok(!svg.includes('NaN'));
+});
+
+test('search answers render charts into the chat log', () => {
+  document.getElementById('chatInput').value = 'Which institution had the highest deposit growth?';
+  handleAsk({ preventDefault() {} });
+  assert.ok(elements['chatLog'].innerHTML.includes('chatChart-'));
+  const chartKey = Object.keys(elements).find(k => k.startsWith('chatChart-'));
+  assert.ok(chartKey, 'chart container id found');
+  assert.ok(elements[chartKey].innerHTML.includes('<svg'), 'chart svg rendered');
+});
+
 test('getYears sorts mixed year formats numerically', () => {
   eval(code + '\nRAW_DATA = [{ year: "2024" }, { year: "2023/24" }, { year: "2020/21" }];globalThis.__ys = getYears();');
   assert.deepStrictEqual(globalThis.__ys, ['2020/21', '2023/24', '2024']);
