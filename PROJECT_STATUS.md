@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · Audit session branch `arena/e1a3b4c0-finsight-ethiopia`. Remote `main` was `e8ffa7757f92b2e87052ca5e8b5ffb143b5eeebd`; local work branch had OSS-001 report commit `db573e1` before current-session DF-02 changes.
+Last verified: 2026-12-19 UTC · Current branch `arena/e1a3b4c0-finsight-ethiopia`; latest commit `942cea3dd3026510249fd959379555ff5baaf8fd`. PR #9 is open; GitHub Actions Tests succeeded. Worktree clean at this check.
 
 ## Executive status
 
@@ -13,8 +13,11 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
 | Session branch | arena/e1a3b4c0-finsight-ethiopia |
 | Local work branch at audit start | `db573e1cb89c28af3e8c56e2373a3ca9612770cf` (OSS-001 report) |
+| Latest work branch commit | `942cea3dd3026510249fd959379555ff5baaf8fd` |
 | Remote main at audit start | `e8ffa7757f92b2e87052ca5e8b5ffb143b5eeebd` (PR #8 merge) |
-| PR #5 / #6 / #7 / #8 | Merged; no open PR at audit lookup |
+| PR #5 / #6 / #7 / #8 | Merged |
+| Current PR | #9 open: https://github.com/vouge2017/finsight-ethiopia/pull/9 |
+| Current branch CI | Tests workflow passed on the pushed commit |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
