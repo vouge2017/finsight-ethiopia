@@ -1,5 +1,7 @@
 # FinSight Ethiopia
 
+![Tests](https://github.com/vouge2017/finsight-ethiopia/actions/workflows/test.yml/badge.svg)
+
 A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
 
 ## Features
@@ -46,7 +48,7 @@ Requires Node.js (no packages to install):
 node tests/run.js
 ```
 
-The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, and year sorting.
+The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, year sorting, ratio engine math, simulator economics, and end-to-end CSV import. A GitHub Actions workflow (`.github/workflows/test.yml`) runs the same suite on every push and pull request.
 
 ## Data format
 
