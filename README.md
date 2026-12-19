@@ -1,0 +1,70 @@
+# FinSight Ethiopia
+
+A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
+
+## Features
+
+- **Executive Dashboard** — KPIs, multi-year trends, institution rankings, automated signals
+- **Compare & Benchmark** — side-by-side peer analysis with gap explanations
+- **Deposit Intelligence** — growth trends, branch productivity, benchmark gap sizing
+- **Scenario Simulator** — what-if economics for deposit mobilization campaigns
+- **Ask FinSight** — offline rule-based Q&A over the loaded dataset, with charts in the answers
+- **Report Builder** — printable executive briefings (print / save as PDF)
+- **Data Center** — CSV import/export, single-record entry, citation registry
+
+## Project structure
+
+```
+├── index.html        # App shell (markup only)
+├── css/
+│   └── styles.css    # All styling, themes, print styles
+├── js/
+│   └── app.js        # Data, ratio engine, SVG charts, views, CSV import/export
+├── tests/
+│   └── run.js        # Node test suite (no dependencies)
+└── README.md
+```
+
+No build step, no framework, no runtime dependencies.
+
+## Getting started
+
+Open `index.html` directly in a browser, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+# then visit http://localhost:8000
+```
+
+Data is stored in your browser's `localStorage`; nothing leaves your machine.
+
+## Running tests
+
+Requires Node.js (no packages to install):
+
+```bash
+node tests/run.js
+```
+
+The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, and year sorting.
+
+## Data format
+
+CSV imports use these columns (amounts in ETB millions, customers/digital users in thousands):
+
+`name, sector, tier, year, assets, deposits, loans, equity, nii, nonii, opex, net_profit, branches, employees, customers_k, digital_users_k, source_title, source_page, source_url, status`
+
+Download a template from the Data Center view. Every record carries a source citation with verification status (`Verified (Audited)`, `Pending Review`, or `Synthetic Demo`).
+
+## Security notes
+
+- Dynamic values in inline event handlers are JS-escaped then HTML-escaped (`inlineArg`)
+- Citation links allow only `http(s)` URLs (`safeUrl`)
+- CSV exports neutralize formula-injection cells
+- All rendered dataset values pass through HTML escaping
+
+## Roadmap
+
+- Backend integration with shared datasets and user accounts
+- LLM + RAG research assistant over uploaded NBE directives and audited PDFs
+- Full accessibility pass (keyboard navigation, screen-reader labels beyond chart titles)

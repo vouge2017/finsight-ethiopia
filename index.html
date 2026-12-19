@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinSight Ethiopia — Financial Intelligence Demo</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="banner" id="dataBanner">
+  <div>
+    <strong>DEMO MODE · ILLUSTRATIVE DATA:</strong>
+    Pre-loaded figures use fictional sample institutions (ETB) to demonstrate capabilities — <u>not</u> audited Ethiopian bank numbers.
+  </div>
+  <div>
+    <button class="link-btn" onclick="switchView('data')">Import verified NBE / bank CSV &amp; citations →</button>
+  </div>
+</div>
+
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">FS</div>
+      <div>
+        <div class="brand-title">FinSight Ethiopia</div>
+        <div class="brand-sub">Financial Intelligence · v1.0 Demo</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Intelligence</div>
+      <nav>
+        <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+          <span class="nav-icon">▣</span> Executive Dashboard
+        </button>
+        <button class="nav-btn" data-view="compare" onclick="switchView('compare')">
+          <span class="nav-icon">▥</span> Compare &amp; Benchmark
+        </button>
+        <button class="nav-btn" data-view="deposits" onclick="switchView('deposits')">
+          <span class="nav-icon">◈</span> Deposit Intelligence
+        </button>
+      </nav>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Decision Tools</div>
+      <nav>
+        <button class="nav-btn" data-view="simulator" onclick="switchView('simulator')">
+          <span class="nav-icon">◫</span> Scenario Simulator
+        </button>
+        <button class="nav-btn" data-view="research" onclick="switchView('research')">
+          <span class="nav-icon">✧</span> Ask FinSight &amp; Reports
+        </button>
+      </nav>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Governance</div>
+      <nav>
+        <button class="nav-btn" data-view="data" onclick="switchView('data')">
+          <span class="nav-icon">§</span> Data Center &amp; Citations
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-foot">
+      <strong>100% Offline-Ready Demo</strong>
+      All ratios &amp; simulations are calculated deterministically in your browser. Click any <span style="color:var(--blue)">[Src]</span> tag to inspect its citation.
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="page-title">
+        <h1 id="topTitle">Executive Dashboard</h1>
+        <p id="topSub">Covered-institution overview, multi-year trends, and automated performance signals</p>
+      </div>
+      <div class="topbar-actions">
+        <select id="globalSector" title="Filter by sector" onchange="onGlobalFilterChange()">
+          <option value="ALL">All Sectors (Banks, MFI, Coop)</option>
+          <option value="Commercial Bank">Commercial Banks Only</option>
+          <option value="MFI">Microfinance (MFI)</option>
+          <option value="Coop Union">Cooperative Unions (SACCO)</option>
+        </select>
+        <select id="globalYear" title="Select fiscal year" onchange="onGlobalFilterChange()"></select>
+        <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- 1. EXECUTIVE DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="stack">
+          <div class="grid-4" id="dashKpis"></div>
+
+          <div class="grid-4" id="dashRatios"></div>
+
+          <div class="grid-12">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Multi-Year Sector Trend (Covered Institutions)</div>
+                  <div class="card-sub">Aggregate across selected sector filter · hover points for exact values</div>
+                </div>
+                <select id="trendMetric" onchange="renderDashboard()">
+                  <option value="deposits">Total Deposits</option>
+                  <option value="assets">Total Assets</option>
+                  <option value="loans">Loans &amp; Advances</option>
+                  <option value="net_profit">Net Profit</option>
+                </select>
+              </div>
+              <div class="chart-box" id="dashTrendChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Institution Ranking &amp; Peer Share</div>
+                  <div class="card-sub" id="rankSub">Share of covered group (not total market)</div>
+                </div>
+                <select id="rankMetric" onchange="renderDashboard()">
+                  <option value="deposits">Deposits</option>
+                  <option value="assets">Assets</option>
+                  <option value="net_profit">Net Profit</option>
+                  <option value="roa">ROA (%)</option>
+                  <option value="dep_growth">Deposit Growth (%)</option>
+                  <option value="dep_per_branch">Deposit / Branch</option>
+                </select>
+              </div>
+              <div class="chart-box" id="dashRankChart"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Automated Intelligence Signals</div>
+                  <div class="card-sub">Computed directly from the active dataset for <span id="sigYearLabel"></span></div>
+                </div>
+                <span class="pill green">Rule-Verified</span>
+              </div>
+              <div class="stack" id="dashSignals" style="gap:10px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Covered Institutions Snapshot</div>
+                  <div class="card-sub">Click any <span style="color:var(--blue)">[Src]</span> link to inspect source &amp; verification status</div>
+                </div>
+              </div>
+              <div class="table-wrap" id="dashTable"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. COMPARE & BENCHMARK -->
+      <section class="view" id="view-compare">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Select Focus Institution &amp; Peer Group</div>
+                <div class="card-sub">Compare performance against chosen peers and generate an instant gap explanation</div>
+              </div>
+              <button class="btn" onclick="exportCompareCSV()">⬇ Export Comparison CSV</button>
+            </div>
+            <div class="row" style="margin-bottom:12px;">
+              <label class="small muted"><strong>Focus ("Your") Institution:</strong></label>
+              <select id="cmpFocus" onchange="renderCompare()"></select>
+              <label class="small muted" style="margin-left:10px;"><strong>Chart Metric:</strong></label>
+              <select id="cmpChartMetric" onchange="renderCompare()">
+                <option value="dep_growth">Deposit Growth (%)</option>
+                <option value="roa">ROA (%)</option>
+                <option value="roe">ROE (%)</option>
+                <option value="cti">Cost-to-Income (%)</option>
+                <option value="ldr">Loan-to-Deposit (%)</option>
+                <option value="dep_per_branch">Deposit / Branch (ETB M)</option>
+                <option value="dep_per_cust">Avg Deposit / Customer (ETB)</option>
+                <option value="digital_pen">Digital Penetration (%)</option>
+              </select>
+            </div>
+            <div class="small muted" style="margin-bottom:6px;"><strong>Toggle Peers to Include:</strong></div>
+            <div class="chip-row" id="cmpPeerChips"></div>
+          </div>
+
+          <div class="grid-12">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Side-by-Side Benchmarking Table</div>
+                  <div class="card-sub" id="cmpTableSub"></div>
+                </div>
+              </div>
+              <div class="table-wrap" id="cmpTable"></div>
+            </div>
+
+            <div class="stack">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title" id="cmpChartTitle">Visual Peer Comparison</div>
+                    <div class="card-sub">Focus institution highlighted in green</div>
+                  </div>
+                </div>
+                <div class="chart-box" id="cmpChart"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title">Explain the Gap — Executive Takeaway</div>
+                    <div class="card-sub">Dynamic interpretation based on selected peers</div>
+                  </div>
+                  <span class="pill blue">Auto-Analysis</span>
+                </div>
+                <div id="cmpInsight"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. DEPOSIT INTELLIGENCE -->
+      <section class="view" id="view-deposits">
+        <div class="stack">
+          <div class="card">
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <label class="small muted"><strong>Analyze Institution:</strong></label>
+                <select id="depFocus" onchange="renderDeposits()"></select>
+                <span class="small muted">Benchmarked against same-sector peers in the active dataset</span>
+              </div>
+              <button class="btn primary" onclick="sendToSimulator()">Simulate Growth for This Institution →</button>
+            </div>
+          </div>
+
+          <div class="grid-4" id="depKpis"></div>
+
+          <div class="grid-12">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Deposit Growth vs. Same-Sector Peer Average (%)</div>
+                  <div class="card-sub">Tracks whether the institution is gaining or losing momentum over time</div>
+                </div>
+              </div>
+              <div class="chart-box" id="depTrendChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Benchmark Gap &amp; Opportunity Sizing</div>
+                  <div class="card-sub">Hypothetical gap vs. peer-average growth (not guaranteed recoverable deposits)</div>
+                </div>
+              </div>
+              <div id="depGapBox"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Recommended Retail Banking Investigations</div>
+                <div class="card-sub">Tailored automatically to the selected institution's actual gaps</div>
+              </div>
+              <button class="btn sm" onclick="openReportFor(document.getElementById('depFocus').value, 'deposit')">Generate Deposit Memo →</button>
+            </div>
+            <div id="depActions"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SCENARIO SIMULATOR -->
+      <section class="view" id="view-simulator">
+        <div class="grid-12">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Deposit Mobilization &amp; Campaign Simulator</div>
+                <div class="card-sub">Test "What If?" assumptions before launching a deposit drive or pricing change</div>
+              </div>
+              <select id="simPreset" onchange="loadSimPreset()">
+                <option value="">Load opening balance from…</option>
+              </select>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label"><span>Opening Deposit Base (ETB Billions)</span><strong id="lblBase">180.0 B</strong></div>
+              <input type="range" id="simBase" min="1" max="1600" step="1" value="180" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Target Annual Deposit Growth (%)</span><strong id="lblGrowth">23.0%</strong></div>
+              <input type="range" id="simGrowth" min="0" max="50" step="0.5" value="23" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Expected 12-Month Retention of New Deposits (%)</span><strong id="lblRet">80%</strong></div>
+              <input type="range" id="simRet" min="30" max="100" step="1" value="80" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Avg. Interest Cost on New Deposits (%)</span><strong id="lblCost">7.5%</strong></div>
+              <input type="range" id="simCost" min="0" max="20" step="0.25" value="7.5" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Expected Lending / Deployment Yield (%)</span><strong id="lblYield">15.5%</strong></div>
+              <input type="range" id="simYield" min="5" max="28" step="0.25" value="15.5" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Reserve &amp; Liquidity Buffer (% non-earning, assumption)</span><strong id="lblRes">15%</strong></div>
+              <input type="range" id="simRes" min="0" max="40" step="1" value="15" oninput="renderSimulator()">
+            </div>
+            <div class="slider-group">
+              <div class="slider-label"><span>Campaign, Branch &amp; Acquisition Cost (ETB Millions)</span><strong id="lblCamp">250 M</strong></div>
+              <input type="range" id="simCamp" min="0" max="2000" step="10" value="250" oninput="renderSimulator()">
+            </div>
+            <p class="small muted">Note: Simplified illustrative 1-year steady-state model. Reserve/liquidity buffer is a user-editable assumption, not a statement of current NBE directive requirements.</p>
+          </div>
+
+          <div class="stack">
+            <div class="grid-2" id="simKpis"></div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Annualized Economics of Retained New Deposits</div>
+                  <div class="card-sub">ETB Millions · Interest Income vs. Funding &amp; Campaign Costs</div>
+                </div>
+              </div>
+              <div class="chart-box" id="simChart"></div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="margin-bottom:8px;">Decision Summary</div>
+              <div id="simSummary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. ASK FINSIGHT & REPORTS -->
+      <section class="view" id="view-research">
+        <div class="grid-2">
+          <div class="card no-print">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Ask FinSight — Research Assistant</div>
+                <div class="card-sub">Offline data-engine demo (answers strictly from your loaded dataset + citations)</div>
+              </div>
+              <span class="pill amber">Demo Engine</span>
+            </div>
+
+            <div class="chip-row" style="margin-bottom:12px;">
+              <button type="button" class="chip" onclick="askPreset('Which institution had the highest deposit growth?')">Highest deposit growth?</button>
+              <button type="button" class="chip" onclick="askPreset('Compare profitability ROA and ROE across institutions')">Compare ROA &amp; ROE</button>
+              <button type="button" class="chip" onclick="askPreset('Which institution has the highest deposit per branch?')">Best deposit / branch</button>
+              <button type="button" class="chip" onclick="askPreset('Show microfinance and cooperative union overview')">MFI &amp; Coop Unions</button>
+              <button type="button" class="chip" onclick="askPreset('Which bank is most cost efficient?')">Cost efficiency</button>
+              <button type="button" class="chip" onclick="askPreset('What sources and citations are loaded?')">Sources &amp; citations</button>
+            </div>
+
+            <div class="chat-log" id="chatLog"></div>
+
+            <form class="row mt-12" onsubmit="handleAsk(event)">
+              <input type="text" id="chatInput" style="flex:1;" placeholder="Ask about deposits, growth, ROA, branches, loans, MFI, coop union, or a bank name…" />
+              <button class="btn primary" type="submit">Ask</button>
+            </form>
+            <p class="small muted mt-12">In Version 2, this panel connects to a live LLM + RAG pipeline over your uploaded NBE directives and audited annual report PDFs.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head no-print">
+              <div>
+                <div class="card-title">Executive Report Builder</div>
+                <div class="card-sub">Generate a structured, printable briefing from live data</div>
+              </div>
+              <div class="row">
+                <button class="btn sm" onclick="copyReport()">Copy</button>
+                <button class="btn sm primary" onclick="window.print()">🖨 Print / Save PDF</button>
+              </div>
+            </div>
+            <div class="row no-print" style="margin-bottom:12px;">
+              <select id="repInst" onchange="renderReport()"></select>
+              <select id="repType" onchange="renderReport()">
+                <option value="exec">Executive Performance Brief</option>
+                <option value="deposit">Deposit Mobilization Memo</option>
+                <option value="peer">Peer Benchmarking Summary</option>
+              </select>
+            </div>
+            <div class="report-sheet" id="reportSheet"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. DATA CENTER & CITATIONS -->
+      <section class="view" id="view-data">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Import Real Verified Data (CSV)</div>
+                <div class="card-sub">Replace or append to the demo dataset using audited NBE, bank, MFI, or cooperative union figures (values in <strong>ETB Millions</strong>)</div>
+              </div>
+              <div class="row">
+                <button class="btn" onclick="downloadTemplateCSV()">⬇ Download CSV Template</button>
+                <button class="btn" onclick="exportAllCSV()">⬇ Export Current Data</button>
+                <label class="btn primary" style="cursor:pointer;">
+                  ⬆ Upload CSV (Replace)
+                  <input type="file" accept=".csv" style="display:none" onchange="handleCSVUpload(event, 'replace')">
+                </label>
+                <label class="btn" style="cursor:pointer;">
+                  + Append CSV
+                  <input type="file" accept=".csv" style="display:none" onchange="handleCSVUpload(event, 'append')">
+                </label>
+                <button class="btn danger" onclick="resetDemoData()">Reset Demo</button>
+              </div>
+            </div>
+            <div id="importMsg" class="small muted">Changes are stored locally in this browser using <code>localStorage</code>. Nothing leaves your laptop.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Quick Add / Update Single Record (with Citation)</div>
+                <div class="card-sub">Use this to test adding one real bank, MFI, or SACCO union year in under a minute (amounts in ETB Millions; customers in thousands)</div>
+              </div>
+            </div>
+            <form onsubmit="addSingleRecord(event)">
+              <div class="form-grid">
+                <div class="field"><label>Institution Name *</label><input type="text" id="f_name" required placeholder="e.g., Sample Bank S.C."></div>
+                <div class="field"><label>Sector *</label>
+                  <select id="f_sector">
+                    <option value="Commercial Bank">Commercial Bank</option>
+                    <option value="MFI">MFI</option>
+                    <option value="Coop Union">Coop Union</option>
+                  </select>
+                </div>
+                <div class="field"><label>Tier / Ownership</label><input type="text" id="f_tier" placeholder="e.g., Private Tier-1"></div>
+                <div class="field"><label>Fiscal Year *</label><input type="text" id="f_year" required placeholder="e.g., 2024/25"></div>
+
+                <div class="field"><label>Total Assets (ETB M) *</label><input type="number" step="any" id="f_assets" required></div>
+                <div class="field"><label>Total Deposits (ETB M) *</label><input type="number" step="any" id="f_deposits" required></div>
+                <div class="field"><label>Loans &amp; Advances (ETB M) *</label><input type="number" step="any" id="f_loans" required></div>
+                <div class="field"><label>Total Equity (ETB M) *</label><input type="number" step="any" id="f_equity" required></div>
+
+                <div class="field"><label>Net Interest Income (ETB M)</label><input type="number" step="any" id="f_nii" value="0"></div>
+                <div class="field"><label>Non-Interest Income (ETB M)</label><input type="number" step="any" id="f_nonii" value="0"></div>
+                <div class="field"><label>Operating Expense (ETB M)</label><input type="number" step="any" id="f_opex" value="0"></div>
+                <div class="field"><label>Net Profit (ETB M) *</label><input type="number" step="any" id="f_profit" required></div>
+
+                <div class="field"><label>Branches</label><input type="number" id="f_branches" value="1"></div>
+                <div class="field"><label>Employees</label><input type="number" id="f_employees" value="1"></div>
+                <div class="field"><label>Customers (Thousands)</label><input type="number" step="any" id="f_cust" value="1"></div>
+                <div class="field"><label>Digital Users (Thousands)</label><input type="number" step="any" id="f_dig" value="0"></div>
+
+                <div class="field"><label>Source Document Title *</label><input type="text" id="f_src" required placeholder="e.g., Annual Report 2024/25"></div>
+                <div class="field"><label>Page / Section</label><input type="text" id="f_page" placeholder="e.g., p. 48, Balance Sheet"></div>
+                <div class="field"><label>Source URL (optional)</label><input type="text" id="f_url" placeholder="https://..."></div>
+                <div class="field"><label>Verification Status</label>
+                  <select id="f_status">
+                    <option value="Verified (Audited)">Verified (Audited)</option>
+                    <option value="Pending Review">Pending Review</option>
+                    <option value="Synthetic Demo">Synthetic Demo</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-12"><button class="btn primary" type="submit">Save Record to Dataset</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Active Source &amp; Citation Registry</div>
+                <div class="card-sub">Every number in FinSight links back to a row in this registry</div>
+              </div>
+              <span class="pill gray" id="registryCount"></span>
+            </div>
+            <div class="table-wrap" id="registryTable" style="max-height:360px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Recommended Official Ethiopian Data Sources (For Real-Data Phase)</div>
+                <div class="card-sub">Where to pull authoritative, citable figures to replace the synthetic demo records</div>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="callout blue">
+                <h4>National Bank of Ethiopia (NBE)</h4>
+                <p class="small muted">Annual &amp; Quarterly Bulletins, Monetary Policy releases, Banking/MFI Directives, and aggregate industry balance sheets (deposits, credit, branch counts, capital).</p>
+              </div>
+              <div class="callout">
+                <h4>Commercial Banks &amp; MFIs</h4>
+                <p class="small muted">Audited IFRS Annual Reports (Statement of Financial Position, Profit or Loss, Notes, CEO/Board reports). For MFIs, also check Association of Ethiopian Microfinance Institutions (AEMFI) publications.</p>
+              </div>
+              <div class="callout amber">
+                <h4>Cooperative Unions (SACCOs) &amp; Capital Markets</h4>
+                <p class="small muted">Ethiopian Cooperative Commission (ECC) and regional cooperative bureau reports, individual SACCO union AGM audit reports, plus ECMA &amp; ESX public disclosures for listed institutions.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Citation Modal -->
+<div class="modal-backdrop" id="srcModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="mTitle">Source Citation</div>
+        <div class="card-sub" id="mSub"></div>
+      </div>
+      <button class="btn sm" onclick="closeModal()">✕</button>
+    </div>
+    <div id="mBody" class="small" style="line-height:1.7;"></div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>

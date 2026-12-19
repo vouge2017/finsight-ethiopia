@@ -1,938 +1,3 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FinSight Ethiopia — Financial Intelligence Demo</title>
-<style>
-  :root[data-theme="dark"] {
-    --bg: #0b1120;
-    --bg-elev: #111827;
-    --bg-soft: #172033;
-    --border: #243047;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #10b981;
-    --accent-soft: rgba(16, 185, 129, 0.14);
-    --blue: #38bdf8;
-    --blue-soft: rgba(56, 189, 248, 0.14);
-    --amber: #f59e0b;
-    --amber-soft: rgba(245, 158, 11, 0.14);
-    --red: #f43f5e;
-    --red-soft: rgba(244, 63, 94, 0.14);
-    --purple: #a78bfa;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    --grid: rgba(148, 163, 184, 0.12);
-  }
-  :root[data-theme="light"] {
-    --bg: #f4f6fa;
-    --bg-elev: #ffffff;
-    --bg-soft: #eef2f7;
-    --border: #d8e0ec;
-    --text: #0f172a;
-    --muted: #475569;
-    --accent: #059669;
-    --accent-soft: rgba(5, 150, 105, 0.12);
-    --blue: #0284c7;
-    --blue-soft: rgba(2, 132, 199, 0.12);
-    --amber: #d97706;
-    --amber-soft: rgba(217, 119, 6, 0.12);
-    --red: #e11d48;
-    --red-soft: rgba(225, 29, 72, 0.12);
-    --purple: #7c3aed;
-    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
-    --grid: rgba(15, 23, 42, 0.09);
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Top disclaimer strip */
-  .banner {
-    background: var(--amber-soft);
-    border-bottom: 1px solid var(--amber);
-    color: var(--text);
-    font-size: 12.5px;
-    padding: 7px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .banner.custom {
-    background: var(--accent-soft);
-    border-bottom-color: var(--accent);
-  }
-  .banner strong { color: var(--amber); }
-  .banner.custom strong { color: var(--accent); }
-  .banner a { color: var(--blue); text-decoration: underline; cursor: pointer; font-weight: 600; }
-  .link-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--blue);
-    text-decoration: underline;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: inherit;
-    font-family: inherit;
-  }
-
-  /* Layout */
-  .shell {
-    display: grid;
-    grid-template-columns: 248px 1fr;
-    flex: 1;
-    min-height: 0;
-  }
-  aside {
-    background: var(--bg-elev);
-    border-right: 1px solid var(--border);
-    padding: 18px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 8px;
-  }
-  .brand-mark {
-    width: 34px; height: 34px; border-radius: 9px;
-    background: linear-gradient(135deg, var(--accent), var(--blue));
-    display: grid; place-items: center;
-    font-weight: 800; color: #04131a; font-size: 16px;
-    flex-shrink: 0;
-  }
-  .brand-title { font-weight: 700; font-size: 15.5px; letter-spacing: -0.2px; }
-  .brand-sub { font-size: 11px; color: var(--muted); }
-
-  .nav-group-label {
-    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--muted); padding: 0 10px; margin-bottom: 6px; font-weight: 600;
-  }
-  nav { display: flex; flex-direction: column; gap: 4px; }
-  .nav-btn {
-    display: flex; align-items: center; gap: 10px;
-    width: 100%; text-align: left;
-    background: transparent; border: 1px solid transparent;
-    color: var(--muted); font-size: 13.5px; font-weight: 500;
-    padding: 9px 11px; border-radius: 8px; cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .nav-btn:hover { background: var(--bg-soft); color: var(--text); }
-  .nav-btn.active {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: rgba(16, 185, 129, 0.35);
-    font-weight: 600;
-  }
-  .nav-icon { width: 18px; text-align: center; font-size: 14px; }
-
-  .sidebar-foot {
-    margin-top: auto;
-    padding: 12px;
-    background: var(--bg-soft);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  .sidebar-foot strong { color: var(--text); display: block; margin-bottom: 2px; }
-
-  main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  header.topbar {
-    background: var(--bg-elev);
-    border-bottom: 1px solid var(--border);
-    padding: 13px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .page-title h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
-  .page-title p { font-size: 12.5px; color: var(--muted); }
-  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-  .content {
-    padding: 22px 24px 40px;
-    max-width: 1380px;
-    width: 100%;
-    margin: 0 auto;
-  }
-
-  /* Controls & Buttons */
-  select, input[type="text"], input[type="number"], input[type="url"], textarea {
-    background: var(--bg-soft);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 11px;
-    font-size: 13px;
-    font-family: inherit;
-    outline: none;
-  }
-  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
-  .btn {
-    background: var(--bg-soft);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 13px;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.15s ease;
-  }
-  .btn:hover { border-color: var(--accent); color: var(--accent); }
-  .btn.primary {
-    background: var(--accent);
-    color: #03150e;
-    border-color: var(--accent);
-  }
-  .btn.primary:hover { filter: brightness(1.08); color: #03150e; }
-  .btn.danger:hover { border-color: var(--red); color: var(--red); }
-  .btn.sm { padding: 5px 9px; font-size: 11.5px; }
-
-  /* Cards & Grids */
-  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .grid-12 { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; }
-  .stack { display: flex; flex-direction: column; gap: 16px; }
-
-  .card {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 18px;
-    box-shadow: var(--shadow);
-  }
-  .card-head {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
-  }
-  .card-title { font-size: 14px; font-weight: 700; }
-  .card-sub { font-size: 12px; color: var(--muted); }
-
-  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
-  .kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; margin: 4px 0 6px; }
-  .kpi-meta { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
-
-  .pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 11px; font-weight: 600;
-    padding: 2px 8px; border-radius: 999px;
-    white-space: nowrap;
-  }
-  .pill.green { background: var(--accent-soft); color: var(--accent); }
-  .pill.red { background: var(--red-soft); color: var(--red); }
-  .pill.amber { background: var(--amber-soft); color: var(--amber); }
-  .pill.blue { background: var(--blue-soft); color: var(--blue); }
-  .pill.gray { background: var(--bg-soft); color: var(--muted); border: 1px solid var(--border); }
-
-  /* Tables */
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td {
-    padding: 9px 10px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    vertical-align: middle;
-  }
-  th {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
-    color: var(--muted); font-weight: 600; background: var(--bg-soft);
-    white-space: nowrap;
-  }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr:hover td { background: rgba(148, 163, 184, 0.05); }
-  tr.focus-row td { background: var(--accent-soft); }
-  .src-tag {
-    font-size: 10.5px; color: var(--blue); cursor: pointer;
-    text-decoration: underline; margin-left: 4px; font-weight: 600;
-  }
-
-  /* Filter chips */
-  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
-  .chip {
-    padding: 5px 10px; border-radius: 999px; font-size: 12px;
-    background: var(--bg-soft); border: 1px solid var(--border);
-    color: var(--muted); cursor: pointer; user-select: none;
-    transition: all 0.12s ease;
-    font-family: inherit;
-  }
-  .chip.active {
-    background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 600;
-  }
-  .chip:hover { border-color: var(--accent); color: var(--text); }
-
-  /* Insight callout */
-  .callout {
-    border-left: 3px solid var(--accent);
-    background: var(--bg-soft);
-    border-radius: 0 10px 10px 0;
-    padding: 13px 16px;
-    font-size: 13px;
-  }
-  .callout.amber { border-left-color: var(--amber); }
-  .callout.blue { border-left-color: var(--blue); }
-  .callout h4 { font-size: 13px; margin-bottom: 5px; }
-  .callout ul { margin: 6px 0 0 18px; color: var(--muted); }
-  .callout li { margin-bottom: 3px; }
-
-  /* SVG Charts */
-  .chart-box { position: relative; width: 100%; }
-  .chart-box svg { width: 100%; height: auto; display: block; overflow: visible; }
-  .tooltip {
-    position: fixed;
-    pointer-events: none;
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 11.5px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    z-index: 9999;
-    display: none;
-    max-width: 240px;
-  }
-
-  /* Simulator sliders */
-  .slider-group { margin-bottom: 13px; }
-  .slider-label {
-    display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px;
-  }
-  .slider-label strong { color: var(--accent); font-variant-numeric: tabular-nums; }
-  input[type="range"] {
-    width: 100%; accent-color: var(--accent); cursor: pointer;
-  }
-
-  /* Chat / Research */
-  .chat-log {
-    display: flex; flex-direction: column; gap: 12px;
-    max-height: 440px; overflow-y: auto; padding-right: 4px;
-  }
-  .msg {
-    padding: 12px 14px; border-radius: 10px; font-size: 13px;
-    border: 1px solid var(--border);
-  }
-  .msg.user {
-    align-self: flex-end; max-width: 80%;
-    background: var(--blue-soft); border-color: rgba(56, 189, 248, 0.35);
-  }
-  .msg.ai {
-    align-self: stretch;
-    background: var(--bg-soft);
-  }
-  .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-
-  /* Report preview */
-  .report-sheet {
-    background: var(--bg-soft);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 22px 24px;
-    font-size: 13px;
-  }
-  .report-sheet h2 { font-size: 18px; margin-bottom: 4px; }
-  .report-sheet h3 { font-size: 13.5px; margin: 14px 0 6px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
-  .report-sheet p { margin-bottom: 8px; }
-  .report-sheet ul { margin-left: 18px; margin-bottom: 8px; }
-
-  /* Form grid */
-  .form-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
-  }
-  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
-  .field input, .field select { width: 100%; }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-    display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: var(--bg-elev); border: 1px solid var(--border);
-    border-radius: 12px; max-width: 520px; width: 100%; padding: 20px;
-    box-shadow: var(--shadow);
-  }
-
-  .view { display: none; }
-  .view.active { display: block; }
-
-  .muted { color: var(--muted); }
-  .small { font-size: 11.5px; }
-  .mt-12 { margin-top: 12px; }
-  .mt-16 { margin-top: 16px; }
-  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-  @media (max-width: 1050px) {
-    .shell { grid-template-columns: 1fr; }
-    aside { border-right: none; border-bottom: 1px solid var(--border); }
-    nav { flex-direction: row; flex-wrap: wrap; }
-    .nav-btn { width: auto; }
-    .sidebar-foot { display: none; }
-    .grid-4, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid-12, .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 600px) {
-    .grid-4, .form-grid { grid-template-columns: 1fr; }
-    .content { padding: 14px; }
-  }
-
-  /* Clean Print for Executive Briefing */
-  @media print {
-    .banner, aside, header.topbar, .no-print { display: none !important; }
-    body, .shell, main, .content { background: #fff !important; color: #000 !important; display: block !important; padding: 0 !important; }
-    .report-sheet { background: #fff !important; color: #000 !important; border: none !important; padding: 0 !important; }
-    .report-sheet h3 { color: #065f46 !important; }
-    .card { box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; }
-  }
-</style>
-</head>
-<body>
-
-<div class="banner" id="dataBanner">
-  <div>
-    <strong>DEMO MODE · ILLUSTRATIVE DATA:</strong>
-    Pre-loaded figures use fictional sample institutions (ETB) to demonstrate capabilities — <u>not</u> audited Ethiopian bank numbers.
-  </div>
-  <div>
-    <button class="link-btn" onclick="switchView('data')">Import verified NBE / bank CSV &amp; citations →</button>
-  </div>
-</div>
-
-<div class="shell">
-  <aside>
-    <div class="brand">
-      <div class="brand-mark">FS</div>
-      <div>
-        <div class="brand-title">FinSight Ethiopia</div>
-        <div class="brand-sub">Financial Intelligence · v1.0 Demo</div>
-      </div>
-    </div>
-
-    <div>
-      <div class="nav-group-label">Intelligence</div>
-      <nav>
-        <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
-          <span class="nav-icon">▣</span> Executive Dashboard
-        </button>
-        <button class="nav-btn" data-view="compare" onclick="switchView('compare')">
-          <span class="nav-icon">▥</span> Compare &amp; Benchmark
-        </button>
-        <button class="nav-btn" data-view="deposits" onclick="switchView('deposits')">
-          <span class="nav-icon">◈</span> Deposit Intelligence
-        </button>
-      </nav>
-    </div>
-
-    <div>
-      <div class="nav-group-label">Decision Tools</div>
-      <nav>
-        <button class="nav-btn" data-view="simulator" onclick="switchView('simulator')">
-          <span class="nav-icon">◫</span> Scenario Simulator
-        </button>
-        <button class="nav-btn" data-view="research" onclick="switchView('research')">
-          <span class="nav-icon">✧</span> Ask FinSight &amp; Reports
-        </button>
-      </nav>
-    </div>
-
-    <div>
-      <div class="nav-group-label">Governance</div>
-      <nav>
-        <button class="nav-btn" data-view="data" onclick="switchView('data')">
-          <span class="nav-icon">§</span> Data Center &amp; Citations
-        </button>
-      </nav>
-    </div>
-
-    <div class="sidebar-foot">
-      <strong>100% Offline-Ready Demo</strong>
-      All ratios &amp; simulations are calculated deterministically in your browser. Click any <span style="color:var(--blue)">[Src]</span> tag to inspect its citation.
-    </div>
-  </aside>
-
-  <main>
-    <header class="topbar">
-      <div class="page-title">
-        <h1 id="topTitle">Executive Dashboard</h1>
-        <p id="topSub">Covered-institution overview, multi-year trends, and automated performance signals</p>
-      </div>
-      <div class="topbar-actions">
-        <select id="globalSector" title="Filter by sector" onchange="onGlobalFilterChange()">
-          <option value="ALL">All Sectors (Banks, MFI, Coop)</option>
-          <option value="Commercial Bank">Commercial Banks Only</option>
-          <option value="MFI">Microfinance (MFI)</option>
-          <option value="Coop Union">Cooperative Unions (SACCO)</option>
-        </select>
-        <select id="globalYear" title="Select fiscal year" onchange="onGlobalFilterChange()"></select>
-        <button class="btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
-      </div>
-    </header>
-
-    <div class="content">
-
-      <!-- 1. EXECUTIVE DASHBOARD -->
-      <section class="view active" id="view-dashboard">
-        <div class="stack">
-          <div class="grid-4" id="dashKpis"></div>
-
-          <div class="grid-4" id="dashRatios"></div>
-
-          <div class="grid-12">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Multi-Year Sector Trend (Covered Institutions)</div>
-                  <div class="card-sub">Aggregate across selected sector filter · hover points for exact values</div>
-                </div>
-                <select id="trendMetric" onchange="renderDashboard()">
-                  <option value="deposits">Total Deposits</option>
-                  <option value="assets">Total Assets</option>
-                  <option value="loans">Loans &amp; Advances</option>
-                  <option value="net_profit">Net Profit</option>
-                </select>
-              </div>
-              <div class="chart-box" id="dashTrendChart"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Institution Ranking &amp; Peer Share</div>
-                  <div class="card-sub" id="rankSub">Share of covered group (not total market)</div>
-                </div>
-                <select id="rankMetric" onchange="renderDashboard()">
-                  <option value="deposits">Deposits</option>
-                  <option value="assets">Assets</option>
-                  <option value="net_profit">Net Profit</option>
-                  <option value="roa">ROA (%)</option>
-                  <option value="dep_growth">Deposit Growth (%)</option>
-                  <option value="dep_per_branch">Deposit / Branch</option>
-                </select>
-              </div>
-              <div class="chart-box" id="dashRankChart"></div>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Automated Intelligence Signals</div>
-                  <div class="card-sub">Computed directly from the active dataset for <span id="sigYearLabel"></span></div>
-                </div>
-                <span class="pill green">Rule-Verified</span>
-              </div>
-              <div class="stack" id="dashSignals" style="gap:10px;"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Covered Institutions Snapshot</div>
-                  <div class="card-sub">Click any <span style="color:var(--blue)">[Src]</span> link to inspect source &amp; verification status</div>
-                </div>
-              </div>
-              <div class="table-wrap" id="dashTable"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. COMPARE & BENCHMARK -->
-      <section class="view" id="view-compare">
-        <div class="stack">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Select Focus Institution &amp; Peer Group</div>
-                <div class="card-sub">Compare performance against chosen peers and generate an instant gap explanation</div>
-              </div>
-              <button class="btn" onclick="exportCompareCSV()">⬇ Export Comparison CSV</button>
-            </div>
-            <div class="row" style="margin-bottom:12px;">
-              <label class="small muted"><strong>Focus ("Your") Institution:</strong></label>
-              <select id="cmpFocus" onchange="renderCompare()"></select>
-              <label class="small muted" style="margin-left:10px;"><strong>Chart Metric:</strong></label>
-              <select id="cmpChartMetric" onchange="renderCompare()">
-                <option value="dep_growth">Deposit Growth (%)</option>
-                <option value="roa">ROA (%)</option>
-                <option value="roe">ROE (%)</option>
-                <option value="cti">Cost-to-Income (%)</option>
-                <option value="ldr">Loan-to-Deposit (%)</option>
-                <option value="dep_per_branch">Deposit / Branch (ETB M)</option>
-                <option value="dep_per_cust">Avg Deposit / Customer (ETB)</option>
-                <option value="digital_pen">Digital Penetration (%)</option>
-              </select>
-            </div>
-            <div class="small muted" style="margin-bottom:6px;"><strong>Toggle Peers to Include:</strong></div>
-            <div class="chip-row" id="cmpPeerChips"></div>
-          </div>
-
-          <div class="grid-12">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Side-by-Side Benchmarking Table</div>
-                  <div class="card-sub" id="cmpTableSub"></div>
-                </div>
-              </div>
-              <div class="table-wrap" id="cmpTable"></div>
-            </div>
-
-            <div class="stack">
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <div class="card-title" id="cmpChartTitle">Visual Peer Comparison</div>
-                    <div class="card-sub">Focus institution highlighted in green</div>
-                  </div>
-                </div>
-                <div class="chart-box" id="cmpChart"></div>
-              </div>
-
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <div class="card-title">Explain the Gap — Executive Takeaway</div>
-                    <div class="card-sub">Dynamic interpretation based on selected peers</div>
-                  </div>
-                  <span class="pill blue">Auto-Analysis</span>
-                </div>
-                <div id="cmpInsight"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. DEPOSIT INTELLIGENCE -->
-      <section class="view" id="view-deposits">
-        <div class="stack">
-          <div class="card">
-            <div class="row" style="justify-content:space-between;">
-              <div class="row">
-                <label class="small muted"><strong>Analyze Institution:</strong></label>
-                <select id="depFocus" onchange="renderDeposits()"></select>
-                <span class="small muted">Benchmarked against same-sector peers in the active dataset</span>
-              </div>
-              <button class="btn primary" onclick="sendToSimulator()">Simulate Growth for This Institution →</button>
-            </div>
-          </div>
-
-          <div class="grid-4" id="depKpis"></div>
-
-          <div class="grid-12">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Deposit Growth vs. Same-Sector Peer Average (%)</div>
-                  <div class="card-sub">Tracks whether the institution is gaining or losing momentum over time</div>
-                </div>
-              </div>
-              <div class="chart-box" id="depTrendChart"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Benchmark Gap &amp; Opportunity Sizing</div>
-                  <div class="card-sub">Hypothetical gap vs. peer-average growth (not guaranteed recoverable deposits)</div>
-                </div>
-              </div>
-              <div id="depGapBox"></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Recommended Retail Banking Investigations</div>
-                <div class="card-sub">Tailored automatically to the selected institution's actual gaps</div>
-              </div>
-              <button class="btn sm" onclick="openReportFor(document.getElementById('depFocus').value, 'deposit')">Generate Deposit Memo →</button>
-            </div>
-            <div id="depActions"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. SCENARIO SIMULATOR -->
-      <section class="view" id="view-simulator">
-        <div class="grid-12">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Deposit Mobilization &amp; Campaign Simulator</div>
-                <div class="card-sub">Test "What If?" assumptions before launching a deposit drive or pricing change</div>
-              </div>
-              <select id="simPreset" onchange="loadSimPreset()">
-                <option value="">Load opening balance from…</option>
-              </select>
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-label"><span>Opening Deposit Base (ETB Billions)</span><strong id="lblBase">180.0 B</strong></div>
-              <input type="range" id="simBase" min="1" max="1600" step="1" value="180" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Target Annual Deposit Growth (%)</span><strong id="lblGrowth">23.0%</strong></div>
-              <input type="range" id="simGrowth" min="0" max="50" step="0.5" value="23" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Expected 12-Month Retention of New Deposits (%)</span><strong id="lblRet">80%</strong></div>
-              <input type="range" id="simRet" min="30" max="100" step="1" value="80" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Avg. Interest Cost on New Deposits (%)</span><strong id="lblCost">7.5%</strong></div>
-              <input type="range" id="simCost" min="0" max="20" step="0.25" value="7.5" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Expected Lending / Deployment Yield (%)</span><strong id="lblYield">15.5%</strong></div>
-              <input type="range" id="simYield" min="5" max="28" step="0.25" value="15.5" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Reserve &amp; Liquidity Buffer (% non-earning, assumption)</span><strong id="lblRes">15%</strong></div>
-              <input type="range" id="simRes" min="0" max="40" step="1" value="15" oninput="renderSimulator()">
-            </div>
-            <div class="slider-group">
-              <div class="slider-label"><span>Campaign, Branch &amp; Acquisition Cost (ETB Millions)</span><strong id="lblCamp">250 M</strong></div>
-              <input type="range" id="simCamp" min="0" max="2000" step="10" value="250" oninput="renderSimulator()">
-            </div>
-            <p class="small muted">Note: Simplified illustrative 1-year steady-state model. Reserve/liquidity buffer is a user-editable assumption, not a statement of current NBE directive requirements.</p>
-          </div>
-
-          <div class="stack">
-            <div class="grid-2" id="simKpis"></div>
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <div class="card-title">Annualized Economics of Retained New Deposits</div>
-                  <div class="card-sub">ETB Millions · Interest Income vs. Funding &amp; Campaign Costs</div>
-                </div>
-              </div>
-              <div class="chart-box" id="simChart"></div>
-            </div>
-            <div class="card">
-              <div class="card-title" style="margin-bottom:8px;">Decision Summary</div>
-              <div id="simSummary"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. ASK FINSIGHT & REPORTS -->
-      <section class="view" id="view-research">
-        <div class="grid-2">
-          <div class="card no-print">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Ask FinSight — Research Assistant</div>
-                <div class="card-sub">Offline data-engine demo (answers strictly from your loaded dataset + citations)</div>
-              </div>
-              <span class="pill amber">Demo Engine</span>
-            </div>
-
-            <div class="chip-row" style="margin-bottom:12px;">
-              <button type="button" class="chip" onclick="askPreset('Which institution had the highest deposit growth?')">Highest deposit growth?</button>
-              <button type="button" class="chip" onclick="askPreset('Compare profitability ROA and ROE across institutions')">Compare ROA &amp; ROE</button>
-              <button type="button" class="chip" onclick="askPreset('Which institution has the highest deposit per branch?')">Best deposit / branch</button>
-              <button type="button" class="chip" onclick="askPreset('Show microfinance and cooperative union overview')">MFI &amp; Coop Unions</button>
-              <button type="button" class="chip" onclick="askPreset('Which bank is most cost efficient?')">Cost efficiency</button>
-              <button type="button" class="chip" onclick="askPreset('What sources and citations are loaded?')">Sources &amp; citations</button>
-            </div>
-
-            <div class="chat-log" id="chatLog"></div>
-
-            <form class="row mt-12" onsubmit="handleAsk(event)">
-              <input type="text" id="chatInput" style="flex:1;" placeholder="Ask about deposits, growth, ROA, branches, loans, MFI, coop union, or a bank name…" />
-              <button class="btn primary" type="submit">Ask</button>
-            </form>
-            <p class="small muted mt-12">In Version 2, this panel connects to a live LLM + RAG pipeline over your uploaded NBE directives and audited annual report PDFs.</p>
-          </div>
-
-          <div class="card">
-            <div class="card-head no-print">
-              <div>
-                <div class="card-title">Executive Report Builder</div>
-                <div class="card-sub">Generate a structured, printable briefing from live data</div>
-              </div>
-              <div class="row">
-                <button class="btn sm" onclick="copyReport()">Copy</button>
-                <button class="btn sm primary" onclick="window.print()">🖨 Print / Save PDF</button>
-              </div>
-            </div>
-            <div class="row no-print" style="margin-bottom:12px;">
-              <select id="repInst" onchange="renderReport()"></select>
-              <select id="repType" onchange="renderReport()">
-                <option value="exec">Executive Performance Brief</option>
-                <option value="deposit">Deposit Mobilization Memo</option>
-                <option value="peer">Peer Benchmarking Summary</option>
-              </select>
-            </div>
-            <div class="report-sheet" id="reportSheet"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 6. DATA CENTER & CITATIONS -->
-      <section class="view" id="view-data">
-        <div class="stack">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Import Real Verified Data (CSV)</div>
-                <div class="card-sub">Replace or append to the demo dataset using audited NBE, bank, MFI, or cooperative union figures (values in <strong>ETB Millions</strong>)</div>
-              </div>
-              <div class="row">
-                <button class="btn" onclick="downloadTemplateCSV()">⬇ Download CSV Template</button>
-                <button class="btn" onclick="exportAllCSV()">⬇ Export Current Data</button>
-                <label class="btn primary" style="cursor:pointer;">
-                  ⬆ Upload CSV (Replace)
-                  <input type="file" accept=".csv" style="display:none" onchange="handleCSVUpload(event, 'replace')">
-                </label>
-                <label class="btn" style="cursor:pointer;">
-                  + Append CSV
-                  <input type="file" accept=".csv" style="display:none" onchange="handleCSVUpload(event, 'append')">
-                </label>
-                <button class="btn danger" onclick="resetDemoData()">Reset Demo</button>
-              </div>
-            </div>
-            <div id="importMsg" class="small muted">Changes are stored locally in this browser using <code>localStorage</code>. Nothing leaves your laptop.</div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Quick Add / Update Single Record (with Citation)</div>
-                <div class="card-sub">Use this to test adding one real bank, MFI, or SACCO union year in under a minute (amounts in ETB Millions; customers in thousands)</div>
-              </div>
-            </div>
-            <form onsubmit="addSingleRecord(event)">
-              <div class="form-grid">
-                <div class="field"><label>Institution Name *</label><input type="text" id="f_name" required placeholder="e.g., Sample Bank S.C."></div>
-                <div class="field"><label>Sector *</label>
-                  <select id="f_sector">
-                    <option value="Commercial Bank">Commercial Bank</option>
-                    <option value="MFI">MFI</option>
-                    <option value="Coop Union">Coop Union</option>
-                  </select>
-                </div>
-                <div class="field"><label>Tier / Ownership</label><input type="text" id="f_tier" placeholder="e.g., Private Tier-1"></div>
-                <div class="field"><label>Fiscal Year *</label><input type="text" id="f_year" required placeholder="e.g., 2024/25"></div>
-
-                <div class="field"><label>Total Assets (ETB M) *</label><input type="number" step="any" id="f_assets" required></div>
-                <div class="field"><label>Total Deposits (ETB M) *</label><input type="number" step="any" id="f_deposits" required></div>
-                <div class="field"><label>Loans &amp; Advances (ETB M) *</label><input type="number" step="any" id="f_loans" required></div>
-                <div class="field"><label>Total Equity (ETB M) *</label><input type="number" step="any" id="f_equity" required></div>
-
-                <div class="field"><label>Net Interest Income (ETB M)</label><input type="number" step="any" id="f_nii" value="0"></div>
-                <div class="field"><label>Non-Interest Income (ETB M)</label><input type="number" step="any" id="f_nonii" value="0"></div>
-                <div class="field"><label>Operating Expense (ETB M)</label><input type="number" step="any" id="f_opex" value="0"></div>
-                <div class="field"><label>Net Profit (ETB M) *</label><input type="number" step="any" id="f_profit" required></div>
-
-                <div class="field"><label>Branches</label><input type="number" id="f_branches" value="1"></div>
-                <div class="field"><label>Employees</label><input type="number" id="f_employees" value="1"></div>
-                <div class="field"><label>Customers (Thousands)</label><input type="number" step="any" id="f_cust" value="1"></div>
-                <div class="field"><label>Digital Users (Thousands)</label><input type="number" step="any" id="f_dig" value="0"></div>
-
-                <div class="field"><label>Source Document Title *</label><input type="text" id="f_src" required placeholder="e.g., Annual Report 2024/25"></div>
-                <div class="field"><label>Page / Section</label><input type="text" id="f_page" placeholder="e.g., p. 48, Balance Sheet"></div>
-                <div class="field"><label>Source URL (optional)</label><input type="text" id="f_url" placeholder="https://..."></div>
-                <div class="field"><label>Verification Status</label>
-                  <select id="f_status">
-                    <option value="Verified (Audited)">Verified (Audited)</option>
-                    <option value="Pending Review">Pending Review</option>
-                    <option value="Synthetic Demo">Synthetic Demo</option>
-                  </select>
-                </div>
-              </div>
-              <div class="mt-12"><button class="btn primary" type="submit">Save Record to Dataset</button></div>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Active Source &amp; Citation Registry</div>
-                <div class="card-sub">Every number in FinSight links back to a row in this registry</div>
-              </div>
-              <span class="pill gray" id="registryCount"></span>
-            </div>
-            <div class="table-wrap" id="registryTable" style="max-height:360px; overflow-y:auto;"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title">Recommended Official Ethiopian Data Sources (For Real-Data Phase)</div>
-                <div class="card-sub">Where to pull authoritative, citable figures to replace the synthetic demo records</div>
-              </div>
-            </div>
-            <div class="grid-3">
-              <div class="callout blue">
-                <h4>National Bank of Ethiopia (NBE)</h4>
-                <p class="small muted">Annual &amp; Quarterly Bulletins, Monetary Policy releases, Banking/MFI Directives, and aggregate industry balance sheets (deposits, credit, branch counts, capital).</p>
-              </div>
-              <div class="callout">
-                <h4>Commercial Banks &amp; MFIs</h4>
-                <p class="small muted">Audited IFRS Annual Reports (Statement of Financial Position, Profit or Loss, Notes, CEO/Board reports). For MFIs, also check Association of Ethiopian Microfinance Institutions (AEMFI) publications.</p>
-              </div>
-              <div class="callout amber">
-                <h4>Cooperative Unions (SACCOs) &amp; Capital Markets</h4>
-                <p class="small muted">Ethiopian Cooperative Commission (ECC) and regional cooperative bureau reports, individual SACCO union AGM audit reports, plus ECMA &amp; ESX public disclosures for listed institutions.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </div>
-  </main>
-</div>
-
-<!-- Citation Modal -->
-<div class="modal-backdrop" id="srcModal" onclick="if(event.target===this) closeModal()">
-  <div class="modal">
-    <div class="card-head">
-      <div>
-        <div class="card-title" id="mTitle">Source Citation</div>
-        <div class="card-sub" id="mSub"></div>
-      </div>
-      <button class="btn sm" onclick="closeModal()">✕</button>
-    </div>
-    <div id="mBody" class="small" style="line-height:1.7;"></div>
-  </div>
-</div>
-
-<div class="tooltip" id="tooltip"></div>
-
-<script>
 // =====================================================================
 // 1. ILLUSTRATIVE SYNTHETIC DEMO DATASET (ALL AMOUNTS IN ETB MILLIONS)
 //    Fictional institution names — NOT real audited Ethiopian bank data.
@@ -1264,12 +329,16 @@ const tip = document.getElementById("tooltip");
 function showTip(e, html) {
   tip.innerHTML = html;
   tip.style.display = "block";
-  const x = Math.min(window.innerWidth - 250, e.clientX + 12);
-  const y = Math.max(10, e.clientY - 36);
+  const t = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
+  const x = Math.min(window.innerWidth - 250, t.clientX + 12);
+  const y = Math.max(10, t.clientY - 36);
   tip.style.left = x + "px";
   tip.style.top = y + "px";
 }
 function hideTip() { tip.style.display = "none"; }
+document.addEventListener("touchstart", e => {
+  if (!e.target || !e.target.closest || !e.target.closest("svg")) hideTip();
+});
 
 function renderLineChart(containerId, labels, seriesList, yFormatter) {
   const el = document.getElementById(containerId);
@@ -1313,7 +382,7 @@ function renderLineChart(containerId, labels, seriesList, yFormatter) {
     }
     pts.forEach(p => {
       const html = `<strong>${esc(s.name)}</strong><br>${esc(p.lbl)}: ${esc(yFormatter(p.v))}`;
-      svg += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${s.color}" stroke="var(--bg-elev)" stroke-width="2" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"/>`;
+      svg += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${s.color}" stroke="var(--bg-elev)" stroke-width="2" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" ontouchstart="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"><title>${esc(s.name)} — ${esc(p.lbl)}: ${esc(yFormatter(p.v))}</title></circle>`;
     });
   });
 
@@ -1337,18 +406,31 @@ function renderHBarChart(containerId, items, valFormatter) {
   const rowH = 30, pad = { t: 6, r: 95, b: 8, l: 158 };
   const W = 520, H = pad.t + pad.b + items.length * rowH;
   const iw = W - pad.l - pad.r;
-  const maxV = Math.max(...items.map(i => Math.abs(i.value || 0)), 1);
+  const values = items.map(i => Number(i.value) || 0);
+  const minV = Math.min(0, ...values);
+  const maxV = Math.max(0, ...values);
+  const span = (maxV - minV) || 1;
+  const xZero = pad.l + ((0 - minV) / span) * iw;
+  const xVal = v => pad.l + ((v - minV) / span) * iw;
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  if (minV < 0) {
+    svg += `<line class="zero-axis" x1="${xZero.toFixed(1)}" y1="${pad.t}" x2="${xZero.toFixed(1)}" y2="${H - pad.b}" stroke="var(--muted)" stroke-width="1"/>`;
+  }
   items.forEach((it, idx) => {
     const y = pad.t + idx * rowH;
-    const bw = Math.max(2, (Math.abs(it.value || 0) / maxV) * iw);
+    const v = values[idx];
+    const xEnd = xVal(v);
+    const x = Math.min(xZero, xEnd);
+    const bw = Math.max(2, Math.abs(xEnd - xZero));
     const shortLbl = it.label.length > 22 ? it.label.slice(0, 21) + "…" : it.label;
-    const html = `<strong>${esc(it.label)}</strong><br>${esc(valFormatter(it.value))}${it.sub ? `<br><span style="color:#94a3b8">${esc(it.sub)}</span>` : ""}`;
+    const html = `<strong>${esc(it.label)}</strong><br>${esc(valFormatter(v))}${it.sub ? `<br><span style="color:#94a3b8">${esc(it.sub)}</span>` : ""}`;
+    const tipHandler = `onmousemove="showTip(event, '${inlineArg(html)}')" ontouchstart="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"`;
     svg += `<text x="${pad.l - 8}" y="${y + 18}" text-anchor="end" font-size="11" fill="var(--text)">${esc(shortLbl)}</text>`;
     svg += `<rect x="${pad.l}" y="${y + 6}" width="${iw}" height="16" rx="4" fill="var(--bg-soft)"/>`;
-    svg += `<rect x="${pad.l}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${it.color || 'var(--accent)'}" style="cursor:pointer" onmousemove="showTip(event, '${inlineArg(html)}')" onmouseleave="hideTip()"/>`;
-    svg += `<text x="${pad.l + bw + 6}" y="${y + 18}" font-size="10.5" font-weight="600" fill="var(--muted)">${esc(valFormatter(it.value))}</text>`;
+    svg += `<rect x="${x.toFixed(1)}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${it.color || 'var(--accent)'}" style="cursor:pointer" ${tipHandler}><title>${esc(it.label)}: ${esc(valFormatter(v))}</title></rect>`;
+    const labelX = v >= 0 ? xEnd + 6 : xEnd - 6;
+    svg += `<text x="${labelX.toFixed(1)}" y="${y + 18}" text-anchor="${v >= 0 ? "start" : "end"}" font-size="10.5" font-weight="600" fill="var(--muted)">${esc(valFormatter(v))}</text>`;
   });
   svg += `</svg>`;
   el.innerHTML = svg;
@@ -1839,9 +921,18 @@ function initChat() {
   </div>`;
 }
 
+let chatSeq = 0;
+let activeChatId = null;
+let pendingChart = null;
+
 function askPreset(q) {
   document.getElementById("chatInput").value = q;
   handleAsk(new Event("submit"));
+}
+
+function withChart(html, items, fmt) {
+  pendingChart = { items, fmt };
+  return html + `<div class="chart-box mt-12" id="${activeChatId}"></div>`;
 }
 
 function handleAsk(e) {
@@ -1851,10 +942,17 @@ function handleAsk(e) {
   if (!q) return;
   inp.value = "";
 
+  activeChatId = `chatChart-${++chatSeq}`;
+  pendingChart = null;
+
   const log = document.getElementById("chatLog");
   log.innerHTML += `<div class="msg user">${esc(q)}</div>`;
   const ans = answerQuery(q);
   log.innerHTML += `<div class="msg ai"><div class="msg-meta">FinSight Research Engine · ${esc(document.getElementById("globalYear").value)}</div>${ans}</div>`;
+  if (pendingChart) {
+    renderHBarChart(activeChatId, pendingChart.items, pendingChart.fmt);
+    pendingChart = null;
+  }
   log.scrollTop = log.scrollHeight;
 }
 
@@ -1872,14 +970,19 @@ function answerQuery(q) {
       const peers = rows.filter(x => x.name !== matched.name && x.sector === matched.sector);
       peerNote = `<p class="small muted">Same-sector peer averages (${peers.length} peers): ROA ${fmtPct(avgOf(peers, "roa"), 2)} · ROE ${fmtPct(avgOf(peers, "roe"), 1)} · deposit growth ${fmtPct(avgOf(peers, "dep_growth"), 1)}.</p>`;
     }
-    return `<p><strong>${esc(matched.name)}</strong> (${esc(matched.sector)} · ${esc(year)}) ${srcLink(matched.name, year)}</p>
+    return withChart(`<p><strong>${esc(matched.name)}</strong> (${esc(matched.sector)} · ${esc(year)}) ${srcLink(matched.name, year)}</p>
       <ul style="margin-left:18px;margin-top:4px;">
         <li>Deposits: <strong>${fmtETB(matched.deposits)}</strong> (${fmtPct(matched.dep_growth, 1, true)} YoY)</li>
         <li>Assets: <strong>${fmtETB(matched.assets)}</strong> · Loans: <strong>${fmtETB(matched.loans)}</strong> (LDR ${fmtPct(matched.ldr)})</li>
         <li>Net Profit: <strong>${fmtETB(matched.net_profit)}</strong> · ROA: <strong>${fmtPct(matched.roa, 2)}</strong> · ROE: <strong>${fmtPct(matched.roe, 1)}</strong></li>
         <li>Cost-to-Income: <strong>${fmtPct(matched.cti, 1)}</strong> · Branches: <strong>${fmtNum(matched.branches)}</strong> (ETB ${fmtNum(matched.dep_per_branch, 0)}M/branch)</li>
         <li>Customers: <strong>${fmtNum(matched.customers_k)}K</strong> · Avg Deposit/Customer: <strong>ETB ${fmtNum(matched.dep_per_cust, 0)}</strong></li>
-      </ul>${peerNote}`;
+      </ul>${peerNote}`, [
+      { label: "Deposits", value: matched.deposits, color: "var(--accent)" },
+      { label: "Assets", value: matched.assets, color: "var(--blue)" },
+      { label: "Loans", value: matched.loans, color: "var(--purple)" },
+      { label: "Net Profit", value: matched.net_profit, color: "var(--amber)" }
+    ], v => fmtETB(v));
   }
 
   if (ql.includes("source") || ql.includes("citation") || ql.includes("nbe")) {
@@ -1891,39 +994,44 @@ function answerQuery(q) {
   if (ql.includes("mfi") || ql.includes("microfinance") || ql.includes("coop") || ql.includes("union") || ql.includes("sacco")) {
     const sub = rows.filter(r => r.sector === "MFI" || r.sector === "Coop Union");
     if (!sub.length) return "No MFI or Cooperative Union records are loaded for this year.";
-    return `<p><strong>Microfinance &amp; Cooperative Unions (${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Microfinance &amp; Cooperative Unions (${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th>Type</th><th class="num">Deposits</th><th class="num">Loans</th><th class="num">ROA</th></tr></thead>
       <tbody>${sub.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td>${esc(r.sector)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtETB(r.loans)}</td><td class="num">${fmtPct(r.roa, 2)}</td></tr>`).join("")}</tbody></table>
-      <p class="small muted mt-12">Note: MFIs and SACCO unions often show higher loan-to-deposit ratios than commercial banks because lending is partly funded by equity, member shares, or wholesale borrowing.</p>`;
+      <p class="small muted mt-12">Note: MFIs and SACCO unions often show higher loan-to-deposit ratios than commercial banks because lending is partly funded by equity, member shares, or wholesale borrowing.</p>`,
+      sub.map(r => ({ label: r.name, value: r.deposits, color: "var(--blue)" })), v => fmtETB(v));
   }
 
   if (ql.includes("branch")) {
     const s = [...rows].sort((a, b) => (b.dep_per_branch || 0) - (a.dep_per_branch || 0));
-    return `<p><strong>Highest Deposit per Branch (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> leads at <strong>ETB ${fmtNum(s[0].dep_per_branch, 0)}M</strong>/branch.</p>
+    return withChart(`<p><strong>Highest Deposit per Branch (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> leads at <strong>ETB ${fmtNum(s[0].dep_per_branch, 0)}M</strong>/branch.</p>
       <table><thead><tr><th>Institution</th><th class="num">Branches</th><th class="num">Dep / Branch</th></tr></thead>
-      <tbody>${s.slice(0, 6).map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtNum(r.branches)}</td><td class="num">ETB ${fmtNum(r.dep_per_branch, 0)}M</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.slice(0, 6).map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtNum(r.branches)}</td><td class="num">ETB ${fmtNum(r.dep_per_branch, 0)}M</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.dep_per_branch, color: "var(--accent)" })), v => `ETB ${fmtNum(v, 0)}M`);
   }
 
   if (ql.includes("roa") || ql.includes("roe") || ql.includes("profit")) {
     const s = [...rows].sort((a, b) => (b.roa || 0) - (a.roa || 0));
-    return `<p><strong>Profitability Ranking by ROA (${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Profitability Ranking by ROA (${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th class="num">Net Profit</th><th class="num">ROA</th><th class="num">ROE</th></tr></thead>
-      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.net_profit)}</td><td class="num">${fmtPct(r.roa, 2)}</td><td class="num">${fmtPct(r.roe, 1)}</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.net_profit)}</td><td class="num">${fmtPct(r.roa, 2)}</td><td class="num">${fmtPct(r.roe, 1)}</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.roa, color: "var(--purple)" })), v => fmtPct(v, 2));
   }
 
   if (ql.includes("cost") || ql.includes("efficien") || ql.includes("cti")) {
     const s = [...rows].filter(r => r.cti !== null).sort((a, b) => a.cti - b.cti);
-    return `<p><strong>Cost-to-Income Ranking (lower is better, ${esc(year)}):</strong></p>
+    return withChart(`<p><strong>Cost-to-Income Ranking (lower is better, ${esc(year)}):</strong></p>
       <table><thead><tr><th>Institution</th><th class="num">CTI</th><th class="num">OpEx</th></tr></thead>
-      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtPct(r.cti, 1)}</td><td class="num">${fmtETB(r.opex)}</td></tr>`).join("")}</tbody></table>`;
+      <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtPct(r.cti, 1)}</td><td class="num">${fmtETB(r.opex)}</td></tr>`).join("")}</tbody></table>`,
+      s.slice(0, 6).map(r => ({ label: r.name, value: r.cti, color: "var(--amber)" })), v => fmtPct(v, 1));
   }
 
   // Default: deposit growth ranking
   const s = [...rows].filter(r => r.dep_growth !== null).sort((a, b) => b.dep_growth - a.dep_growth);
   if (!s.length) return "Deposit growth requires at least two fiscal years of data.";
-  return `<p><strong>Deposit Growth Ranking (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> ranked #1 at <strong>${fmtPct(s[0].dep_growth, 1, true)}</strong> YoY (group avg: ${fmtPct(avgOf(s, "dep_growth"), 1)}).</p>
+  return withChart(`<p><strong>Deposit Growth Ranking (${esc(year)}):</strong> <strong>${esc(s[0].name)}</strong> ranked #1 at <strong>${fmtPct(s[0].dep_growth, 1, true)}</strong> YoY (group avg: ${fmtPct(avgOf(s, "dep_growth"), 1)}).</p>
     <table><thead><tr><th>Institution</th><th class="num">Deposits</th><th class="num">YoY Growth</th></tr></thead>
-    <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtPct(r.dep_growth, 1, true)}</td></tr>`).join("")}</tbody></table>`;
+    <tbody>${s.map(r => `<tr><td>${esc(r.name)} ${srcLink(r.name, year)}</td><td class="num">${fmtETB(r.deposits)}</td><td class="num">${fmtPct(r.dep_growth, 1, true)}</td></tr>`).join("")}</tbody></table>`,
+    s.slice(0, 6).map(r => ({ label: r.name, value: r.dep_growth, color: "var(--accent)" })), v => fmtPct(v, 1, true));
 }
 
 function openReportFor(name, type) {
@@ -2226,6 +1334,3 @@ populateSelectors();
 initChat();
 renderDashboard();
 renderSimulator();
-</script>
-</body>
-</html>
