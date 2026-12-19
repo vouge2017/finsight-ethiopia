@@ -107,3 +107,16 @@ See `COMMERCIALIZATION_PLAN.md`.
 - **Research Publication Center (M8):** FinSight publishes original research products
   (cover page, executive summary, methodology, downloadable PDF). This is distinct
   from the user-facing report generator tool.
+
+---
+
+## M3 Progress (2026-12-19)
+
+Completed on branch `vibe/m3-data-ai-962742`: real data expansion to 7 banks (P1), optional client-side AI research assistant with fallback (P2), validator enhancements (P5), and comparison/report/banner demo enhancements (P4A/C/D).
+
+**Recommended M4 priorities:**
+1. NBE industry aggregates for true market-share calculations (P3 of M3, deferred — requires NBE report extraction).
+2. Operational metrics (branches, employees, customers, digital users) for CBE, CBO, Zemen and NIB to enable deposit-per-branch/customer intelligence.
+3. Hibret Bank and Awash Bank extraction to reach 9+ banks; retry NIB 2024/25.
+4. Register official source URLs for user-provided PDFs (currently `url: null`, status `user_provided`).
+5. Deposit-mix intelligence once savings/demand/fixed breakdowns are extracted.
