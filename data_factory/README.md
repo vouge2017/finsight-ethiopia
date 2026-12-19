@@ -1,0 +1,107 @@
+# FinSight PDF Inventory (DF-01)
+
+This local utility inventories PDF files without changing them. It does **not** extract financial information, run OCR, verify an institution/year from report contents, or upload documents anywhere. Institution/year labels are filename-derived candidates and require human confirmation.
+
+## Before you start
+
+- Windows 10/11 computer.
+- Python **3.10 or newer**. No administrator rights should be required when installed for the current user.
+- Internet access is needed on first launch to download the small `pypdf` package from PyPI. Python itself is not installed by the launcher.
+- Keep your financial PDFs in a folder you control. The inventory outputs can include filenames, local relative paths, and source URLs; treat those outputs as potentially sensitive.
+
+## 1. Obtain the project files
+
+After the change is merged, download the repository ZIP from GitHub using **Code → Download ZIP** on the repository page. For pilot testing before merge, use the branch ZIP linked from the pull request or use its branch archive URL. Extract the ZIP to a normal user folder, for example `Documents\FinSight`—do not extract over your source report folder. The source PDFs are deliberately not included in the project ZIP or public Git repository.
+
+If you already have the project folder, use that copy. The launcher lives at `data_factory\run_inventory.bat` inside it.
+
+## 2. Check Python
+
+1. Open the Windows Start menu, type **cmd**, and open Command Prompt.
+2. Type `py --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.11.8`.
+3. If `py` is not recognized, try `python --version`.
+4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
+5. Close and reopen Command Prompt, then repeat the version check.
+
+The `.bat` launcher cannot install Python. It will display an error if Python is unavailable.
+
+## 3. Double-click workflow
+
+1. Open the extracted FinSight project folder in File Explorer.
+2. Open `data_factory`.
+3. Double-click `run_inventory.bat`.
+4. On the first run the launcher creates a private virtual environment in the project. If the required dependency is missing/out of range, it explains that pip will contact your configured package index and asks you to confirm before installing the pinned dependency from `requirements.txt`. It does not silently install packages. Later runs check the dependency and only ask again if it must be installed. It does not request administrator access, install Python, or transmit your PDFs. Only an installation you approve contacts the package index.
+5. A folder chooser asks you to select the folder containing your downloaded reports. Select the top-level folder; nested subfolders are scanned recursively.
+6. A second chooser asks you to select a **separate output folder**. Do not choose the source folder or a folder inside it. This avoids scanning generated reports on the next run.
+7. The command window displays a summary and the output location. Keep it open until the inventory completes.
+
+Folders and paths with spaces are supported. The scanner reads files locally. It does not upload them to FinSight, GitHub, or an AI provider.
+
+## 4. Optional command-line workflow
+
+The same launcher accepts quoted folder paths:
+
+```bat
+data_factory\run_inventory.bat --input "D:\FinSight\Annual Reports" --output "D:\FinSight\Inventory Results"
+```
+
+An optional manifest can be provided:
+
+```bat
+data_factory\run_inventory.bat --input "D:\FinSight\Annual Reports" --output "D:\FinSight\Inventory Results" --manifest "D:\FinSight\download_manifest.csv"
+```
+
+The manifest must have an explicit local filename column named `filename`, `file_name`, `original_filename`, or `local_filename`. Rows are matched by exact filename basename only. If no exact filename is present, the scanner does not infer a match from report-title similarity. `source_url`/`url`, `source_status`, institution, and year fields are copied as supplied; URLs are never invented or fetched.
+
+## 5. Result files
+
+The selected output folder receives:
+
+- **`document_registry.csv`** — one row per discovered file, relative path, bytes, SHA-256, stable content ID, PDF status, encryption flag, page count, pages with/without extractable text, likely OCR page numbers, filename candidates, and any exact manifest match.
+- **`document_registry.json`** — the same detailed registry in JSON.
+- **`coverage_matrix.csv`** — counts of discovered files grouped by single institution/year filename candidates; unresolved or ambiguous names are grouped as `UNRESOLVED`.
+- **`exact_duplicates.csv`** — files with identical SHA-256 content. Nothing is deleted.
+- **`inventory_errors.csv`** — unreadable/invalid files, encrypted PDFs, uncertain classifications, and manifest filenames not found.
+- **`inventory_summary.json`** — totals, run time, selected paths, and interpretation limits.
+
+CSV files are written with a UTF-8 BOM and can be opened in Excel. Double-click a CSV in File Explorer, or in Excel choose **Data → From Text/CSV** if columns or non-English names do not display correctly. The registry contains local relative paths and may contain source URLs; review it before sharing.
+
+## 6. Rerun and output behavior
+
+To rerun, double-click the same `run_inventory.bat`, choose the same source folder and choose the existing output folder. The inventory runs again from the beginning; it does **not** resume a partially completed extraction queue because DF-01 performs inventory only. Files with the same output names are replaced by the latest inventory results. Source PDFs are read-only and are not renamed, edited, or deleted. If you want to retain previous results, choose a new dated output folder before rerunning.
+
+## 7. Errors and what to do
+
+- **Python/`py` missing:** follow the Python check/installation steps above; restart Command Prompt or File Explorer after installing.
+- **Dependency installation fails:** check internet access to PyPI, then run the launcher again. No PDFs are sent during installation.
+- **No folder selected:** close/relaunch and choose both input and output folders.
+- **Invalid or incomplete PDF:** look in `inventory_errors.csv`; preserve the original and consider downloading it again from its known source.
+- **Encrypted PDF:** the scanner records it but cannot inspect its pages. Do not remove protection unless you are authorized; provide an authorized readable copy for review.
+- **Unresolved institution/year:** filename evidence was insufficient. Confirm it against the document cover and update your local filename or manifest; do not treat the candidate as verified.
+- **Likely OCR pages:** this is only an estimate from missing selectable text. DF-01 does not run OCR.
+- **Excel import issue:** use Excel's **Data → From Text/CSV** and select UTF-8.
+
+Errors are reported per file and should not stop inspection of other files. The last console output also indicates the output folder and total counts.
+
+## 8. Sharing a non-sensitive summary
+
+For a first status update, share only the count-only fields from `inventory_summary.json` (for example total PDFs, valid/unreadable/encrypted counts, exact duplicate count, and likely OCR counts). You may also share an aggregated `coverage_matrix.csv` **after removing local paths and confirming institution/year disclosure is acceptable**.
+
+Do **not** share `document_registry.csv` or `.json` without review: they include original filenames, paths, checksums, and potentially source URLs or identifying information. Do not email or upload PDFs, credentials, private documents, or full registries unless you have explicitly approved the recipient and transfer method. This project utility never sends them automatically.
+
+## 9. What DF-01 does not do
+
+- No OCR, financial statement/table extraction, or narrative analysis.
+- No confirmation that a PDF is the correct institution/year beyond provisional filename clues.
+- No detection of missing fiscal years without an expected-document manifest.
+- No extraction resumption/checkpointing; reruns rescan files and overwrite chosen output filenames.
+- No processing of the founder's 212-document collection has been performed by this code change.
+
+## 10. Developer tests
+
+The tests create temporary synthetic PDFs and do not include real bank reports:
+
+```bat
+py -3 -m pip install -r data_factory\requirements.txt
+py -3 -m unittest discover -s data_factory\tests -v
+```
