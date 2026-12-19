@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · Current branch `arena/e1a3b4c0-finsight-ethiopia`; implementation and audit are pushed. PR #9 is open; GitHub Actions Tests and GitGuardian checks succeeded on the current PR revision. Worktree was clean at this check.
+Last verified: 2026-12-19 UTC · PR #9 merged to `main` at `faa7828eee15bbc737efb8ac57c3ddadbf891300`. REP-003 and initial ADV-001/002 adapter implementation are pushed in PR #10 (open; Tests check queued at last check) from `arena/e1a3b4c0-finsight-ethiopia`.
 
 ## Executive status
 
@@ -14,15 +14,15 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Session branch | arena/e1a3b4c0-finsight-ethiopia |
 | Local work branch at audit start | `db573e1cb89c28af3e8c56e2373a3ca9612770cf` (OSS-001 report) |
 | Main implementation commit | `942cea3dd3026510249fd959379555ff5baaf8fd` |
-| Remote main at audit start | `e8ffa7757f92b2e87052ca5e8b5ffb143b5eeebd` (PR #8 merge) |
-| PR #5 / #6 / #7 / #8 | Merged |
-| Current PR | #9 open: https://github.com/vouge2017/finsight-ethiopia/pull/9 |
-| Current branch CI | Tests workflow passed on the pushed commit |
+| Latest remote main | `faa7828eee15bbc737efb8ac57c3ddadbf891300` (PR #9 merge) |
+| PR #5 / #6 / #7 / #8 / #9 | Merged |
+| Current PR | #10 open: https://github.com/vouge2017/finsight-ethiopia/pull/10 |
+| CI on PR #9 merge | Tests workflow passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Tests at current audit | 47 JavaScript groups pass; 17 Python DF-01/02 tests pass with declared pypdf in a temporary venv |
+| Tests at current implementation checkpoint | 51 JavaScript groups pass; 17 Python DF-01/02 tests pass with declared pypdf in a temporary venv; validator 0 hard errors with existing conflict/duplicate warnings |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -45,6 +45,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 - Only three institutions have some populated operational fields (Dashen, Wegagen, BOA; coverage is incomplete/varies by year).
 - DF-01 inventory and DF-02 native page-text candidate extraction are implemented/tested against synthetic fixtures. DF-02 does not extract financial values, OCR, review, or publish. No founder PDFs are in the workspace or Git history.
 - OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved.
+- REP-003 regression gate now snapshots stable institution/source/observation fingerprints, dataset metadata, and institution-year/metric coverage. CI rejects removals or silent edits; additions are allowed. Initial baseline remains `initial_measured_snapshot_review_required` pending owner acceptance.
+- ADV-001/002 local evidence adapter emits a deterministic, source-cited candidate JSON packet by fiscal year; unresolved conflicts stay null with alternatives preserved, estimated/pending values are explicitly labeled, and publication approval is required. No PPTX/XLSX generation or financial-data changes.
 - Full source/data audit is in `docs/PROJECT_IMPLEMENTATION_AUDIT.md`; Windows instructions are in `FOUNDER_OPERATING_GUIDE.md`.
 - Current `data/industry_aggregates.json` is a null-only scaffold, not extracted industry data.
 - `scripts/test_live_ai.js` is an opt-in evaluation harness; live calls are not evidence of grounded quality without retrieved evidence and human review.
@@ -63,7 +65,7 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | DF-01 composite | IMPLEMENTED — REAL DOCUMENT PILOT TESTING PENDING | Ten synthetic-fixture tests pass; founder Windows run on actual financial documents is required before acceptance |
 | EXT-001 / DF-02-001 native text extraction | TESTED / REVIEW_REQUIRED | `data_factory/extract_text.py`; seven synthetic tests, pypdf v6.21.4 in temporary venv; real Windows/PDF pilot pending |
 | FIN-001 conflict suppression | TESTED / REVIEW_REQUIRED | conflicting metric values excluded from app calculation/ranking rows and AI retrieval; six conflicts remain for human resolution |
-| REP-003 dataset regression gate | READY | establish approved baseline; no gate implemented yet |
+| REP-003 dataset regression gate | IMPLEMENTED / REVIEW_REQUIRED | `scripts/check_dataset_regression.js`, `data/dataset_regression_baseline.json`, CI step and adversarial tests; initial snapshot approval remains outstanding |
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
 

@@ -59,15 +59,16 @@ Consider shared accounts, backend, APIs, pricing, and regional expansion only af
 
 ## 6. Current order of work
 
-1. **REP-003:** measure and check in an approved canonical observation/source/coverage regression baseline; fail CI on unexplained loss.
-2. **FIN-001 / VAL-002:** retain this session's suppression of conflicting CBO/Zemen values from calculations/rankings/AI evidence; financial reviewer determines the six source conflicts before changing data.
-3. **FIN-002:** obtain/record the ROA/ROE average-balance policy for missing/non-adjacent prior fiscal years; add regression tests only after methodology is clear. Null-safe operating-income handling is implemented in the current changes.
-4. **DF-01-PILOT / DOC-001:** founder runs local Windows inventory on actual acquisition folder and reconciles the reported 212 candidates; PDFs remain local.
-5. **EXT-001 / DF-02-001:** founder runs page-text extraction on authorized local sample and reviews quality/errors.
-6. **EXT-002 / EXT-007:** obtain five authorized reports and gold pages for financial/table extraction accuracy and review-effort pilot.
-7. **VAL-008:** implement candidate approval/history before any extracted observations enter canonical data.
-8. **ADV-001/002:** design evidence adapter/spec and deterministic synthetic output flow; no OSS code adoption without review.
-9. **AI-002/AI-003:** evidence retrieval and citation/abstention tests before live provider claims.
+1. **REP-003:** active baseline gate measures fingerprints, metadata and source/observation/coverage; initial snapshot is review-required, not approved. CI fails on removals and silent edits.
+2. **FIN-001 / VAL-002:** preserve suppression of conflicting CBO/Zemen values from calculations/rankings/AI evidence; financial reviewer determines the six source conflicts before changing data.
+3. **ADV-001/002:** deterministic local candidate-evidence JSON adapter implemented and tested; reviewer must confirm output/eligibility labels. No publication, PPTX or XLSX claimed.
+4. **ADV-005:** develop automated packet quality and source reconciliation checks; keep all publication behind human review.
+5. **FIN-002:** obtain/record ROA/ROE average-balance policy for missing/non-adjacent prior fiscal years before methodology changes.
+6. **DF-01-PILOT / DOC-001:** founder runs local Windows inventory on actual acquisition folder and reconciles reported candidates; PDFs remain local.
+7. **EXT-001 / DF-02-001:** founder runs page-text extraction on authorized local sample and reviews quality/errors.
+8. **EXT-002 / EXT-007:** obtain five authorized reports and gold pages for financial/table extraction accuracy and review-effort pilot.
+9. **VAL-008:** implement candidate approval/history before any extracted observations enter canonical data.
+10. **AI-002/AI-003:** evidence retrieval and citation/abstention tests before live provider claims.
 
 ## 7. Definition of done
 
