@@ -28,7 +28,7 @@ Build a commercially useful Ethiopian financial intelligence business that turns
 
 ## 4. Status definitions
 
-`NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` (acceptance pending) · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`.
+`NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` (acceptance pending) · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`.
 A task is accepted only when its deliverables, acceptance criteria, tests/evidence, limitations, and status are recorded in `TASK_BOARD.md` and `PROJECT_STATUS.md`.
 
 ## 5. Execution sequence
@@ -36,11 +36,11 @@ A task is accepted only when its deliverables, acceptance criteria, tests/eviden
 ### Phase 0 — Repository and data control (reconciliation complete; ongoing regression control)
 Verify the authoritative branch/history, dataset versions, source counts, tests, and releases. Prevent unexplained data loss. See the M3 reconciliation in PR #7 and current state in `PROJECT_STATUS.md`.
 
-### Phase 1 — Document acquisition and inventory (current execution focus)
-Complete the founder's report acquisition outside Git; retain URL manifest and outcomes. Build DF-01 to scan a selected folder, validate PDFs, detect exact duplicates, record page/text availability, identify candidate institution/year, and export CSV/JSON inventory and exception reports. The local founder folder is not accessible to cloud agents; test with fixtures and clearly report that limitation.
+### Phase 1 — Document acquisition and inventory (tool implemented; real pilot pending)
+DF-01 inventory is implemented and fixture-tested. Complete the founder's report acquisition outside Git; retain URL manifest and outcomes, then run the local Windows pilot. The local folder is not accessible to cloud agents; never claim the reported 212 candidates are processed until the founder produces actual inventory results. Prevent accidental output overwrites.
 
-### Phase 2 — Extraction pilot
-Select five representative reports. Implement page-mapped text/table extraction, selective OCR where necessary, and candidate financial/operational/narrative extraction. Measure accuracy and page citation fidelity against reviewed examples before scaling.
+### Phase 2 — Extraction pilot (native-text slice implemented; table/financial extraction pending)
+DF-02 native page-text extraction is implemented with per-document hashes, page mapping, resume, failure isolation and synthetic fixtures. Next: pilot with authorized real reports; inspect text and page fidelity; compare table extractors on annotated gold pages; select OCR only if required. Candidate financial/operational/narrative extraction must be measured against reviewed examples and remain unpublished until approved.
 
 ### Phase 3 — Standardization, validation, and human review
 Normalize values while retaining source units; validate accounting relationships and comparability; maintain conflict/restatement history; build review/approval gates. Candidate extractions remain unpublished until approved.
@@ -59,12 +59,15 @@ Consider shared accounts, backend, APIs, pricing, and regional expansion only af
 
 ## 6. Current order of work
 
-1. GOV-001: establish five primary control documents (this task).
-2. REP-001: repository reconciliation (completed in PR #7; recheck when baseline changes).
-3. DOC-001: complete and reconcile founder's bulk acquisition manifest (founder-owned; files not available in this workspace).
-4. DOC-002/003/004: DF-01 inventory, PDF integrity, and coverage reports (implement/test with fixtures; do not claim founder files scanned).
-5. EXT-007: five-report extraction pilot after documents are supplied.
-6. Review and accept evidence pipeline before bulk extraction or new AI claims.
+1. **REP-003:** measure and check in an approved canonical observation/source/coverage regression baseline; fail CI on unexplained loss.
+2. **FIN-001 / VAL-002:** retain this session's suppression of conflicting CBO/Zemen values from calculations/rankings/AI evidence; financial reviewer determines the six source conflicts before changing data.
+3. **FIN-002:** obtain/record the ROA/ROE average-balance policy for missing/non-adjacent prior fiscal years; add regression tests only after methodology is clear. Null-safe operating-income handling is implemented in the current changes.
+4. **DF-01-PILOT / DOC-001:** founder runs local Windows inventory on actual acquisition folder and reconciles the reported 212 candidates; PDFs remain local.
+5. **EXT-001 / DF-02-001:** founder runs page-text extraction on authorized local sample and reviews quality/errors.
+6. **EXT-002 / EXT-007:** obtain five authorized reports and gold pages for financial/table extraction accuracy and review-effort pilot.
+7. **VAL-008:** implement candidate approval/history before any extracted observations enter canonical data.
+8. **ADV-001/002:** design evidence adapter/spec and deterministic synthetic output flow; no OSS code adoption without review.
+9. **AI-002/AI-003:** evidence retrieval and citation/abstention tests before live provider claims.
 
 ## 7. Definition of done
 
@@ -77,7 +80,10 @@ A completed task has a stable task ID, implementation, expected files, acceptanc
 - Data and calculations: `docs/DATA_ARCHITECTURE.md`, `docs/FINANCIAL_INDICATOR_DICTIONARY.md`.
 - AI: `docs/AI_ARCHITECTURE.md`.
 - Milestones: `docs/DEVELOPMENT_ROADMAP.md`.
-- Data Factory: `docs/data_factory/DATA_FACTORY_MASTER_PLAN.md`.
+- Data Factory: `docs/data_factory/DATA_FACTORY_MASTER_PLAN.md` and `data_factory/README.md`.
+- Audit and current feature inventory: `docs/PROJECT_IMPLEMENTATION_AUDIT.md`.
+- Founder Windows workflow: `FOUNDER_OPERATING_GUIDE.md`.
+- Open-source assessment (no adoption approval): `docs/architecture/OPEN_SOURCE_EVALUATION.md`.
 
 ## 9. Change control
 

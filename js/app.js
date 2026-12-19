@@ -192,7 +192,19 @@ function buildRowsFromDataset(dataset) {
     const ownObs = obs.filter(o => !o.is_comparative);
     const primaryObs = ownObs.length ? ownObs : obs;
     const doc = docs[primaryObs[0].source_document_id];
+    const conflictGroups = new Map();
+    obs.filter(o => o.value !== null && o.value !== undefined).forEach(o => {
+      if (!conflictGroups.has(o.metric)) conflictGroups.set(o.metric, []);
+      conflictGroups.get(o.metric).push(o);
+    });
+    const conflicts = [...conflictGroups.entries()].filter(([, items]) => new Set(items.map(o => Number(o.value))).size > 1)
+      .map(([metric, items]) => ({ metric, values: items.map(o => ({ value: o.value, source_document_id: o.source_document_id, pdf_page: o.pdf_page, is_comparative: !!o.is_comparative })) }));
+    const conflictedMetrics = new Set(conflicts.map(c => c.metric));
     const val = m => {
+      // Never select one side of an unresolved differing-source conflict for
+      // dashboard calculations/rankings. Both original observations remain in
+      // the row for transparent review; approved resolution is a separate task.
+      if (conflictedMetrics.has(m)) return null;
       // Prefer the institution's own report; fall back to comparative columns
       // from other reports when the own report does not carry the metric.
       const o = obs.find(x => x.metric === m && !x.is_comparative) || obs.find(x => x.metric === m);
@@ -224,7 +236,7 @@ function buildRowsFromDataset(dataset) {
       source_title: doc.title, source_url: doc.url,
       source_page: [...new Set(primaryObs.map(o => `${o.statement_or_section} p.${o.printed_page} (PDF p.${o.pdf_page})`))].join("; "),
       status: statuses.size === 1 && statuses.has("verified_audited") ? "Verified (Audited)" : "Mixed — field statuses in citation",
-      verification, observations: obs
+      verification, observations: obs, financial_conflicts: conflicts
     });
   });
   return rows.sort((a, b) => a.name.localeCompare(b.name) || a.year.localeCompare(b.year));
@@ -392,7 +404,10 @@ function enrich(row) {
   const avgAssets = prev ? avg2(cur("assets"), prv("assets")) : cur("assets");
   const avgEquity = prev ? avg2(cur("equity"), prv("equity")) : cur("equity");
   const nii = cur("nii"), nonii = cur("nonii");
-  const opInc = (nii === null && nonii === null) ? null : (nii || 0) + (nonii || 0);
+  const reportedOpInc = cur("total_operating_income");
+  // Missing income components are unknown, not zero. Use both components when
+  // available; otherwise fall back only to a complete reported operating total.
+  const opInc = (nii !== null && nonii !== null) ? nii + nonii : reportedOpInc;
   const pct = (n, d) => (n === null || d === null || d <= 0) ? null : (n / d) * 100;
   const growthFor = (metric, key) => {
     if (!prev) return { value: null, cagr: null, years_span: null };
@@ -1326,6 +1341,10 @@ function renderReport() {
 
   // M3: data-quality disclosures + source reference appendix for real data
   let qualitySummary = "Synthetic demo record — figures are illustrative, not audited.";
+  const conflictedMetrics = new Set((r.financial_conflicts || []).map(c => c.metric));
+  const conflictNotice = conflictedMetrics.size
+    ? `<div class="callout" style="border-left:4px solid var(--amber);margin:10px 0;"><strong>Unresolved source conflicts:</strong> ${[...conflictedMetrics].map(esc).join(", ")}. These values are excluded from calculations and peer comparisons; source records below are retained for review.</div>`
+    : "";
   let appendix = `<p class="small muted">No field-level observations available for this record (synthetic demo dataset).</p>`;
   if (r.observations && r.observations.length) {
     const counts = {};
@@ -1334,7 +1353,7 @@ function renderReport() {
     appendix = `<div class="table-wrap"><table><thead><tr><th>Field</th><th class="num">Value</th><th>Status</th><th>Citation / derivation</th></tr></thead><tbody>${r.observations.map(o => `<tr>
       <td>${esc(o.metric)}</td>
       <td class="num">${o.value === null ? "—" : fmtNum(o.value, 3)}</td>
-      <td>${esc(o.verification_status)}</td>
+      <td>${esc(o.verification_status)}${conflictedMetrics.has(o.metric) ? " · CONFLICT / EXCLUDED" : ""}</td>
       <td class="muted">${esc(o.statement_or_section)} p.${esc(o.printed_page)} (PDF p.${esc(o.pdf_page)})${o.derivation_note ? " · " + esc(o.derivation_note) : ""}${o.notes ? " · " + esc(o.notes) : ""}</td>
     </tr>`).join("")}</tbody></table></div>`;
   }
@@ -1387,6 +1406,7 @@ function renderReport() {
     </ul>
 
     <h3>6. Source Reference Appendix</h3>
+    ${conflictNotice}
     ${appendix}
   `;
 }
@@ -1617,6 +1637,9 @@ function openCitation(name, year) {
   const A = analytics();
   const e = enrich(r);
 
+  const conflictHtml = r.financial_conflicts && r.financial_conflicts.length
+    ? `<div class="callout" style="border-left:4px solid var(--amber);margin:10px 0;"><strong>Conflicting source values — excluded from dashboard calculations and rankings pending review.</strong><ul>${r.financial_conflicts.map(c => `<li>${esc(c.metric)}: ${c.values.map(v => `${fmtNum(v.value, 3)} ETB M (${esc(v.source_document_id)}, PDF p.${esc(v.pdf_page)}${v.is_comparative ? ", comparative" : ", own report"})`).join(" vs ")}</li>`).join("")}</ul></div>`
+    : "";
   let verificationHtml = "";
   if (r.observations && r.observations.length) {
     const rowsHtml = r.observations.map(o => {
@@ -1667,6 +1690,7 @@ function openCitation(name, year) {
     <p><strong>Source Document:</strong> ${esc(r.source_title)}</p>
     <p><strong>Page / Section:</strong> ${esc(r.source_page || "Not specified")}</p>
     <p><strong>Reference URL:</strong> ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(url)}</a>` : "None (local / demo record)"}</p>
+    ${conflictHtml}
     ${verificationHtml}
     ${explainHtml}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">

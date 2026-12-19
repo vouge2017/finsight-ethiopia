@@ -124,7 +124,9 @@ class InventoryTests(unittest.TestCase):
         self.make_pdf(self.source / "CBE 2023-24.pdf")
         inventory.build_outputs(self.source, self.output, self.aliases)
         first = json.loads((self.output / "document_registry.json").read_text(encoding="utf-8"))
-        inventory.build_outputs(self.source, self.output, self.aliases)
+        with self.assertRaises(ValueError):
+            inventory.build_outputs(self.source, self.output, self.aliases)
+        inventory.build_outputs(self.source, self.output, self.aliases, overwrite=True)
         second = json.loads((self.output / "document_registry.json").read_text(encoding="utf-8"))
         self.assertEqual([(r["document_id"], r["relative_path"]) for r in first], [(r["document_id"], r["relative_path"]) for r in second])
 

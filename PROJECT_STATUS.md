@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · Maintained on the current Arena session branch.
+Last verified: 2026-12-19 UTC · Current branch `arena/e1a3b4c0-finsight-ethiopia`; implementation and audit are pushed. PR #9 is open; GitHub Actions Tests and GitGuardian checks succeeded on the current PR revision. Worktree was clean at this check.
 
 ## Executive status
 
@@ -12,14 +12,17 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 |---|---|
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
 | Session branch | arena/e1a3b4c0-finsight-ethiopia |
-| Session HEAD at status creation | eb01ff24610cbb9b4b8cdb42df5fa9cdac9b3933 |
-| Remote main at status creation | eb01ff24610cbb9b4b8cdb42df5fa9cdac9b3933 (PR #7 merge) |
-| PR #5 / #6 / #7 | Merged |
+| Local work branch at audit start | `db573e1cb89c28af3e8c56e2373a3ca9612770cf` (OSS-001 report) |
+| Main implementation commit | `942cea3dd3026510249fd959379555ff5baaf8fd` |
+| Remote main at audit start | `e8ffa7757f92b2e87052ca5e8b5ffb143b5eeebd` (PR #8 merge) |
+| PR #5 / #6 / #7 / #8 | Merged |
+| Current PR | #9 open: https://github.com/vouge2017/finsight-ethiopia/pull/9 |
+| Current branch CI | Tests workflow passed on the pushed commit |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Tests | 45 groups pass on the reconciled checkout |
+| Tests at current audit | 47 JavaScript groups pass; 17 Python DF-01/02 tests pass with declared pypdf in a temporary venv |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -37,10 +40,12 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 - Single-page browser app: executive dashboard, comparisons, deposit intelligence, scenario simulator, Ask FinSight/report builder, data center.
 - Canonical M3 data: 262 observations, 30 source documents; seven institutions with financial observations across 20 institution-year groups. The JSON SHA-256 (`814ad6ed6df25eae2b605184226c3cba97d6158bc0f0669d635863f0d5d82d7b`) matches the PR #6 head dataset exactly.
 - Observation statuses: 208 verified-audited (reported numeric), 22 verified-narrative, 24 derived, 2 explicitly approximate/estimated (both are included under the schema's combined `derived_estimated` status), and 6 extracted-pending-review with null values.
-- Validator and calculations are implemented; validator surfaces six conflicting metric cases across CBO 2023/24 and Zemen 2024/25, plus three duplicate-document candidate groups. These remain warnings, not errors, and have not been resolved.
+- Validator and calculations are implemented; validator surfaces six conflicting metric cases across CBO 2023/24 and Zemen 2024/25, plus three duplicate-document candidate groups. They remain unresolved warnings. Current app calculations/rankings and AI retrieval now suppress conflicting metric keys and show the compared source records in detail; human financial review is still required.
 - Operational observations for CBE/CBO/Zemen/NIB are not in the structured dataset; NBE industry aggregate values remain null.
 - Only three institutions have some populated operational fields (Dashen, Wegagen, BOA; coverage is incomplete/varies by year).
-- DF-01 local inventory utility is now implemented against synthetic fixtures; this is not financial extraction, OCR, or review. No founder PDFs are in the workspace or Git history.
+- DF-01 inventory and DF-02 native page-text candidate extraction are implemented/tested against synthetic fixtures. DF-02 does not extract financial values, OCR, review, or publish. No founder PDFs are in the workspace or Git history.
+- OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved.
+- Full source/data audit is in `docs/PROJECT_IMPLEMENTATION_AUDIT.md`; Windows instructions are in `FOUNDER_OPERATING_GUIDE.md`.
 - Current `data/industry_aggregates.json` is a null-only scaffold, not extracted industry data.
 - `scripts/test_live_ai.js` is an opt-in evaluation harness; live calls are not evidence of grounded quality without retrieved evidence and human review.
 - PR7 pilot readiness document is not a customer-ready competitive intelligence publication.
@@ -56,6 +61,10 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | DOC-003 PDF integrity/duplicate assessment | IMPLEMENTED / REVIEW_REQUIRED | Header/parser/encryption status, checksums, page/text availability, OCR estimate; no OCR run |
 | DOC-004 institution/year coverage | IMPLEMENTED / REVIEW_REQUIRED | Filename candidates plus coverage/exception CSV; classifications are provisional; human review pending |
 | DF-01 composite | IMPLEMENTED — REAL DOCUMENT PILOT TESTING PENDING | Ten synthetic-fixture tests pass; founder Windows run on actual financial documents is required before acceptance |
+| EXT-001 / DF-02-001 native text extraction | TESTED / REVIEW_REQUIRED | `data_factory/extract_text.py`; seven synthetic tests, pypdf v6.21.4 in temporary venv; real Windows/PDF pilot pending |
+| FIN-001 conflict suppression | TESTED / REVIEW_REQUIRED | conflicting metric values excluded from app calculation/ranking rows and AI retrieval; six conflicts remain for human resolution |
+| REP-003 dataset regression gate | READY | establish approved baseline; no gate implemented yet |
+| OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
 
 ## Immediate blockers

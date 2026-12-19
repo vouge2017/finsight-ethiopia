@@ -489,6 +489,26 @@ test('M3: AI context building retrieves cited observations', () => {
   assert.strictEqual(ctx2.matched_observations.length, 0);
 });
 
+test('Financial integrity: unresolved source conflicts are excluded from dashboard and AI evidence', () => {
+  globalThis.__conflictData = verifiedData;
+  const rows = eval(code + `buildRowsFromDataset(globalThis.__conflictData)`);
+  const cbo = rows.find(r => r.name === 'Cooperative Bank of Oromia' && r.year === '2023/24');
+  assert.strictEqual(cbo.total_operating_income, null);
+  assert.strictEqual(cbo.opex, null);
+  assert.ok(cbo.financial_conflicts.some(c => c.metric === 'other_income'));
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__conflictData);
+    openCitation('Cooperative Bank of Oromia', '2023/24');
+    globalThis.__conflictModal = document.getElementById('mBody').innerHTML;
+  `);
+  assert.ok(globalThis.__conflictModal.includes('excluded from dashboard calculations and rankings'));
+  delete globalThis.__conflictModal;
+  const ctx = globalThis.FinSightAI.buildContext('Cooperative Bank of Oromia 2023/24 other income', globalThis.__conflictData);
+  assert.ok(ctx.excluded_conflicts.some(c => c.metric === 'other_income'));
+  assert.ok(!ctx.matched_observations.some(o => o.institution === 'Cooperative Bank of Oromia' && o.fiscal_year === '2023/24' && o.metric === 'other_income'));
+  delete globalThis.__conflictData;
+});
+
 test('M3: AI system prompt enforces trust framework', () => {
   const prompt = globalThis.FinSightAI.buildSystemPrompt();
   for (const phrase of ['Answer ONLY', 'Never fabricate', 'The available data does not support this question', 'Cite every number', 'formula', 'comparability']) {
@@ -537,6 +557,16 @@ test('M3: research assistant falls back to keyword engine when no API key', () =
   delete globalThis.__fb;
 });
 
+test('Financial integrity: missing income components are not silently treated as zero', () => {
+  eval(code + `
+    const partial = enrich({ name: 'Test Bank', year: '2024/25', assets: 100, equity: 10, net_profit: 2, nii: 5, nonii: null, total_operating_income: null, opex: 3, deposits: 20, loans: 10 });
+    const reported = enrich({ name: 'Test Bank', year: '2024/25', assets: 100, equity: 10, net_profit: 2, nii: 5, nonii: null, total_operating_income: 8, opex: 3, deposits: 20, loans: 10 });
+    globalThis.__opIncomeCheck = [partial.op_income, partial.cti, reported.op_income, reported.cti];
+  `);
+  assert.deepStrictEqual(globalThis.__opIncomeCheck, [null, null, 8, 37.5]);
+  delete globalThis.__opIncomeCheck;
+});
+
 test('M3: comparison table highlights best/worst and coverage', () => {
   eval(code + `
     RAW_DATA = [
@@ -559,7 +589,7 @@ test('M3: report generator includes methodology and source appendix for real dat
   globalThis.__ds = verifiedData;
   eval(code + `
     RAW_DATA = buildRowsFromDataset(globalThis.__ds);
-    document.getElementById('globalYear').value = '2024/25';
+    document.getElementById('globalYear').value = '2023/24';
     document.getElementById('repInst').value = 'Cooperative Bank of Oromia';
     document.getElementById('repType').value = 'exec';
     renderReport();
@@ -568,6 +598,8 @@ test('M3: report generator includes methodology and source appendix for real dat
   assert.ok(globalThis.__rep.includes('Source Reference Appendix'));
   assert.ok(globalThis.__rep.includes('Methodology, Data Quality'));
   assert.ok(globalThis.__rep.includes('derived_estimated'), 'field statuses disclosed');
+  assert.ok(globalThis.__rep.includes('CONFLICT / EXCLUDED'), 'conflicting source rows must remain flagged in report appendix');
+  assert.ok(globalThis.__rep.includes('excluded from calculations and peer comparisons'), 'report must disclose conflict suppression');
   delete globalThis.__rep;
   delete globalThis.__ds;
 });
