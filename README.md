@@ -70,6 +70,8 @@ A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-repor
 
 [`wegagen.csv`](wegagen.csv) contains parent-bank (separate, non-consolidated) audited figures for Wegagen Bank for 2021/22, 2024/25 and 2025/26. Notes: Wegagen's statements exclude Net Trading Income from reported operating income (followed as reported); deposits are customer deposits only (excluding interbank deposits); the 2024/25 row's growth spans three years because 2022/23 and 2023/24 reports were not in the source list.
 
+[`boa.csv`](boa.csv) contains audited figures for Bank of Abyssinia for 2024/25 and 2025/26 from the 2025/26 annual report. Notes: the 2023/24 report URL returned HTTP 502 at extraction time; 2024/25 figures are the report's comparative column and its operational metrics are left at 0 (not disclosed); deposits include interest-free customer deposits; loans are net of provision; 2025/26 customer and mobile-user counts are approximate (customers derived from the disclosed IFB share).
+
 ## Security notes
 
 - Dynamic values in inline event handlers are JS-escaped then HTML-escaped (`inlineArg`)

@@ -216,5 +216,6 @@ function testBankCsv(file, expectedYears) {
 }
 test('dachen.csv has valid schema and sane audited values', () => testBankCsv('dachen.csv', ['2024/25', '2025/26']));
 test('wegagen.csv has valid schema and sane audited values', () => testBankCsv('wegagen.csv', ['2021/22', '2024/25', '2025/26']));
+test('boa.csv has valid schema and sane audited values', () => testBankCsv('boa.csv', ['2024/25', '2025/26']));
 
 console.log('\n' + passed + ' test groups passed');
