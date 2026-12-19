@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · PR #9 merged to `main` at `faa7828eee15bbc737efb8ac57c3ddadbf891300`. REP-003 and initial ADV-001/002 adapter implementation are in progress on `arena/e1a3b4c0-finsight-ethiopia`; not yet pushed.
+Last verified: 2026-12-19 UTC · PR #9 merged to `main` at `faa7828eee15bbc737efb8ac57c3ddadbf891300`. REP-003 and initial ADV-001/002 adapter implementation are pushed in PR #10 (open; Tests check queued at last check) from `arena/e1a3b4c0-finsight-ethiopia`.
 
 ## Executive status
 
@@ -16,7 +16,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Main implementation commit | `942cea3dd3026510249fd959379555ff5baaf8fd` |
 | Latest remote main | `faa7828eee15bbc737efb8ac57c3ddadbf891300` (PR #9 merge) |
 | PR #5 / #6 / #7 / #8 / #9 | Merged |
-| Open PR at session start | None |
+| Current PR | #10 open: https://github.com/vouge2017/finsight-ethiopia/pull/10 |
 | CI on PR #9 merge | Tests workflow passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |

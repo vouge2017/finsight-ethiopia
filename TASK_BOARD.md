@@ -71,6 +71,8 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 ## Completion evidence — 2026-12-19
 
+- Implementation submitted for review in PR #10: https://github.com/vouge2017/finsight-ethiopia/pull/10 (Tests check queued at last check).
+
 - **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. CI invokes the check. Initial measured manifest remains review-required with no owner approval asserted.
 - **ADV-001/002:** `node scripts/build_advisory_evidence.js --year 2023/24 --institutions cbo` produced a local, deterministic packet; CBO's three conflicting metrics were explicitly null/excluded and alternative sources/pages retained. Automated fixture tests include Zemen 2024/25 conflicts. No customer-ready publication or real-data update was produced.
 2. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
