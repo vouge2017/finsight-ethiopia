@@ -1,0 +1,2 @@
+# BSD-licensed parser used for local PDF metadata and native text assessment.
+pypdf>=5,<7

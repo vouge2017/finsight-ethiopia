@@ -4,6 +4,17 @@
 
 A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
 
+## Project control and navigation
+
+- `AGENTS.md` — standing operating instructions for coding/research agents.
+- `MASTER_EXECUTION_PLAN.md` — approved project sequence and completion rules.
+- `PROJECT_STATUS.md` — dated, evidence-based snapshot of current capabilities and blockers.
+- `TASK_BOARD.md` — task IDs, states, dependencies, and acceptance criteria.
+- `docs/data_factory/DATA_FACTORY_MASTER_PLAN.md` — Data Factory workflow, evidence rules, and DF-01 scope.
+- Existing domain references: `docs/PRODUCT_VISION.md`, `docs/CURRENT_IMPLEMENTATION.md`, `docs/DATA_ARCHITECTURE.md`, `docs/AI_ARCHITECTURE.md`, `docs/FINANCIAL_INDICATOR_DICTIONARY.md`, and `docs/DEVELOPMENT_ROADMAP.md`.
+
+At the start of a substantial agent session, read the control files first, inspect the current branch/commit/worktree and verify repository facts before acting.
+
 ## What FinSight is
 
 - **A financial data company** — creating standardized historical financial information: audited, citation-linked datasets in consistent units, validated against accounting identities
@@ -63,7 +74,16 @@ Requires Node.js (no packages to install):
 node tests/run.js
 ```
 
-The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, year sorting, ratio engine math, simulator economics, and end-to-end CSV import. A GitHub Actions workflow (`.github/workflows/test.yml`) runs the same suite on every push and pull request.
+The suite boots `js/app.js` against a small DOM stub and checks security helpers, CSV parsing/import/export, ratios, simulations, M3 dataset integrity, AI guardrails, and M4 scaffolding. GitHub Actions runs this JavaScript suite on pushes and pull requests.
+
+DF-01's local-only PDF inventory tests use generated temporary fixtures:
+
+```bash
+python3 -m pip install -r data_factory/requirements.txt
+python3 -m unittest discover -s data_factory/tests -v
+```
+
+On Windows, the inventory tool has a guided launcher at `data_factory/run_inventory.bat`; operating instructions are in `data_factory/README.md`. The tool has not processed the founder's local document collection.
 
 ## Data format
 
