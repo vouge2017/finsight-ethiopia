@@ -79,3 +79,11 @@ points are **hypotheses to validate**, not commitments.
 Monetization features follow `DEVELOPMENT_ROADMAP.md`: data products after M2–M4,
 publications and request workflows after M5/M8, and licensing/API offerings after M9.
 No paid functionality is included in the current implementation.
+
+## 9. Publication Center vs Report Generator
+
+The **Research Publication Center** is FinSight's own publishing channel for original
+research products (cover page, executive summary, methodology, downloadable PDF) — a
+direct revenue and brand-authority channel. The **report generator** is a user-facing
+productivity tool that creates documents from user inputs. Both are planned; they are
+not interchangeable.

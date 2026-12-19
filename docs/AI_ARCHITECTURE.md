@@ -100,3 +100,26 @@ Answer with sources
 - Interpretation, assumptions, scenarios, and recommendations must be visibly distinct
   from reported evidence
 - The system must remain usable if the model provider changes or is unavailable
+
+## 5. Trust Framework (Approved Addition)
+
+Every AI-generated output must be labeled and distinguish:
+
+1. **OBSERVED FACTS** — values retrieved from verified source documents with page citations.
+2. **CALCULATED RESULTS** — ratios and derived values computed by deterministic formulas, never by the model.
+3. **AI INTERPRETATIONS** — language-model explanations based on retrieved evidence.
+4. **HYPOTHESES** — possible explanations that require further investigation.
+5. **RECOMMENDATIONS** — strategic suggestions clearly labeled as advisory opinions.
+6. **LIMITATIONS** — missing data, coverage gaps, methodological constraints, period comparability issues.
+
+No AI-generated financial figure may appear without being linked to either a source
+citation or a deterministic calculation. Every published observation carries a
+verification status, a responsible reviewer, and a review date.
+
+### Framework Mapping
+
+- **TRACEABILITY:** structured data retrieval + document retrieval with page-level citations (§2).
+- **EXPLAINABILITY:** deterministic calculation service; every ratio returns its formula, input values, and comparability warnings (`DATA_ARCHITECTURE.md` §7.3).
+- **CREDIBILITY:** the six labels above — observed facts, calculated results, AI interpretations, hypotheses, recommendations, limitations.
+- **LIMITATIONS:** explicit limitations label plus insufficient-evidence responses.
+- **VERIFICATION:** verification status, responsible reviewer, and review/last-reviewed date on every published observation.

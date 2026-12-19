@@ -1,0 +1,3 @@
+# Raw source PDFs are not committed to git
+raw_pdfs/
+*.pdf
