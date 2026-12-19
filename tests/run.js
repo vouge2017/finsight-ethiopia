@@ -38,6 +38,12 @@ const FileReader = function () {
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
 
+const FinSightAnalytics = require('../js/analytics.js');
+const FinSightValidator = require('../js/validator.js');
+globalThis.FinSightAnalytics = FinSightAnalytics;
+globalThis.FinSightValidator = FinSightValidator;
+const verifiedData = require('../data/verified_dataset.json');
+
 let passed = 0;
 function test(name, fn) {
   fn();
@@ -196,26 +202,181 @@ test('CSV import flags non-numeric values', () => {
 });
 
 function testBankCsv(file, expectedYears) {
-  const rows = parseCSV(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
+  const rows = parseCSV(fs.readFileSync(path.join(__dirname, '..', 'data', file), 'utf8'));
   assert.strictEqual(rows.length, expectedYears.length + 1);
   const headers = rows[0];
-  assert.strictEqual(headers.length, 20);
   const years = [];
   for (const r of rows.slice(1)) {
-    assert.strictEqual(r.length, 20);
+    assert.strictEqual(r.length, headers.length, file + ': column count mismatch (RFC-4180 quoting)');
     const o = Object.fromEntries(headers.map((h, i) => [h, r[i]]));
     years.push(o.year);
+    assert.ok(/^https?:\/\//.test(o.source_url), file + ': source_url shifted or invalid: ' + o.source_url);
     for (const f of ['assets', 'deposits', 'loans', 'equity', 'nii', 'nonii', 'opex', 'net_profit']) {
       assert.ok(Number.isFinite(Number(o[f])) && Number(o[f]) > 0, file + ' ' + f + ' must be positive');
     }
     assert.ok(Number(o.deposits) < Number(o.assets));
     assert.ok(Number(o.loans) < Number(o.assets));
-    assert.strictEqual(o.status, 'Verified (Audited)');
+    assert.strictEqual(o.status, 'mixed', 'row-level status must not mask field-level verification');
   }
   assert.deepStrictEqual(years, expectedYears);
 }
-test('dachen.csv has valid schema and sane audited values', () => testBankCsv('dachen.csv', ['2024/25', '2025/26']));
-test('wegagen.csv has valid schema and sane audited values', () => testBankCsv('wegagen.csv', ['2021/22', '2024/25', '2025/26']));
-test('boa.csv has valid schema and sane audited values', () => testBankCsv('boa.csv', ['2024/25', '2025/26']));
+test('data/dashen.csv has valid schema and sane audited values', () => testBankCsv('dashen.csv', ['2024/25', '2025/26']));
+test('data/wegagen.csv has valid schema and sane audited values', () => testBankCsv('wegagen.csv', ['2021/22', '2024/25', '2025/26']));
+test('data/boa.csv has valid schema and sane audited values', () => testBankCsv('boa.csv', ['2024/25', '2025/26']));
+
+// ---- M2 defect & governance tests ----
+test('M2: RFC-4180 quoted commas never shift columns', () => {
+  const parsed = parseCSV('name,source_page,source_url\nDashen Bank,"Directors\' Report pp.19-21,32",https://x.example/r.pdf\n');
+  assert.strictEqual(parsed[1].length, 3);
+  assert.strictEqual(parsed[1][1], "Directors' Report pp.19-21,32");
+  assert.strictEqual(parsed[1][2], 'https://x.example/r.pdf');
+  for (const f of ['dashen.csv', 'wegagen.csv', 'boa.csv', 'sources.csv']) {
+    const rows = parseCSV(fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8'));
+    const headers = rows[0];
+    for (const r of rows.slice(1)) {
+      assert.strictEqual(r.length, headers.length, f + ': column shift');
+      const o = Object.fromEntries(headers.map((h, i) => [h, r[i]]));
+      assert.ok(/^https?:\/\//.test(o.source_url), f + ': source_url must be a URL');
+    }
+  }
+});
+
+test('M2: NULL vs 0 — averages skip null and ratios suppress on missing inputs', () => {
+  assert.strictEqual(avgOf([{ v: 1 }, { v: null }, { v: 3 }], 'v'), 2);
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Null Bank', sector: 'Commercial Bank', year: '2023/24', assets: 1000, deposits: 800, loans: 600, equity: 200, nii: 100, nonii: 20, opex: 60, net_profit: 50, branches: 10, employees: 100, customers_k: 50, digital_users_k: 25 },
+      { name: 'Null Bank', sector: 'Commercial Bank', year: '2024/25', assets: 1200, deposits: null, loans: 800, equity: 300, nii: 140, nonii: 30, opex: 80, net_profit: 70, branches: null, employees: null, customers_k: null, digital_users_k: null }
+    ];
+    globalThis.__n = enrich(RAW_DATA[1]);
+  `);
+  const n = globalThis.__n;
+  assert.strictEqual(n.dep_growth, null, 'null current deposits must not produce -100% growth');
+  assert.strictEqual(n.dep_per_branch, null);
+  assert.strictEqual(n.digital_pen, null, 'null digital users must not become 0%');
+  assert.strictEqual(n.ldr, null);
+  delete globalThis.__n;
+});
+
+test('M2: CSV import converts blank numerics to null, not 0', () => {
+  eval(code + `
+    handleCSVUpload({ target: { files: [{ name: 'null.csv', content: 'name,year,assets,deposits,branches\\nNull Import,2024/25,1000,,\\n' }] } }, 'replace');
+    globalThis.__row = RAW_DATA.find(r => r.name === 'Null Import');
+  `);
+  assert.strictEqual(globalThis.__row.deposits, null);
+  assert.strictEqual(globalThis.__row.branches, null);
+  assert.strictEqual(globalThis.__row.assets, 1000);
+  delete globalThis.__row;
+});
+
+test('M2: renderHBarChart never plots null as a zero bar', () => {
+  renderHBarChart('testNull', [{ label: 'HasData', value: 100 }, { label: 'Missing', value: null }], v => String(v));
+  const svg = elements['testNull'].innerHTML;
+  assert.ok(svg.includes('HasData'));
+  assert.ok(!svg.includes('Missing'), 'null-valued item must be skipped');
+});
+
+test('M2: non-consecutive fiscal years suppress YoY and expose CAGR with years_span', () => {
+  const A = globalThis.FinSightAnalytics;
+  const g = A.growth('deposits', 61651.819, 31791.632, '2024/25', '2021/22');
+  assert.strictEqual(g.value, null);
+  assert.strictEqual(g.years_span, 3);
+  assert.ok(Math.abs(g.cagr - 24.7032) < 0.001, 'CAGR over 3 years');
+  assert.ok(g.comparability_warnings.some(w => w.includes('Non-consecutive')));
+  const g2 = A.growth('deposits', 73517.597, 61651.819, '2025/26', '2024/25');
+  assert.ok(Math.abs(g2.value - 19.2464) < 0.001);
+  assert.strictEqual(g2.cagr, null);
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Gap Bank', sector: 'Commercial Bank', year: '2021/22', assets: 43121.669, deposits: 31791.632, loans: 28911.161, equity: 5614.064, nii: 2246.188, nonii: 938.018, opex: 2618.268, net_profit: 551.399, branches: 400, employees: 4824, customers_k: 2268.448, digital_users_k: 1443.566 },
+      { name: 'Gap Bank', sector: 'Commercial Bank', year: '2024/25', assets: 84621.011, deposits: 61651.819, loans: 51260.502, equity: 12764.113, nii: 5303.361, nonii: 4913.037, opex: 5889.871, net_profit: 2784.4, branches: 455, employees: 5553, customers_k: 4376.641, digital_users_k: 3377.554 }
+    ];
+    globalThis.__g = enrich(RAW_DATA[1]);
+  `);
+  assert.strictEqual(globalThis.__g.dep_growth, null, '3-year jump must not be shown as 1-year YoY');
+  assert.ok(globalThis.__g.dep_cagr > 24 && globalThis.__g.dep_cagr < 25);
+  assert.strictEqual(globalThis.__g.years_span, 3);
+  delete globalThis.__g;
+});
+
+test('M2: per-metric verification_status exposes derived estimates', () => {
+  const ds = verifiedData;
+  const obs = (inst, fy, metric) => ds.observations.find(o => o.institution_id === inst && o.fiscal_year === fy && o.metric === metric);
+  const cust = obs('boa', '2025/26', 'customers_k');
+  assert.strictEqual(cust.verification_status, 'derived_estimated');
+  assert.ok(cust.derivation_note, 'derived values require derivation_note');
+  assert.strictEqual(obs('boa', '2025/26', 'digital_users_k').verification_status, 'derived_estimated');
+  assert.strictEqual(obs('boa', '2025/26', 'branches').verification_status, 'verified_narrative');
+  assert.strictEqual(obs('boa', '2025/26', 'assets').verification_status, 'verified_audited');
+  assert.strictEqual(obs('boa', '2024/25', 'branches'), undefined, 'undisclosed operational fields stay absent (null), not zero');
+  assert.ok(ds.meta.verification_statuses.includes('synthetic_demo'));
+});
+
+test('M2: explainable ratio engine returns formula, inputs and warnings', () => {
+  const A = globalThis.FinSightAnalytics;
+  const r = A.ratio('roa', 70, 1100, { period_span: '2024/25' });
+  assert.ok(Math.abs(r.value - 70 / 1100 * 100) < 1e-9);
+  for (const k of ['value', 'formatted', 'formula', 'inputs', 'period_span', 'comparability_warnings']) {
+    assert.ok(k in r, 'missing key ' + k);
+  }
+  assert.ok(r.formula.includes('Average Assets'));
+  assert.deepStrictEqual(r.inputs, { numerator: 70, denominator: 1100 });
+  const missing = A.ratio('ldr', null, 800);
+  assert.strictEqual(missing.value, null);
+  assert.ok(missing.comparability_warnings.length > 0);
+});
+
+test('M2: validator passes canonical dataset and rejects broken records', () => {
+  const V = globalThis.FinSightValidator;
+  const res = V.validateDataset(verifiedData);
+  assert.strictEqual(res.ok, true, res.errors.join('; '));
+  assert.strictEqual(res.checks.balance_sheet, 7);
+  const broken = JSON.parse(JSON.stringify(verifiedData));
+  const target = broken.observations.find(o => o.verification_status === 'verified_audited');
+  delete target.pdf_page;
+  assert.strictEqual(V.validateDataset(broken).ok, false, 'verified_* record without citation must fail');
+  const broken2 = JSON.parse(JSON.stringify(verifiedData));
+  const t2 = broken2.observations.find(o => o.verification_status === 'derived_estimated');
+  delete t2.derivation_note;
+  assert.strictEqual(V.validateDataset(broken2).ok, false, 'derived_estimated without derivation_note must fail');
+});
+
+test('M2: buildRowsFromDataset derives nonii correctly and keeps components', () => {
+  const rows = buildRowsFromDataset(verifiedData);
+  const d = rows.find(r => r.name === 'Dashen Bank' && r.year === '2025/26');
+  assert.ok(Math.abs(d.nonii - 16259.213) < 0.001, 'nonii = total operating income - nii');
+  assert.strictEqual(d.total_operating_income, 34895.889);
+  assert.strictEqual(d.gross_loans, 168085.813);
+  assert.strictEqual(d.net_loans, 165448.15);
+  const w = rows.find(r => r.name === 'Wegagen Bank' && r.year === '2025/26');
+  assert.strictEqual(w.total_operating_income, null, 'Wegagen does not report total operating income');
+  assert.ok(Math.abs(w.nonii - 4467.762) < 0.001, 'Wegagen nonii excludes Net Trading Income');
+  assert.strictEqual(w.fx_trading_income, 10291.176);
+  const b = rows.find(r => r.name === 'Bank of Abyssinia' && r.year === '2024/25');
+  assert.strictEqual(b.branches, null);
+  assert.strictEqual(b.customers_k, null);
+});
+
+test('M2: app boots into verified data by default and toggles to synthetic demo', () => {
+  globalThis.FINSIGHT_VERIFIED_DATASET = verifiedData;
+  eval(code + `
+    globalThis.__mode = DATA_MODE;
+    globalThis.__names = RAW_DATA.map(r => r.name);
+    setDataMode('demo');
+    globalThis.__mode2 = DATA_MODE;
+    globalThis.__hasApex = RAW_DATA.some(r => r.name === 'Apex State Bank');
+  `);
+  assert.strictEqual(globalThis.__mode, 'verified');
+  assert.ok(globalThis.__names.includes('Dashen Bank'));
+  assert.ok(globalThis.__names.includes('Bank of Abyssinia'));
+  assert.ok(!globalThis.__names.includes('Apex State Bank'));
+  assert.strictEqual(globalThis.__mode2, 'demo');
+  assert.ok(globalThis.__hasApex, 'toggle must restore synthetic demo institutions');
+  delete globalThis.FINSIGHT_VERIFIED_DATASET;
+  delete globalThis.__mode;
+  delete globalThis.__names;
+  delete globalThis.__mode2;
+  delete globalThis.__hasApex;
+});
 
 console.log('\n' + passed + ' test groups passed');

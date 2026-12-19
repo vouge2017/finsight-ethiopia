@@ -38,13 +38,20 @@ etc.) are computed in the browser by deterministic functions in `js/app.js`.
 
 ## 2. Current Data Products
 
-- `sources.csv` — 24 source citations; financial fields blank
-- `dachen.csv` — Dashen Bank 2024/25, 2025/26 (each year's own audited report)
-- `wegagen.csv` — Wegagen Bank 2021/22, 2024/25, 2025/26 (parent-bank separate statements)
-- `boa.csv` — Bank of Abyssinia 2024/25 comparatives and 2025/26
+- `data/verified_dataset.json` — **canonical M2 dataset**: `institutions`, `source_documents` (24 citations) and long-format `observations` with per-field page-level citations and per-metric `verification_status`
+- `data/verified_dataset.js` — generated browser bundle of the canonical dataset (do not edit by hand)
+- `data/sources.csv` — generated citation registry; financial fields blank (`null`)
+- `data/dashen.csv` — generated Dashen Bank 2024/25, 2025/26 (each year's own audited report)
+- `data/wegagen.csv` — generated Wegagen Bank 2021/22, 2024/25, 2025/26 (parent-bank separate statements)
+- `data/boa.csv` — generated Bank of Abyssinia 2024/25 comparatives and 2025/26
+- `scripts/build_data.js` — regenerates all derived files from the canonical JSON (single source of truth)
+- `js/validator.js` — automated trust & accounting validator (CLI: `node js/validator.js data/verified_dataset.json`)
+- `js/analytics.js` — explainable ratio & growth engine (`{value, formatted, formula, inputs, period_span, comparability_warnings, cagr, years_span}`)
 
 Extraction convention: values were converted from reported `Birr'000` to ETB millions
-at extraction time. Accounting identities were validated before publishing each CSV.
+at extraction time; `raw_value` and `raw_unit` are preserved per observation.
+Accounting identities (Assets = Liabilities + Equity) and unit-scale checks are
+enforced automatically by the validator.
 
 ## 3. Gaps Against the Required Data Principles
 

@@ -14,11 +14,13 @@ builder, and a local data/citation management center.
 It includes:
 
 - A synthetic demonstration dataset (8 fictional institutions × 5 fiscal years = 40 records)
-- A citation registry of 24 real Ethiopian annual-report/NBE publications (`sources.csv`)
-- Verified audited financial datasets for **Dashen Bank**, **Wegagen Bank**, and
-  **Bank of Abyssinia** (`dachen.csv`, `wegagen.csv`, `boa.csv`) — available for import,
-  not loaded by default
-- An automated test suite (16 test groups) and GitHub Actions CI
+- A citation registry of 24 real Ethiopian annual-report/NBE publications (`data/sources.csv`)
+- A canonical verified dataset (`data/verified_dataset.json`, M2) with per-field page-level
+  citations and per-metric verification statuses for **Dashen Bank**, **Wegagen Bank**, and
+  **Bank of Abyssinia** — loaded by default, with a top-bar toggle to the synthetic demo
+- An automated trust & accounting validator (`js/validator.js`) and explainable
+  ratio/growth engine (`js/analytics.js`)
+- An automated test suite (26 test groups) and GitHub Actions CI
 
 It does **not** currently include a backend, a server database, user accounts,
 an AI/LLM integration, or in-app PDF ingestion.
@@ -70,12 +72,13 @@ source_page, source_url, status`
 - Citations are embedded **on each record** (`source_title`, `source_page`, `source_url`)
   rather than stored as separate source-document entities
 
-### 3.3 Repository CSV data products
+### 3.3 Repository data products
 
-- `sources.csv` — 24 citation-only rows (financial fields blank → imported as 0)
-- `dachen.csv` — Dashen Bank 2024/25 and 2025/26, audited
-- `wegagen.csv` — Wegagen Bank 2021/22, 2024/25, 2025/26, parent-bank separate statements
-- `boa.csv` — Bank of Abyssinia 2024/25 (comparatives) and 2025/26
+- `data/verified_dataset.json` — canonical M2 dataset (institutions, source_documents, observations)
+- `data/sources.csv` — 24 citation-only rows (financial fields blank → imported as `null`)
+- `data/dashen.csv` — Dashen Bank 2024/25 and 2025/26, generated from the canonical dataset
+- `data/wegagen.csv` — Wegagen Bank 2021/22, 2024/25, 2025/26, parent-bank separate statements
+- `data/boa.csv` — Bank of Abyssinia 2024/25 (comparatives) and 2025/26
 
 ## 4. Working Features (Implemented and Tested)
 

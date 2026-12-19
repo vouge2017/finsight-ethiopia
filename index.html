@@ -77,6 +77,10 @@
         <p id="topSub">Covered-institution overview, multi-year trends, and automated performance signals</p>
       </div>
       <div class="topbar-actions">
+        <select id="dataModeToggle" title="Dataset" onchange="setDataMode(this.value)">
+          <option value="verified">Verified Ethiopian Data</option>
+          <option value="demo">Synthetic Demo Dataset</option>
+        </select>
         <select id="globalSector" title="Filter by sector" onchange="onGlobalFilterChange()">
           <option value="ALL">All Sectors (Banks, MFI, Coop)</option>
           <option value="Commercial Bank">Commercial Banks Only</option>
@@ -526,6 +530,9 @@
 
 <div class="tooltip" id="tooltip"></div>
 
+<script src="js/validator.js" defer></script>
+<script src="js/analytics.js" defer></script>
+<script src="data/verified_dataset.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

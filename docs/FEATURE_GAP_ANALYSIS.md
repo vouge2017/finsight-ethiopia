@@ -27,7 +27,7 @@ or noted accordingly.
 | 11 | Competitor intelligence | **Partial** | Peer benchmarking exists; no competitor news, strategy, or market-move tracking |
 | 12 | Banking product intelligence | **Missing** | No product-level records, pricing, or product analytics |
 | 13 | Macroeconomic intelligence | **Missing / External** | No macro indicators; requires NBE/macro data sources |
-| 14 | Regulatory research | **Partial** | NBE publications registered in `sources.csv`; no directive tracking or regulatory workspace |
+| 14 | Regulatory research | **Partial** | NBE publications registered in `data/sources.csv`; no directive tracking or regulatory workspace |
 | 15 | Document library | **Partial** | Citation registry with URLs and page references; no in-app document storage or viewer |
 | 16 | AI financial research assistant | **UI-only / Mock** | Deterministic keyword engine with computed answers and charts; **no LLM and no document retrieval** |
 | 17 | Strategic advisory workspace | **Missing** | No advisory engagement workspace; report builder is the closest existing feature |
