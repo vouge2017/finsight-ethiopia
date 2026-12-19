@@ -94,3 +94,16 @@ See `COMMERCIALIZATION_PLAN.md`.
 - Create and merge the pull request for `vibe/restructure-962742`
 - Enable GitHub Pages (repository settings)
 - Review and approve this assessment before major development
+
+## Approved Priority Clarifications
+
+- **Highest priority is REAL FINANCIAL DATA.** Before additional AI features or UI
+  polish, target at minimum: 5 commercial banks with verified figures, at least 3
+  fiscal years per bank, page-level citations for every observation, working
+  deterministic calculations (ROA, ROE, CTI, LDR, growth rates), and peer comparison
+  and deposit intelligence on real data.
+- **Data Factory pipeline (M5):** PDF upload → automated extraction → human
+  review/approval → publication. Manual entry alone is not sufficient for 50+ reports.
+- **Research Publication Center (M8):** FinSight publishes original research products
+  (cover page, executive summary, methodology, downloadable PDF). This is distinct
+  from the user-facing report generator tool.

@@ -120,3 +120,31 @@ Computed deterministically at read time using shared functions; definitions publ
 - **Phase 3:** document storage and ingestion workflows connected to `source_documents`
 
 No backend migration is part of the current approved scope.
+
+## 7. M2 Governance Rules (Approved Additions)
+
+These rules are mandatory in code and tests when M2 is implemented.
+
+### 7.1 No Raw Heavy PDFs in Git
+- Raw PDFs are never committed to `main`.
+- Git stores only `source_registry` metadata: title, URL, SHA-256 hash, fiscal period.
+- Structured extracted records are stored; local `raw_pdfs/` is listed in `.gitignore`.
+
+### 7.2 Trust Gates
+- Strict NULL vs 0: missing information is NULL, never invented zero.
+- Mandatory `verification_status`: `verified_audited` | `extracted_pending_review` | `synthetic_demo`.
+- Automated accounting sanity checks: `Assets ≈ Liabilities + Equity`; `NII = Interest Income − Interest Expense`; unit-scale checks for ETB vs ETB'000 vs ETB millions.
+
+### 7.3 Explainable Ratios
+Every calculated metric (ROA, ROE, CTI, LDR, YoY growth, peer share) returns a structured `explanation` object containing:
+- exact formula
+- exact input values and their observation IDs
+- fallback/comparability warnings (closing vs average balance; standalone vs consolidated)
+
+### 7.4 Recoverable Citations
+Every reported observation stores:
+- `document_id`, `pdf_page`, `printed_page`, `statement_or_section`
+- `verbatim_line_item`, `raw_value`, `raw_unit`
+- `normalized_value_etb_millions`
+- `verbatim_quote` for qualitative strategy/regulatory claims
+- review metadata: `extraction_method`, `verified_by`, `verified_date`, `restatement_status`, `accounting_basis`

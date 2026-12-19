@@ -86,3 +86,10 @@ See `COMMERCIALIZATION_PLAN.md` for details.
 
 **No major rewrite until this assessment has been reviewed and approved.** Existing
 working features must be preserved, and technology changes must be justified.
+
+## 9. Business Identity Clarification
+
+FinSight Ethiopia operates as three interconnected commercial businesses: a financial
+data company, a financial research and advisory company, and an AI software company.
+The software platform is one product. The data and research are equally important
+commercial assets.
