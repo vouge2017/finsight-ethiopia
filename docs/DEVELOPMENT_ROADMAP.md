@@ -15,7 +15,7 @@ assessment is reviewed and approved.**
 
 ## M1 — Verified Data Extraction (In Progress)
 
-- Source citation registry (`sources.csv`, 24 documents)
+- Source citation registry (`data/sources.csv`, 24 documents)
 - Verified datasets: Dashen Bank, Wegagen Bank, Bank of Abyssinia
 - Extraction validated against accounting identities
 

@@ -165,8 +165,61 @@ function buildDemoData() {
 }
 
 let RAW_DATA = [];
-let DATA_MODE = "demo"; // 'demo' | 'custom'
+let DATA_MODE = "demo"; // 'demo' | 'verified' | 'custom'
 let SELECTED_PEERS = new Set();
+
+function verifiedDataset() {
+  return (typeof globalThis !== "undefined" && globalThis.FINSIGHT_VERIFIED_DATASET) || null;
+}
+
+// Convert the canonical M2 dataset (long-format observations) into the wide
+// records the views use. Per-field verification statuses are preserved on
+// row.verification / row.observations so no estimate is hidden under a
+// row-level label.
+function buildRowsFromDataset(dataset) {
+  const institutions = Object.fromEntries(dataset.institutions.map(i => [i.id, i]));
+  const docs = Object.fromEntries(dataset.source_documents.map(d => [d.id, d]));
+  const groups = {};
+  dataset.observations.forEach(o => {
+    const k = `${o.institution_id}|${o.fiscal_year}`;
+    (groups[k] = groups[k] || []).push(o);
+  });
+  const rows = [];
+  Object.entries(groups).forEach(([k, obs]) => {
+    const parts = k.split("|");
+    const inst = institutions[parts[0]];
+    const fy = parts[1];
+    const doc = docs[obs[0].source_document_id];
+    const val = m => { const o = obs.find(x => x.metric === m); return o ? o.value : null; };
+    const verification = {};
+    obs.forEach(o => { verification[o.metric] = o.verification_status; });
+    const nii = val("nii");
+    const totalOI = val("total_operating_income");
+    const nonii = (totalOI !== null && nii !== null)
+      ? Math.round((totalOI - nii) * 1000) / 1000
+      : (val("fee_commission_income") !== null && val("other_income") !== null
+          ? Math.round((val("fee_commission_income") + val("other_income")) * 1000) / 1000 : null);
+    const statuses = new Set(obs.map(o => o.verification_status));
+    rows.push({
+      name: inst.name, sector: inst.sector, tier: inst.tier, year: fy,
+      assets: val("assets"), deposits: val("deposits"), loans: val("net_loans"), equity: val("equity"),
+      nii, nonii, opex: val("opex"), net_profit: val("net_profit"),
+      branches: val("branches"), employees: val("employees"),
+      customers_k: val("customers_k"), digital_users_k: val("digital_users_k"),
+      liabilities: val("liabilities"),
+      total_operating_income: totalOI,
+      fee_commission_income: val("fee_commission_income"),
+      fx_trading_income: val("fx_trading_income"),
+      other_income: val("other_income"),
+      gross_loans: val("gross_loans"), net_loans: val("net_loans"),
+      source_title: doc.title, source_url: doc.url,
+      source_page: [...new Set(obs.map(o => `${o.statement_or_section} p.${o.printed_page} (PDF p.${o.pdf_page})`))].join("; "),
+      status: statuses.size === 1 && statuses.has("verified_audited") ? "Verified (Audited)" : "Mixed — field statuses in citation",
+      verification, observations: obs
+    });
+  });
+  return rows.sort((a, b) => a.name.localeCompare(b.name) || a.year.localeCompare(b.year));
+}
 
 function loadData() {
   try {
@@ -181,8 +234,33 @@ function loadData() {
       }
     }
   } catch (e) {}
-  RAW_DATA = buildDemoData();
-  DATA_MODE = "demo";
+  const ds = verifiedDataset();
+  if (ds) {
+    RAW_DATA = buildRowsFromDataset(ds);
+    DATA_MODE = "verified";
+  } else {
+    RAW_DATA = buildDemoData();
+    DATA_MODE = "demo";
+  }
+}
+
+function setDataMode(mode) {
+  if (mode === "verified") {
+    const ds = verifiedDataset();
+    if (!ds) { alert("Verified dataset is not loaded."); return; }
+    RAW_DATA = buildRowsFromDataset(ds);
+    DATA_MODE = "verified";
+  } else {
+    RAW_DATA = buildDemoData();
+    DATA_MODE = "demo";
+  }
+  SELECTED_PEERS.clear();
+  const sel = document.getElementById("dataModeToggle");
+  if (sel) sel.value = DATA_MODE;
+  updateBanner();
+  populateSelectors();
+  renderActiveView(getActiveView());
+  renderRegistry();
 }
 
 function saveData(mode) {
@@ -200,10 +278,18 @@ function saveData(mode) {
 
 function updateBanner() {
   const b = document.getElementById("dataBanner");
+  const sel = document.getElementById("dataModeToggle");
+  if (sel && (DATA_MODE === "verified" || DATA_MODE === "demo")) sel.value = DATA_MODE;
   if (DATA_MODE === "custom") {
     b.className = "banner custom";
     const verified = RAW_DATA.filter(r => r.status && r.status.includes("Verified")).length;
     b.innerHTML = `<div><strong>CUSTOM DATASET ACTIVE:</strong> ${RAW_DATA.length} records loaded (${verified} marked Verified). Saved locally in your browser.</div><div><button class="link-btn" onclick="switchView('data')">Manage data &amp; citations →</button></div>`;
+  } else if (DATA_MODE === "verified") {
+    const ds = verifiedDataset();
+    const counts = { verified_audited: 0, verified_narrative: 0, derived_estimated: 0, extracted_pending_review: 0 };
+    if (ds) ds.observations.forEach(o => { if (counts[o.verification_status] !== undefined) counts[o.verification_status]++; });
+    b.className = "banner custom";
+    b.innerHTML = `<div><strong>VERIFIED ETHIOPIAN DATA ACTIVE:</strong> ${RAW_DATA.length} institution-year records · field-level trust: <span style="color:var(--accent)">✓ ${counts.verified_audited} audited</span> · <span style="color:var(--blue)">${counts.verified_narrative} narrative</span> · <span style="color:var(--amber)">${counts.derived_estimated} derived/approx</span>. Click [Src] or any indicator for page-level citations, formulas &amp; inputs.</div><div><button class="link-btn" onclick="switchView('data')">Data center →</button></div>`;
   } else {
     b.className = "banner";
     b.innerHTML = `<div><strong>DEMO MODE · ILLUSTRATIVE DATA:</strong> Pre-loaded figures use fictional sample institutions (ETB) to demonstrate capabilities — <u>not</u> audited Ethiopian bank numbers.</div><div><button class="link-btn" onclick="switchView('data')">Import verified NBE / bank CSV &amp; citations →</button></div>`;
@@ -275,30 +361,60 @@ function getInstitutions(sector = "ALL") {
   return [...set].sort();
 }
 
+function nOrNull(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function analytics() {
+  return (typeof globalThis !== "undefined") ? globalThis.FinSightAnalytics : null;
+}
+
 function enrich(row) {
+  const A = analytics();
   const prevY = getPrevYear(row.year);
   const prev = prevY ? RAW_DATA.find(r => r.name === row.name && r.year === prevY) : null;
-  const avgAssets = prev ? (row.assets + prev.assets) / 2 : row.assets;
-  const avgEquity = prev ? (row.equity + prev.equity) / 2 : row.equity;
-  const opInc = (row.nii || 0) + (row.nonii || 0);
-
+  const cur = k => nOrNull(row[k]);
+  const prv = k => (prev ? nOrNull(prev[k]) : null);
+  const avg2 = (a, b) => (a === null || b === null) ? (a !== null ? a : b) : (a + b) / 2;
+  const avgAssets = prev ? avg2(cur("assets"), prv("assets")) : cur("assets");
+  const avgEquity = prev ? avg2(cur("equity"), prv("equity")) : cur("equity");
+  const nii = cur("nii"), nonii = cur("nonii");
+  const opInc = (nii === null && nonii === null) ? null : (nii || 0) + (nonii || 0);
+  const pct = (n, d) => (n === null || d === null || d <= 0) ? null : (n / d) * 100;
+  const growthFor = (metric, key) => {
+    if (!prev) return { value: null, cagr: null, years_span: null };
+    if (A) {
+      const g = A.growth(metric, cur(key), prv(key), row.year, prevY);
+      return { value: g.value, cagr: g.cagr, years_span: g.years_span };
+    }
+    const c = cur(key), p = prv(key);
+    return { value: (c !== null && p !== null && p > 0) ? ((c - p) / p) * 100 : null, cagr: null, years_span: null };
+  };
+  const depG = growthFor("deposits", "deposits");
+  const assetG = growthFor("assets", "assets");
+  const loanG = growthFor("loans", "loans");
+  const profitG = growthFor("net_profit", "net_profit");
+  const custG = growthFor("customers_k", "customers_k");
+  const div = (n, d, mul) => (n === null || d === null || d <= 0) ? null : (n / d) * (mul || 1);
   return {
     ...row,
     op_income: opInc,
-    roa: avgAssets > 0 ? (row.net_profit / avgAssets) * 100 : null,
-    roe: avgEquity > 0 ? (row.net_profit / avgEquity) * 100 : null,
-    cti: opInc > 0 ? (row.opex / opInc) * 100 : null,
-    ldr: row.deposits > 0 ? (row.loans / row.deposits) * 100 : null,
-    dep_per_branch: row.branches > 0 ? row.deposits / row.branches : null,
-    dep_per_emp: row.employees > 0 ? row.deposits / row.employees : null,
-    dep_per_cust: row.customers_k > 0 ? (row.deposits / row.customers_k) * 1000 : null, // ETB
-    digital_pen: row.customers_k > 0 ? (row.digital_users_k / row.customers_k) * 100 : null,
-    dep_growth: prev && prev.deposits > 0 ? ((row.deposits - prev.deposits) / prev.deposits) * 100 : null,
-    asset_growth: prev && prev.assets > 0 ? ((row.assets - prev.assets) / prev.assets) * 100 : null,
-    loan_growth: prev && prev.loans > 0 ? ((row.loans - prev.loans) / prev.loans) * 100 : null,
-    profit_growth: prev && prev.net_profit > 0 ? ((row.net_profit - prev.net_profit) / prev.net_profit) * 100 : null,
-    cust_growth: prev && prev.customers_k > 0 ? ((row.customers_k - prev.customers_k) / prev.customers_k) * 100 : null,
-    prev_deposits: prev ? prev.deposits : null
+    roa: pct(cur("net_profit"), avgAssets),
+    roe: pct(cur("net_profit"), avgEquity),
+    cti: pct(cur("opex"), opInc),
+    ldr: pct(cur("loans"), cur("deposits")),
+    dep_per_branch: div(cur("deposits"), cur("branches")),
+    dep_per_emp: div(cur("deposits"), cur("employees")),
+    dep_per_cust: div(cur("deposits"), cur("customers_k"), 1000), // ETB
+    digital_pen: pct(cur("digital_users_k"), cur("customers_k")),
+    dep_growth: depG.value, asset_growth: assetG.value, loan_growth: loanG.value,
+    profit_growth: profitG.value, cust_growth: custG.value,
+    dep_cagr: depG.cagr, asset_cagr: assetG.cagr, loan_cagr: loanG.cagr,
+    profit_cagr: profitG.cagr, cust_cagr: custG.cagr,
+    years_span: depG.years_span,
+    prev_deposits: prev ? prv("deposits") : null
   };
 }
 
@@ -402,6 +518,8 @@ function renderLineChart(containerId, labels, seriesList, yFormatter) {
 function renderHBarChart(containerId, items, valFormatter) {
   // items: [{ label, value, color, sub }]
   const el = document.getElementById(containerId);
+  // Null values are never plotted as zero bars.
+  items = items.filter(i => nOrNull(i.value) !== null);
   if (!items.length) { el.innerHTML = `<p class="muted small">No data to display.</p>`; return; }
   const rowH = 30, pad = { t: 6, r: 95, b: 8, l: 158 };
   const W = 520, H = pad.t + pad.b + items.length * rowH;
@@ -695,7 +813,7 @@ function renderCompare() {
       else pos = good ? `<span class="pill green">Above Peers</span>` : `<span class="pill amber">Below Peers</span>`;
     }
     html += `<tr>
-      <td><strong>${m.label}</strong></td>
+      <td><strong class="src-tag" onclick="openCitation('${inlineArg(focus.name)}', '${inlineArg(year)}')" title="Citation, formula &amp; inputs">${m.label}</strong></td>
       <td class="num" style="font-weight:700;color:var(--accent)">${m.fmt(fv)}</td>
       ${peers.map(p => `<td class="num">${m.fmt(p[m.key])}</td>`).join("")}
       <td class="num">${m.fmt(pa)}</td>
@@ -711,7 +829,7 @@ function renderCompare() {
   document.getElementById("cmpChartTitle").textContent = cmObj.label;
   const chartItems = [focus, ...peers].map(r => ({
     label: r.name,
-    value: r[cm] || 0,
+    value: r[cm],
     color: r.name === focus.name ? "var(--accent)" : "var(--blue)"
   }));
   renderHBarChart("cmpChart", chartItems, cmObj.fmt);
@@ -1191,7 +1309,7 @@ function handleCSVUpload(event, mode) {
     const rows = parseCSV(e.target.result);
     if (rows.length < 2) { alert("CSV appears empty."); return; }
     const headers = rows[0].map(h => h.trim().toLowerCase());
-    const numFields = ["assets","deposits","loans","equity","nii","nonii","opex","net_profit","branches","employees","customers_k","digital_users_k"];
+    const numFields = ["assets","deposits","loans","equity","nii","nonii","opex","net_profit","branches","employees","customers_k","digital_users_k","liabilities","total_operating_income","fee_commission_income","fx_trading_income","other_income","gross_loans","net_loans"];
     const parsed = [];
     const invalidFields = new Set();
     for (let i = 1; i < rows.length; i++) {
@@ -1201,10 +1319,11 @@ function handleCSVUpload(event, mode) {
       if (!obj.name || !obj.year) continue;
       numFields.forEach(f => {
         const raw = String(obj[f] ?? "").trim();
-        if (raw === "") { obj[f] = 0; return; }
+        // NULL policy: blank or non-numeric means unknown -> null, never 0.
+        if (raw === "") { obj[f] = null; return; }
         const n = Number(raw.replace(/,/g, ""));
         if (Number.isFinite(n)) obj[f] = n;
-        else { obj[f] = 0; invalidFields.add(f); }
+        else { obj[f] = null; invalidFields.add(f); }
       });
       obj.sector = obj.sector || "Commercial Bank";
       obj.status = obj.status || "Pending Review";
@@ -1227,11 +1346,18 @@ function handleCSVUpload(event, mode) {
     let msg = stored
       ? `<span style="color:var(--accent);font-weight:600;">✓ Loaded ${parsed.length} rows from ${esc(file.name)} (${mode}). All charts and reports are now updated.</span>`
       : `<span style="color:var(--amber);font-weight:600;">✓ Loaded ${parsed.length} rows from ${esc(file.name)} (${mode}), but browser storage is unavailable — changes will be lost on reload.</span>`;
-    if (invalidFields.size) msg += ` <span style="color:var(--amber)">Non-numeric values in ${esc([...invalidFields].join(", "))} were set to 0.</span>`;
+    if (invalidFields.size) msg += ` <span style="color:var(--amber)">Non-numeric values in ${esc([...invalidFields].join(", "))} were set to null (unknown), not zero.</span>`;
     document.getElementById("importMsg").innerHTML = msg;
     event.target.value = "";
   };
   reader.readAsText(file);
+}
+
+function parseNumOrNull(id) {
+  const raw = String(document.getElementById(id).value).trim();
+  if (raw === "") return null;
+  const n = Number(raw.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
 }
 
 function addSingleRecord(e) {
@@ -1241,18 +1367,18 @@ function addSingleRecord(e) {
     sector: document.getElementById("f_sector").value,
     tier: document.getElementById("f_tier").value.trim() || "—",
     year: document.getElementById("f_year").value.trim(),
-    assets: parseFloat(document.getElementById("f_assets").value) || 0,
-    deposits: parseFloat(document.getElementById("f_deposits").value) || 0,
-    loans: parseFloat(document.getElementById("f_loans").value) || 0,
-    equity: parseFloat(document.getElementById("f_equity").value) || 0,
-    nii: parseFloat(document.getElementById("f_nii").value) || 0,
-    nonii: parseFloat(document.getElementById("f_nonii").value) || 0,
-    opex: parseFloat(document.getElementById("f_opex").value) || 0,
-    net_profit: parseFloat(document.getElementById("f_profit").value) || 0,
-    branches: parseInt(document.getElementById("f_branches").value) || 0,
-    employees: parseInt(document.getElementById("f_employees").value) || 0,
-    customers_k: parseFloat(document.getElementById("f_cust").value) || 0,
-    digital_users_k: parseFloat(document.getElementById("f_dig").value) || 0,
+    assets: parseNumOrNull("f_assets"),
+    deposits: parseNumOrNull("f_deposits"),
+    loans: parseNumOrNull("f_loans"),
+    equity: parseNumOrNull("f_equity"),
+    nii: parseNumOrNull("f_nii"),
+    nonii: parseNumOrNull("f_nonii"),
+    opex: parseNumOrNull("f_opex"),
+    net_profit: parseNumOrNull("f_profit"),
+    branches: parseNumOrNull("f_branches"),
+    employees: parseNumOrNull("f_employees"),
+    customers_k: parseNumOrNull("f_cust"),
+    digital_users_k: parseNumOrNull("f_dig"),
     source_title: document.getElementById("f_src").value.trim(),
     source_page: document.getElementById("f_page").value.trim(),
     source_url: document.getElementById("f_url").value.trim(),
@@ -1274,10 +1400,7 @@ function resetDemoData() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(STORAGE_MODE_KEY);
   SELECTED_PEERS.clear();
-  loadData();
-  updateBanner();
-  populateSelectors();
-  renderRegistry();
+  setDataMode("demo");
   document.getElementById("importMsg").textContent = "Restored original illustrative demo dataset.";
 }
 
@@ -1302,19 +1425,79 @@ function renderRegistry() {
   </table>`;
 }
 
+function loanComparabilityWarnings(r) {
+  const w = [];
+  const gross = nOrNull(r.gross_loans), net = nOrNull(r.net_loans);
+  if (gross !== null && net !== null) w.push("Gross and net loans both disclosed; ratios use net loans.");
+  else if (net === null) w.push("No loan value disclosed; gross/net basis unknown — do not mix with peers.");
+  else w.push("Loans as reported on the SoFP; gross/net basis may differ across institutions — comparability warning.");
+  if (nOrNull(r.fx_trading_income) !== null && nOrNull(r.total_operating_income) === null) {
+    w.push("Reported operating income for this institution excludes FX/trading income.");
+  }
+  return w;
+}
+
 function openCitation(name, year) {
   const r = RAW_DATA.find(x => x.name === name && x.year === year);
   if (!r) return;
   const url = safeUrl(r.source_url);
+  const A = analytics();
+  const e = enrich(r);
+
+  let verificationHtml = "";
+  if (r.observations && r.observations.length) {
+    const rowsHtml = r.observations.map(o => {
+      const cls = o.verification_status === "verified_audited" ? "green"
+        : o.verification_status === "verified_narrative" ? "blue"
+        : o.verification_status === "derived_estimated" ? "amber" : "gray";
+      return `<tr>
+        <td><strong>${esc(o.metric)}</strong></td>
+        <td class="num">${o.value === null ? "—" : fmtNum(o.value, 3)}</td>
+        <td><span class="pill ${cls}">${esc(o.verification_status)}</span></td>
+        <td class="muted">${esc(o.statement_or_section)} p.${esc(o.printed_page)} (PDF p.${esc(o.pdf_page)})</td>
+        <td class="muted">${esc(o.derivation_note || o.notes || "")}</td>
+      </tr>`;
+    }).join("");
+    verificationHtml = `<h4 style="margin:14px 0 6px;">Field-level verification &amp; page citations</h4>
+      <div class="table-wrap"><table><thead><tr><th>Field</th><th class="num">Value</th><th>Status</th><th>Source</th><th>Derivation / note</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+  }
+
+  let explainHtml = "";
+  if (A) {
+    const prevY = getPrevYear(r.year);
+    const prev = prevY ? RAW_DATA.find(x => x.name === r.name && x.year === prevY) : null;
+    const avgOf2 = (a, b) => (a === null || b === null) ? (a !== null ? a : b) : (a + b) / 2;
+    const avgA = prev ? avgOf2(nOrNull(r.assets), nOrNull(prev.assets)) : nOrNull(r.assets);
+    const avgE = prev ? avgOf2(nOrNull(r.equity), nOrNull(prev.equity)) : nOrNull(r.equity);
+    const expl = [
+      A.ratio("roa", nOrNull(r.net_profit), avgA, { period_span: r.year }),
+      A.ratio("roe", nOrNull(r.net_profit), avgE, { period_span: r.year }),
+      A.ratio("cti", nOrNull(r.opex), e.op_income, { period_span: r.year }),
+      A.ratio("ldr", nOrNull(r.loans), nOrNull(r.deposits), { period_span: r.year, comparability_warnings: loanComparabilityWarnings(r) }),
+      A.ratio("dep_per_branch", nOrNull(r.deposits), nOrNull(r.branches), { period_span: r.year }),
+      A.ratio("dep_per_customer", nOrNull(r.deposits), nOrNull(r.customers_k), { period_span: r.year }),
+      A.ratio("digital_penetration", nOrNull(r.digital_users_k), nOrNull(r.customers_k), { period_span: r.year }),
+      A.growth("deposits", nOrNull(r.deposits), prev ? nOrNull(prev.deposits) : null, r.year, prevY)
+    ];
+    explainHtml = `<h4 style="margin:14px 0 6px;">Calculated indicators — formulas, inputs &amp; warnings</h4>` + expl.map(x =>
+      `<div class="callout" style="margin-bottom:8px;padding:10px 12px;">
+        <strong>${esc(x.label)}</strong>: ${esc(x.formatted)}<br>
+        <span class="small muted">${esc(x.formula)} · inputs: ${esc(JSON.stringify(x.inputs))}${x.cagr !== null && x.cagr !== undefined ? ` · CAGR (${x.years_span}y): ${x.cagr.toFixed(1)}%` : ""}</span>
+        ${x.comparability_warnings.length ? `<br><span class="small" style="color:var(--amber)">⚠ ${esc(x.comparability_warnings.join(" "))}</span>` : ""}
+      </div>`).join("");
+  }
+
   document.getElementById("mTitle").textContent = `${r.name} (${r.year})`;
   document.getElementById("mSub").textContent = `${r.sector} · ${r.tier || ""}`;
   document.getElementById("mBody").innerHTML = `
-    <p><strong>Verification Status:</strong> <span class="pill ${r.status.includes("Verified") ? "green" : "amber"}">${esc(r.status)}</span></p>
+    <p><strong>Row Status:</strong> <span class="pill ${String(r.status).includes("Verified") ? "green" : "amber"}">${esc(r.status)}</span></p>
     <p><strong>Source Document:</strong> ${esc(r.source_title)}</p>
     <p><strong>Page / Section:</strong> ${esc(r.source_page || "Not specified")}</p>
     <p><strong>Reference URL:</strong> ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(url)}</a>` : "None (local / demo record)"}</p>
+    ${verificationHtml}
+    ${explainHtml}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p class="muted"><strong>Methodology:</strong> Values stored in ETB Millions. ROA &amp; ROE use average of opening and closing balances when the prior fiscal year is present. Cost-to-Income = Operating Expense ÷ (Net Interest Income + Non-Interest Income).</p>
+    <p class="muted small"><strong>Methodology:</strong> Values stored in ETB Millions (customer/digital counts in thousands). Missing or undisclosed values are <strong>null</strong>, never zero. ROA &amp; ROE use the average of opening and closing balances when the prior fiscal year is present. Cost-to-Income = Operating Expense ÷ (Net Interest Income + Non-Interest Income). YoY growth is computed only between consecutive fiscal years; multi-year spans expose CAGR with years_span instead.</p>
   `;
   document.getElementById("srcModal").classList.add("open");
 }
