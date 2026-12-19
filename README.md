@@ -62,6 +62,8 @@ A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-repor
 
 [`dachen.csv`](dachen.csv) contains audited figures extracted from Dashen Bank's 2024/25 and 2025/26 annual reports (amounts in ETB millions; loans include IFB financing; employees are permanent staff at year-end; digital users are Super App subscribers). Import it with **Append** after `sources.csv` to fill in the Dashen rows. Figures were validated against the statements' accounting identities (operating income − impairments − opex = PBT; PBT − tax = profit).
 
+[`wegagen.csv`](wegagen.csv) contains parent-bank (separate, non-consolidated) audited figures for Wegagen Bank for 2021/22, 2024/25 and 2025/26. Notes: Wegagen's statements exclude Net Trading Income from reported operating income (followed as reported); deposits are customer deposits only (excluding interbank deposits); the 2024/25 row's growth spans three years because 2022/23 and 2023/24 reports were not in the source list.
+
 ## Security notes
 
 - Dynamic values in inline event handlers are JS-escaped then HTML-escaped (`inlineArg`)

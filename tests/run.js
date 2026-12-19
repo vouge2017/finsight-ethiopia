@@ -195,9 +195,9 @@ test('CSV import flags non-numeric values', () => {
   assert.ok(elements['importMsg'].innerHTML.includes('Non-numeric values in assets'));
 });
 
-test('dachen.csv has valid schema and sane audited values', () => {
-  const rows = parseCSV(fs.readFileSync(path.join(__dirname, '..', 'dachen.csv'), 'utf8'));
-  assert.strictEqual(rows.length, 3);
+function testBankCsv(file, expectedYears) {
+  const rows = parseCSV(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
+  assert.strictEqual(rows.length, expectedYears.length + 1);
   const headers = rows[0];
   assert.strictEqual(headers.length, 20);
   const years = [];
@@ -206,13 +206,15 @@ test('dachen.csv has valid schema and sane audited values', () => {
     const o = Object.fromEntries(headers.map((h, i) => [h, r[i]]));
     years.push(o.year);
     for (const f of ['assets', 'deposits', 'loans', 'equity', 'nii', 'nonii', 'opex', 'net_profit']) {
-      assert.ok(Number.isFinite(Number(o[f])) && Number(o[f]) > 0, f + ' must be positive');
+      assert.ok(Number.isFinite(Number(o[f])) && Number(o[f]) > 0, file + ' ' + f + ' must be positive');
     }
     assert.ok(Number(o.deposits) < Number(o.assets));
     assert.ok(Number(o.loans) < Number(o.assets));
     assert.strictEqual(o.status, 'Verified (Audited)');
   }
-  assert.deepStrictEqual(years, ['2024/25', '2025/26']);
-});
+  assert.deepStrictEqual(years, expectedYears);
+}
+test('dachen.csv has valid schema and sane audited values', () => testBankCsv('dachen.csv', ['2024/25', '2025/26']));
+test('wegagen.csv has valid schema and sane audited values', () => testBankCsv('wegagen.csv', ['2021/22', '2024/25', '2025/26']));
 
 console.log('\n' + passed + ' test groups passed');
