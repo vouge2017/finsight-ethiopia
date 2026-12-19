@@ -58,6 +58,8 @@ CSV imports use these columns (amounts in ETB millions, customers/digital users 
 
 Download a template from the Data Center view. Every record carries a source citation with verification status (`Verified (Audited)`, `Pending Review`, or `Synthetic Demo`).
 
+A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-report and NBE publication citations (Dashen, Bank of Abyssinia, Wegagen, NIB, Zemen, Cooperative Bank of Oromia, Hibret, Awash, and the National Bank of Ethiopia). Import it via **Data Center → Upload CSV (Replace)**. It contains citations only — financial fields are blank (0) pending extraction from the reports.
+
 ## Security notes
 
 - Dynamic values in inline event handlers are JS-escaped then HTML-escaped (`inlineArg`)
