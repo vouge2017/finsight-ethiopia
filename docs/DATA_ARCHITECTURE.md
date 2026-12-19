@@ -1,0 +1,122 @@
+# FinSight Ethiopia — Data Architecture
+
+## 1. Current State
+
+The application has **no database server**. Data lives in:
+
+- Browser `localStorage` (JSON records)
+- Repository CSV files used as importable data products
+
+Each record combines institution, fiscal-year financials, operational metrics, and
+citation fields in one 20-column row. Calculated indicators (ROA, ROE, CTI, growth rates,
+etc.) are computed in the browser by deterministic functions in `js/app.js`.
+
+### Current record fields
+
+| Field | Meaning | Unit |
+|---|---|---|
+| `name` | Institution name | text |
+| `sector` | Commercial Bank / MFI / Coop Union / Central Bank | classification |
+| `tier` | Ownership/tier note | text |
+| `year` | Fiscal year label | e.g. `2024/25` |
+| `assets` | Total assets | ETB millions |
+| `deposits` | Customer deposits | ETB millions |
+| `loans` | Loans & advances (bank-specific inclusion) | ETB millions |
+| `equity` | Total equity | ETB millions |
+| `nii` | Net interest income | ETB millions |
+| `nonii` | Non-interest income | ETB millions |
+| `opex` | Operating expenses (excludes impairments) | ETB millions |
+| `net_profit` | Profit after tax | ETB millions |
+| `branches` | Branch count | count |
+| `employees` | Staff (definition varies by bank) | count |
+| `customers_k` | Account holders / depositors | thousands |
+| `digital_users_k` | Digital/mobile subscribers | thousands |
+| `source_title` | Source document title | text |
+| `source_page` | Page/section reference | text |
+| `source_url` | Source URL | URL |
+| `status` | Synthetic Demo / Pending Review / Verified (Audited) | status |
+
+## 2. Current Data Products
+
+- `sources.csv` — 24 source citations; financial fields blank
+- `dachen.csv` — Dashen Bank 2024/25, 2025/26 (each year's own audited report)
+- `wegagen.csv` — Wegagen Bank 2021/22, 2024/25, 2025/26 (parent-bank separate statements)
+- `boa.csv` — Bank of Abyssinia 2024/25 comparatives and 2025/26
+
+Extraction convention: values were converted from reported `Birr'000` to ETB millions
+at extraction time. Accounting identities were validated before publishing each CSV.
+
+## 3. Gaps Against the Required Data Principles
+
+| Required principle | Current gap |
+|---|---|
+| Separate financial observations from source documents | Citations are embedded on each record; no source-document entity |
+| Preserve original values and reporting units | Original `Birr'000` values are not stored; only converted millions |
+| Support fiscal years and exact reporting dates | Fiscal-year label only; no exact period-end date field |
+| Support standalone and consolidated statements | No statement-basis field (Wegagen uses separate; basis not recorded for others) |
+| Preserve historical restatements and data versions | No versioning; reclassifications (e.g., Dashen deposits) are not tracked |
+| Maintain page-level source citations | Page references exist as free text; no structured document/page model |
+| Separate reported figures from calculated figures | Reported and calculated values share one record; no explicit flag model |
+| Store missing information as null, never invented zero | **CSV import converts blank/invalid numerics to `0`** — must be fixed |
+| Separate synthetic demonstration data from verified data | Status field exists, but demo and verified data can be mixed in one store |
+| Support multiple institution classifications | Single `sector`/`tier` fields; no classification model |
+| Record indicator definitions and formulas | Formulas exist in code; no published indicator dictionary in the data layer |
+| Administrator review before publishing | Single-user local status field; no review/publish workflow |
+| Avoid mixed or incompatible denominators | Mostly ETB millions, but bank-specific definitions (loans, employees, deposits) need documentation |
+
+## 4. Target Data Model
+
+### 4.1 `institutions`
+
+- `id`, `name`, `sector`, `tier/ownership`
+- Additional classification fields (bank type, ownership, listing status)
+
+### 4.2 `source_documents`
+
+- `id`, `institution_id`, `title`, `document_type` (annual report, NBE bulletin, etc.)
+- `url`, `fiscal_year`, `period_end_date`
+- `statement_basis` (`standalone` or `consolidated`)
+- `verification_status`, `uploaded_by`, `uploaded_at`
+
+### 4.3 `financial_observations`
+
+One row per institution-year-source-version, with:
+
+- `institution_id`, `source_document_id`, `fiscal_year`, `period_end_date`
+- Reported metrics (assets, deposits, loans, equity, NII, non-II, opex, net profit, etc.)
+- `original_value` and `original_unit` (as reported)
+- `normalized_value_etb_millions` (standardized)
+- `is_reported` flag (reported vs calculated)
+- `version` and `supersedes_version` for restatements
+- `review_status` (`draft`, `review`, `published`)
+- Missing values stored as **NULL**
+
+### 4.4 `calculated_indicators`
+
+Computed deterministically at read time using shared functions; definitions published in
+`FINANCIAL_INDICATOR_DICTIONARY.md`. Not hand-entered.
+
+### 4.5 `indicator_definitions`
+
+- Indicator name, formula, unit, direction (higher/lower is better), and caveats
+
+## 5. Data Quality Rules
+
+1. Missing = NULL, never invented zero
+2. Synthetic demo data stored separately from verified data
+3. Every published observation links to a source document and page
+4. Accounting identities validated at ingestion (income − impairments − opex = PBT;
+   PBT − tax = profit; assets = liabilities + equity)
+5. Original values and units preserved alongside normalized values
+6. Restatements create new versions; old versions remain auditable
+7. Administrator review required before publishing to users
+
+## 6. Migration Path
+
+- **Phase 1 (no backend):** upgrade CSV/JSON schema to the target fields, fix NULL
+  handling, add statement basis and version fields, keep browser storage
+- **Phase 2 (backend):** move to a managed relational database (e.g., PostgreSQL) with
+  the same model when multi-user features are required
+- **Phase 3:** document storage and ingestion workflows connected to `source_documents`
+
+No backend migration is part of the current approved scope.
