@@ -30,7 +30,11 @@ const Event = function () {};
 let lastBlob = null;
 const Blob = function (parts) { lastBlob = parts.join(''); };
 const URL = { createObjectURL() { return 'blob:fake'; } };
-const FileReader = function () {};
+const FileReader = function () {
+  this.readAsText = function (file) {
+    this.onload({ target: { result: file.content } });
+  };
+};
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
 
@@ -126,6 +130,69 @@ test('getYears sorts mixed year formats numerically', () => {
   eval(code + '\nRAW_DATA = [{ year: "2024" }, { year: "2023/24" }, { year: "2020/21" }];globalThis.__ys = getYears();');
   assert.deepStrictEqual(globalThis.__ys, ['2020/21', '2023/24', '2024']);
   delete globalThis.__ys;
+});
+
+test('ratio engine computes ROA/ROE/CTI/LDR and growth correctly', () => {
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Test Bank', sector: 'Commercial Bank', year: '2023/24', assets: 1000, deposits: 800, loans: 600, equity: 200, nii: 100, nonii: 20, opex: 60, net_profit: 50, branches: 10, employees: 100, customers_k: 50, digital_users_k: 25 },
+      { name: 'Test Bank', sector: 'Commercial Bank', year: '2024/25', assets: 1200, deposits: 1000, loans: 800, equity: 300, nii: 140, nonii: 30, opex: 80, net_profit: 70, branches: 20, employees: 200, customers_k: 100, digital_users_k: 50 }
+    ];
+    globalThis.__enriched = enrich(RAW_DATA[1]);
+    globalThis.__base = enrich(RAW_DATA[0]);
+  `);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' != ' + b);
+  const r = globalThis.__enriched;
+  near(r.roa, 70 / 1100 * 100);
+  near(r.roe, 28);
+  near(r.cti, 80 / 170 * 100);
+  near(r.ldr, 80);
+  near(r.dep_per_branch, 50);
+  near(r.dep_per_emp, 5);
+  near(r.dep_per_cust, 10000);
+  near(r.digital_pen, 50);
+  near(r.dep_growth, 25);
+  near(r.asset_growth, 20);
+  near(r.loan_growth, (800 - 600) / 600 * 100);
+  near(r.profit_growth, 40);
+  near(r.cust_growth, 100);
+  assert.strictEqual(r.prev_deposits, 800);
+  const b = globalThis.__base;
+  near(b.roa, 5);
+  assert.strictEqual(b.dep_growth, null);
+  assert.strictEqual(b.prev_deposits, null);
+  delete globalThis.__enriched;
+  delete globalThis.__base;
+});
+
+test('simulator computes retained deposits and net contribution correctly', () => {
+  const setVal = (id, v) => { document.getElementById(id).value = v; };
+  setVal('simBase', '100');
+  setVal('simGrowth', '20');
+  setVal('simRet', '80');
+  setVal('simCost', '5');
+  setVal('simYield', '10');
+  setVal('simRes', '10');
+  setVal('simCamp', '50');
+  renderSimulator();
+  const kpis = elements['simKpis'].innerHTML;
+  assert.ok(kpis.includes('ETB 16.0B'), 'retained deposits');
+  assert.ok(kpis.includes('ETB 14.4B'), 'deployable funds');
+  assert.ok(kpis.includes('ETB 590M'), 'net contribution');
+  assert.ok(kpis.includes('5.90%'), 'break-even yield');
+});
+
+test('CSV import loads rows and updates the registry', () => {
+  const csv = 'name,year,assets,deposits\nTest Bank,2024/25,1000,800\n';
+  handleCSVUpload({ target: { files: [{ name: 'test.csv', content: csv }] } }, 'replace');
+  assert.ok(elements['importMsg'].innerHTML.includes('Loaded 1 rows'));
+  assert.strictEqual(elements['registryCount'].textContent, '1 records');
+});
+
+test('CSV import flags non-numeric values', () => {
+  const csv = 'name,year,assets\nBad Bank,2024/25,abc\n';
+  handleCSVUpload({ target: { files: [{ name: 'bad.csv', content: csv }] } }, 'replace');
+  assert.ok(elements['importMsg'].innerHTML.includes('Non-numeric values in assets'));
 });
 
 console.log('\n' + passed + ' test groups passed');

@@ -1,5 +1,7 @@
 # FinSight Ethiopia
 
+![Tests](https://github.com/vouge2017/finsight-ethiopia/actions/workflows/test.yml/badge.svg)
+
 A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
 
 ## Features
@@ -46,7 +48,7 @@ Requires Node.js (no packages to install):
 node tests/run.js
 ```
 
-The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, and year sorting.
+The suite boots `js/app.js` against a small DOM stub and checks the escaping helpers, URL filtering, CSV parser, CSV export sanitization, year sorting, ratio engine math, simulator economics, and end-to-end CSV import. A GitHub Actions workflow (`.github/workflows/test.yml`) runs the same suite on every push and pull request.
 
 ## Data format
 
@@ -55,6 +57,8 @@ CSV imports use these columns (amounts in ETB millions, customers/digital users 
 `name, sector, tier, year, assets, deposits, loans, equity, nii, nonii, opex, net_profit, branches, employees, customers_k, digital_users_k, source_title, source_page, source_url, status`
 
 Download a template from the Data Center view. Every record carries a source citation with verification status (`Verified (Audited)`, `Pending Review`, or `Synthetic Demo`).
+
+A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-report and NBE publication citations (Dashen, Bank of Abyssinia, Wegagen, NIB, Zemen, Cooperative Bank of Oromia, Hibret, Awash, and the National Bank of Ethiopia). Import it via **Data Center → Upload CSV (Replace)**. It contains citations only — financial fields are blank (0) pending extraction from the reports.
 
 ## Security notes
 
