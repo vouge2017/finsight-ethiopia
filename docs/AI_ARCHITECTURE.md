@@ -115,3 +115,11 @@ Every AI-generated output must be labeled and distinguish:
 No AI-generated financial figure may appear without being linked to either a source
 citation or a deterministic calculation. Every published observation carries a
 verification status, a responsible reviewer, and a review date.
+
+### Framework Mapping
+
+- **TRACEABILITY:** structured data retrieval + document retrieval with page-level citations (§2).
+- **EXPLAINABILITY:** deterministic calculation service; every ratio returns its formula, input values, and comparability warnings (`DATA_ARCHITECTURE.md` §7.3).
+- **CREDIBILITY:** the six labels above — observed facts, calculated results, AI interpretations, hypotheses, recommendations, limitations.
+- **LIMITATIONS:** explicit limitations label plus insufficient-evidence responses.
+- **VERIFICATION:** verification status, responsible reviewer, and review/last-reviewed date on every published observation.
