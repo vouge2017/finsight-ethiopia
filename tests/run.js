@@ -42,6 +42,7 @@ const FinSightAnalytics = require('../js/analytics.js');
 const FinSightValidator = require('../js/validator.js');
 const DatasetRegression = require('../scripts/check_dataset_regression.js');
 const AdvisoryEvidence = require('../scripts/build_advisory_evidence.js');
+const AdvisoryEvidenceValidator = require('../scripts/validate_advisory_evidence.js');
 globalThis.FinSightAnalytics = FinSightAnalytics;
 globalThis.FinSightValidator = FinSightValidator;
 const FinSightAI = require('../js/ai_engine.js');
@@ -407,6 +408,44 @@ test('ADV-002: deterministic evidence packet preserves citations and excludes un
     assert.strictEqual(zemen.metrics.find(m => m.metric === metric).value, null, `${metric} conflict must not be selected`);
   }
   assert.throws(() => AdvisoryEvidence.buildAdvisoryEvidence(verifiedData, { fiscalYear: '24/25' }), /YYYY\/YY/);
+});
+
+test('ADV-005: evidence packet validator reconciles sources, conflicts and coverage', () => {
+  const packet = AdvisoryEvidence.buildAdvisoryEvidence(verifiedData, { fiscalYear: '2023/24', institutionIds: ['cbo'] });
+  const valid = AdvisoryEvidenceValidator.validatePacket(packet);
+  assert.deepStrictEqual(valid, { ok: true, errors: [] });
+  const corruptCitation = JSON.parse(JSON.stringify(packet));
+  const chosen = corruptCitation.records[0].metrics.find(m => m.value !== null);
+  chosen.citation.source_document_id = 'missing-source';
+  assert.ok(AdvisoryEvidenceValidator.validatePacket(corruptCitation).errors.some(e => e.includes('citation source')));
+  const exposedConflict = JSON.parse(JSON.stringify(packet));
+  exposedConflict.records[0].metrics.find(m => m.evidence_state === 'conflict_excluded').value = 123;
+  assert.ok(AdvisoryEvidenceValidator.validatePacket(exposedConflict).errors.some(e => e.includes('conflicting values must have null')));
+  const badCoverage = JSON.parse(JSON.stringify(packet));
+  badCoverage.coverage.observation_records++;
+  assert.ok(AdvisoryEvidenceValidator.validatePacket(badCoverage).errors.some(e => e.includes('observation count')));
+});
+
+test('ADV-005: pending-review and synthetic observations cannot become selected evidence', () => {
+  const dataset = {
+    meta: { units: {} },
+    institutions: [{ id: 'bank', name: 'Example Bank' }],
+    source_documents: [{ id: 'doc', title: 'Candidate report' }],
+    observations: [
+      { id: 'pending', institution_id: 'bank', fiscal_year: '2025/26', metric: 'assets', value: 50, source_document_id: 'doc', verification_status: 'extracted_pending_review' },
+    ],
+  };
+  const packet = AdvisoryEvidence.buildAdvisoryEvidence(dataset, { fiscalYear: '2025/26' });
+  const metric = packet.records[0].metrics[0];
+  assert.strictEqual(metric.value, null);
+  assert.strictEqual(metric.selected_observation_id, null);
+  assert.strictEqual(metric.evidence_state, 'pending_review_excluded');
+  assert.strictEqual(AdvisoryEvidenceValidator.validatePacket(packet).ok, true);
+  const syntheticData = JSON.parse(JSON.stringify(dataset));
+  syntheticData.observations[0].verification_status = 'synthetic_demo';
+  const syntheticPacket = AdvisoryEvidence.buildAdvisoryEvidence(syntheticData, { fiscalYear: '2025/26' });
+  assert.strictEqual(syntheticPacket.records[0].metrics[0].evidence_state, 'synthetic_demo_excluded');
+  assert.strictEqual(AdvisoryEvidenceValidator.validatePacket(syntheticPacket).ok, true);
 });
 
 test('M2: buildRowsFromDataset derives nonii correctly and keeps components', () => {

@@ -59,7 +59,8 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 | ADV-002 | Financial evidence adapter | IMPLEMENTED / REVIEW_REQUIRED / P1 | Canonical observations; no external package | `scripts/build_advisory_evidence.js` creates deterministic, cited JSON packets; conflicts are null/excluded, pending/estimated states labeled, no market share; synthetic and canonical tests pass | Financial reviewer confirms output labels and source-eligibility policy; no publication/PPTX claims |
 | ADV-003 | Editable PowerPoint generation | READY / P1 | ADV-001/002; license decision for renderer | Deterministic no-LLM PPTX; native editable charts; machine-checked values/source mapping | Isolated prototype; no copied external code pending approval |
 | ADV-004 | Excel sources/calculations workbook | READY / P1 | ADV-001/002 | Formula/source workbook reconciles exactly with calculation engine and report spec | Bundle workbook only after tests |
-| ADV-005 | Financial presentation QA | READY / P1 | ADV-003/004 | Automated consistency checks plus documented human review; no unresolved conflicts silently included | Create report-to-dataset reconciliation tests |
+| ADV-005 | Financial presentation QA | IMPLEMENTED / TESTED / P1 | ADV-001/002 candidate evidence packet | `scripts/validate_advisory_evidence.js` checks packet structure, coverage, citations and source-to-value consistency; rejects exposed conflicts and requires review guardrails; tests include corrupt citations, coverage drift, conflicts, pending and synthetic candidates | Extend only if new presentation formats are introduced; human publication review still required |
+| DEC-001 | Retail deposit mobilization decision workflow | READY / P1 | Existing bank-level public data; customer/campaign data is synthetic until authorized | Stepwise workflow: diagnose growth/productivity, evidence and gaps, hypotheses, strategy/campaign options, editable scenario assumptions, action plan, KPI monitoring and impact-evaluation cautions; each numeric assumption labeled; no causal effect claimed without suitable comparison design | Prototype with synthetic cohort inputs and public bank-level benchmark separately; obtain founder/SME review before operational use |
 | AI-001 | Local model hardware fit | BLOCKED / P1 | Founder hardware specification | Candidate evaluation includes license, speed, memory, accuracy, reviewer effort | Founder provides specs only when convenient; deterministic work continues |
 | AI-002 | Grounded AI evaluation | BLOCKED / P1 | Golden cited evidence set, retrieval and authorized API | factual/citation/abstention tests + human review | Prepare retrieval fixtures independently; live calls not run |
 | RES-002 | First customer-ready research publication | BLOCKED / P1 | Comparable reviewed data and scope | Coverage, sources, caveats, expert review and explicit release approval | Do not repurpose non-distributable pilot readiness memo as publication |
@@ -67,16 +68,9 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 ## Current execution queue
 
-1. **REP-003 review:** owner/advisor reviews the measured baseline policy; acceptance is not inferred. The CI gate is active meanwhile.
-
-## Completion evidence — 2026-12-19
-
-- Implementation submitted for review in PR #10: https://github.com/vouge2017/finsight-ethiopia/pull/10 (Tests check queued at last check).
-
-- **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. CI invokes the check. Initial measured manifest remains review-required with no owner approval asserted.
-- **ADV-001/002:** `node scripts/build_advisory_evidence.js --year 2023/24 --institutions cbo` produced a local, deterministic packet; CBO's three conflicting metrics were explicitly null/excluded and alternative sources/pages retained. Automated fixture tests include Zemen 2024/25 conflicts. No customer-ready publication or real-data update was produced.
-2. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
-3. **ADV-005:** implement candidate-packet quality checks and cross-field/source reconciliation; current JSON evidence adapter is implemented but no presentation rendering exists.
+1. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
+2. **REP-003 review:** owner/advisor reviews the measured baseline policy; acceptance is not inferred. The CI gate is active meanwhile.
+3. **DEC-001:** prototype the retail deposit mobilization decision workflow with labeled synthetic customer/campaign inputs, public bank-level benchmark context, explicit assumptions and non-causal evaluation guidance.
 4. **DF-01-PILOT / DOC-001:** founder runs inventory on the local collection and reconciles actual acquisition outcomes; keep PDFs/registry private.
 5. **EXT-001/DF-02-001:** founder reviews DF-02 page text on an authorized local sample.
 6. **FIN-002:** decide ROA/ROE average-balance treatment when the prior available year is not adjacent before changing formulas.
@@ -84,6 +78,13 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 8. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
 9. **ADV-003/004:** evaluate approved/licensed paths for editable PPTX and audited source/calculation workbook.
 10. **AI-002/003:** build evidence-backed golden Q&A fixtures and abstention tests before live provider evaluation.
+
+## Completion evidence — 2026-12-19
+
+- PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; Tests and GitGuardian checks passed. It contains REP-003, ADV-001/002 and a separate standalone EthioPayroll visual concept; no EthioPayroll integration into FinSight.
+- **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. Initial measured manifest remains review-required; no owner approval asserted.
+- **ADV-001/002:** deterministic evidence packet tested on CBO 2023/24; three conflicting metrics were null/excluded with alternatives retained. No customer-ready publication or canonical financial update was produced.
+- **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. `node tests/run.js` passes 53 groups; `node scripts/validate_advisory_evidence.js /tmp/cbo-packet.json` passes. Pending/synthetic fixture data cannot become selected evidence. Submitted for review in PR #11: https://github.com/vouge2017/finsight-ethiopia/pull/11 (checks pending at last check).
 
 ## Task completion record
 
