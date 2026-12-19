@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; latest main verified by fetch. ADV-005 evidence packet QA is implemented and tested on `arena/e1a3b4c0-finsight-ethiopia`; changes are not yet pushed in a follow-up PR.
+Last verified: 2026-12-19 UTC · PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; latest main verified by fetch. ADV-005 evidence packet QA is implemented and tested in PR #11 (open; checks pending at last check) from `arena/e1a3b4c0-finsight-ethiopia`.
 
 ## Executive status
 
@@ -15,7 +15,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Session branch head before ADV-005 | `7ea7cd0` (standalone EthioPayroll concept) |
 | Latest remote main | `6edeb024da1c14d8fdaa0562e742fba0332472a9` (PR #10 merge) |
 | PR #5 / #6 / #7 / #8 / #9 / #10 | Merged |
-| Open PR at check | None |
+| Current PR | #11 open: https://github.com/vouge2017/finsight-ethiopia/pull/11 |
 | CI on PR #10 | Tests and GitGuardian checks passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |

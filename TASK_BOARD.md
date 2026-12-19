@@ -84,7 +84,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 - PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; Tests and GitGuardian checks passed. It contains REP-003, ADV-001/002 and a separate standalone EthioPayroll visual concept; no EthioPayroll integration into FinSight.
 - **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. Initial measured manifest remains review-required; no owner approval asserted.
 - **ADV-001/002:** deterministic evidence packet tested on CBO 2023/24; three conflicting metrics were null/excluded with alternatives retained. No customer-ready publication or canonical financial update was produced.
-- **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. `node tests/run.js` passes 53 groups; `node scripts/validate_advisory_evidence.js /tmp/cbo-packet.json` passes. Pending/synthetic fixture data cannot become selected evidence.
+- **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. `node tests/run.js` passes 53 groups; `node scripts/validate_advisory_evidence.js /tmp/cbo-packet.json` passes. Pending/synthetic fixture data cannot become selected evidence. Submitted for review in PR #11: https://github.com/vouge2017/finsight-ethiopia/pull/11 (checks pending at last check).
 
 ## Task completion record
 
