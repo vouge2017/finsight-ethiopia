@@ -110,7 +110,7 @@ See `COMMERCIALIZATION_PLAN.md`.
 
 ## M4 status checkpoint (2026-12-19)
 
-**M4 is not complete.** The actual canonical data in this checkout currently has three banks (Dashen, Wegagen, BOA) and no 2023/24 institution-year observations; the seven-bank status stated in the incoming M4 specification does not exist in the checked-in dataset. Avoid publishing industry-share claims or a 2023/24 ranking until the coverage is actually present.
+**M4 is not complete.** After reconciling this branch with the merged M3 PR, the canonical dataset has 262 observations across 20 institution-year groups and 30 source documents (seven commercial banks, including CBE, plus an NBE institution record). Three institutions (CBE, CBO, Zemen) have 2023/24 records, but this is not a broad peer sample. Avoid industry-share claims or sector-wide rankings until coverage, comparability, and NBE denominators are adequate.
 
 Completed in this checkpoint: CBE official report URL registry (2021/22–2024/25); null-only NBE aggregate schema for four years; seven standard AI prompts and a provider-agnostic, opt-in live evaluation script with local heuristic self-tests; coverage and pilot-readiness disclosures.
 
@@ -122,3 +122,16 @@ Still required: page-verified CBE/CBO/Zemen/NIB operational metrics; NBE aggrega
 2. Complete prioritized operational fields, then the 2023/24 financial dataset and NBE denominators; validate and human-review each row.
 3. Only then build the printable research report and expose industry share with period/basis checks.
 4. Run live AI evaluation against a real retrieval context; the current no-context smoke test validates abstention only.
+
+---
+
+## M3 Progress (2026-12-19)
+
+Completed on branch `vibe/m3-data-ai-962742`: real data expansion to 7 banks (P1), optional client-side AI research assistant with fallback (P2), validator enhancements (P5), and comparison/report/banner demo enhancements (P4A/C/D).
+
+**Recommended M4 priorities:**
+1. NBE industry aggregates for true market-share calculations (P3 of M3, deferred — requires NBE report extraction).
+2. Operational metrics (branches, employees, customers, digital users) for CBE, CBO, Zemen and NIB to enable deposit-per-branch/customer intelligence.
+3. Hibret Bank and Awash Bank extraction to reach 9+ banks; retry NIB 2024/25.
+4. Register official source URLs for user-provided PDFs (currently `url: null`, status `user_provided`).
+5. Deposit-mix intelligence once savings/demand/fixed breakdowns are extracted.

@@ -48,7 +48,7 @@ Data is stored in your browser's `localStorage`; nothing leaves your machine.
 
 ## M4 readiness work (in progress)
 
-This checkout does **not** yet contain the seven-bank M3 data described in the M4 request: the canonical verified dataset currently has three banks with observations, and no 2023/24 bank-year data. M4 must not publish 2023/24 rankings or industry market shares until that gap is closed. See `docs/M4_DATA_COVERAGE.md` and the explicitly non-distributable pilot readiness report at `docs/research/ethiopian-banking-competitive-intelligence-pilot-2023-24.md`.
+The current branch includes M3 from `main` (262 observations across 20 institution-year groups and 30 source documents) plus M4 readiness work. 2023/24 observations exist for CBE, CBO, and Zemen, but that is not a broad peer sample; operational coverage is incomplete and NBE industry aggregates remain unextracted. Do not interpret these records as full-market coverage or publish industry market shares. See `docs/M4_DATA_COVERAGE.md` and the explicitly non-distributable pilot readiness report at `docs/research/ethiopian-banking-competitive-intelligence-pilot-2023-24.md`.
 
 - `data/industry_aggregates.json` is a null-only NBE extraction scaffold; null means unextracted, not zero.
 - `data/m4_official_source_urls.csv` registers CBE report URLs found on its official publication page; this is source registration, not extracted/validated bank data.
@@ -95,3 +95,11 @@ The canonical dataset is [`data/verified_dataset.json`](data/verified_dataset.js
 - Backend integration with shared datasets and user accounts
 - LLM + RAG research assistant over uploaded NBE directives and audited PDFs
 - Full accessibility pass (keyboard navigation, screen-reader labels beyond chart titles)
+
+## M3 capabilities (2026-12-19)
+
+- **Real data expansion:** 7 banks with verified data — Dashen, Wegagen, Bank of Abyssinia, Commercial Bank of Ethiopia (2021/22–2023/24, consolidated), Cooperative Bank of Oromia (2021/22–2024/25), Zemen Bank (2022/23–2025/26), NIB International Bank (2021/22–2022/23). 20 institution-year records, 262 observations, 30 source documents. Core audited indicators (assets, liabilities, equity, deposits, net loans, NII, opex, net profit) are complete for every record; operational metrics (branches/employees/customers/digital) for the new banks are still pending and remain `null`.
+- **Optional live AI research assistant:** *Ask FinSight* supports OpenAI, Mistral and Gemini through **AI settings** in the research view. The API key is entered by the user and stored only in their browser. A trust-compliant system prompt forces dataset-only answers, per-number citations, formula display and explicit "insufficient data" responses. Without a key (or on any API failure) the app automatically falls back to the offline keyword engine.
+- **Validator enhancements:** restatement detection (same institution/year/metric with differing values across reports), duplicate-document flags, >200% YoY growth sanity checks, and a per-institution-year coverage completeness report. The validator currently flags 6 restatement candidates and 3 duplicate-document cases found in the source reports (e.g. CBO 2023/24 and Zemen 2024/25 comparatives).
+- **Demo enhancements:** comparison table shows **Best/Worst in group** highlights and per-metric **coverage %**; generated reports include **Methodology, Data Quality & Limitations** and a **Source Reference Appendix** with field-level citations; the banner shows institution count and last-updated date.
+- **Tests:** 35 test groups pass, including AI context building, prompt trust rules, citation formatting, API error/fallback handling (mocked transport), restatement flags and report disclosures.

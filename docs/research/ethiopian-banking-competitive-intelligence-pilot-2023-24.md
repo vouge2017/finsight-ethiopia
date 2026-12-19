@@ -6,7 +6,7 @@
 
 ### 1. Executive summary
 
-FinSight's canonical dataset contains cited and validated financial observations for Dashen Bank, Wegagen Bank, and Bank of Abyssinia, but no bank-year observations for 2023/24. It therefore cannot responsibly rank banks, compare 2023/24 profitability or growth, estimate market shares, or identify best and worst performers for the requested year. Publishing those conclusions would require inventing or mis-periodizing data.
+FinSight's reconciled canonical dataset contains 2023/24 observations for Commercial Bank of Ethiopia, Cooperative Bank of Oromia, and Zemen Bank, in addition to data for Dashen, Wegagen, and Bank of Abyssinia in other years. Three 2023/24 institutions are not the requested broad peer sample; operational measures are incomplete, NBE industry aggregates are not extracted, and comparability requires review. This file therefore does not rank all banks, estimate market shares, or make broad best/worst claims. Publishing those conclusions as sector-wide findings would overstate coverage.
 
 **Decision:** do not distribute a 2023/24 competitive ranking or make sector-level claims from this dataset. First complete period-aligned bank extraction and NBE aggregate extraction, then regenerate this report from tested data.
 
@@ -14,7 +14,7 @@ FinSight's canonical dataset contains cited and validated financial observations
 
 The canonical source is `data/verified_dataset.json`; it contains field-level verification states and source-page metadata. The automated validator reports 109 observations checked and zero validation errors at the time of this report. This validates schema/accounting rules for existing records; it does not prove full-market coverage or independently re-audit the reports.
 
-Coverage by bank and year is documented in [`../M4_DATA_COVERAGE.md`](../M4_DATA_COVERAGE.md). No 2023/24 bank observations are available. There are no extracted NBE industry aggregates yet. Operational metrics are not complete for the target cohort. Ratios and growth must be calculated deterministically from comparable, available inputs; missing inputs remain null, and non-consecutive years must not be presented as YoY.
+Coverage by bank and year is documented in [`../M4_DATA_COVERAGE.md`](../M4_DATA_COVERAGE.md). Three bank-year records are available for 2023/24 (CBE, CBO, Zemen), but this is insufficient for a broad competitive ranking. There are no extracted NBE industry aggregates yet. Operational metrics are not complete for the target cohort. Ratios and growth must be calculated deterministically from comparable, available inputs; missing inputs remain null, and non-consecutive years must not be presented as YoY.
 
 ### 3. Industry overview
 
@@ -22,7 +22,7 @@ Not reported. NBE sector totals have not been extracted and page-verified. Conse
 
 ### 4. Financial performance comparison
 
-Assets, deposits, loans, equity, profit, ROA, ROE, cost-to-income, and growth comparisons for fiscal 2023/24 are **not calculable from the current verified dataset**. No rankings or best/worst performer labels are published here.
+Some financial indicators can be computed for the three available 2023/24 institution records, subject to source and comparability review. A broad all-bank comparison and industry rankings are **not supported** by this sample. No sector-wide best/worst performer labels are published here.
 
 ### 5. Deposit mobilization
 

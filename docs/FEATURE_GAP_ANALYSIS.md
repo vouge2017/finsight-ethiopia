@@ -63,4 +63,14 @@ No major rewrite is proposed in this document. Remediation is phased in
 
 ## M4 checkpoint (2026-12-19)
 
-M4 work added a null-only industry aggregate scaffold, CBE official annual-report URL registrations, a seven-question provider-agnostic AI evaluation harness, and a data coverage audit. It did **not** complete operational extraction, NBE aggregate extraction, seven-bank verified coverage, live provider validation, or a publishable 2023/24 research report. The AI feature remains absent from the app; a generic live runner does not constitute integrated grounded AI. See `M4_DATA_COVERAGE.md` and `AI_LIVE_TEST_RESULTS.md`.
+M4 readiness work added a null-only industry aggregate scaffold, CBE official annual-report URL registrations, a seven-question provider-agnostic AI evaluation harness, and a reconciled data coverage audit. The M3 data (seven commercial banks plus NBE, CBE; 262 observations) is present after reconciling with `main`. Operational extraction for the newly added banks, NBE aggregate extraction, live AI provider validation, and the customer-ready 2023/24 research publication remain incomplete. The app has an optional client-side AI engine from M3, but this checkpoint does not validate live provider responses or add document retrieval for operational disclosures. See `M4_DATA_COVERAGE.md` and `AI_LIVE_TEST_RESULTS.md`.
+
+---
+
+## M3 Update (2026-12-19)
+
+- **Module 4 (Historical financial database) / Module 5 (Data explorer):** upgraded — 7 banks with verified data, 20 institution-year records, 262 observations; core audited indicators complete for all records.
+- **Module 16 (AI financial research assistant):** upgraded from mock to **partially implemented** — client-side LLM integration (OpenAI/Mistral/Gemini) with trust-compliant prompting, RAG-style context building over `verified_dataset.json`, inline citation links, and automatic keyword-engine fallback. Live API calls require the user's own API key; only mocked-transport tests are run in CI.
+- **Module 24 (Data administration & verification):** upgraded — validator now flags restatements, duplicate documents, >200% YoY anomalies and coverage gaps.
+- **Module 20 (Management report generator):** upgraded — methodology/limitations section, data-quality disclosures and source reference appendix.
+- **Still missing / deferred:** NBE industry aggregates (`data/industry_aggregates.json`, true market-share denominators); deposit-mix visualization; operational metrics (branches/employees/customers/digital users) for the four M3-added banks; Hibret and Awash extraction; NIB 2024/25 (download failed — NIB 2022/23 used instead).

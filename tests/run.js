@@ -42,13 +42,20 @@ const FinSightAnalytics = require('../js/analytics.js');
 const FinSightValidator = require('../js/validator.js');
 globalThis.FinSightAnalytics = FinSightAnalytics;
 globalThis.FinSightValidator = FinSightValidator;
+const FinSightAI = require('../js/ai_engine.js');
+globalThis.FinSightAI = FinSightAI;
 const verifiedData = require('../data/verified_dataset.json');
 
 let passed = 0;
+const pendingTests = [];
 function test(name, fn) {
-  fn();
-  passed++;
-  console.log('PASS ' + name);
+  const r = fn();
+  if (r && typeof r.then === 'function') {
+    pendingTests.push(r.then(() => { passed++; console.log('PASS ' + name); }));
+  } else {
+    passed++;
+    console.log('PASS ' + name);
+  }
 }
 
 function decodeEntities(s) {
@@ -240,7 +247,7 @@ test('M2: RFC-4180 quoted commas never shift columns', () => {
     for (const r of rows.slice(1)) {
       assert.strictEqual(r.length, headers.length, f + ': column shift');
       const o = Object.fromEntries(headers.map((h, i) => [h, r[i]]));
-      assert.ok(/^https?:\/\//.test(o.source_url), f + ': source_url must be a URL');
+      assert.ok(o.source_url === '' || /^https?:\/\//.test(o.source_url), f + ': source_url must be a URL or empty (user-provided document)');
     }
   }
 });
@@ -334,7 +341,7 @@ test('M2: validator passes canonical dataset and rejects broken records', () => 
   const V = globalThis.FinSightValidator;
   const res = V.validateDataset(verifiedData);
   assert.strictEqual(res.ok, true, res.errors.join('; '));
-  assert.strictEqual(res.checks.balance_sheet, 7);
+  assert.strictEqual(res.checks.balance_sheet, 20);
   const broken = JSON.parse(JSON.stringify(verifiedData));
   const target = broken.observations.find(o => o.verification_status === 'verified_audited');
   delete target.pdf_page;
@@ -429,4 +436,142 @@ test('M4: AI test result protocol distinguishes heuristic checks from human revi
   assert.ok(script.includes('reviewed by a human'));
 });
 
-console.log('\n' + passed + ' test groups passed');
+// ---- M3 tests ----
+test('M3: real data expansion adds CBE, CBO, Zemen and NIB institution-years', () => {
+  const ds = verifiedData;
+  const names = ds.institutions.map(i => i.name);
+  for (const n of ['Commercial Bank of Ethiopia', 'Cooperative Bank of Oromia', 'Zemen Bank', 'NIB International Bank']) {
+    assert.ok(names.includes(n), 'missing institution ' + n);
+  }
+  const obs = (inst, fy, metric) => ds.observations.find(o => o.institution_id === inst && o.fiscal_year === fy && o.metric === metric && !o.is_comparative);
+  assert.strictEqual(obs('cbe', '2023/24', 'assets').value, 1436379.608);
+  assert.strictEqual(obs('cbo', '2024/25', 'deposits').value, 173994.3);
+  assert.strictEqual(obs('cbo', '2024/25', 'deposits').verification_status, 'derived_estimated');
+  assert.strictEqual(obs('zemen', '2025/26', 'assets').value, 116546.794);
+  assert.strictEqual(obs('nib', '2022/23', 'net_profit').value, 1506.8);
+  const rows = buildRowsFromDataset(ds);
+  const cbe = rows.find(r => r.name === 'Commercial Bank of Ethiopia' && r.year === '2021/22');
+  assert.strictEqual(cbe.nonii, 32077.541, 'CBE uses reported non-interest income subtotal');
+  assert.strictEqual(cbe.total_operating_income, null);
+  const z22 = rows.find(r => r.name === 'Zemen Bank' && r.year === '2022/23');
+  assert.strictEqual(z22.deposits, 36873.291, 'comparative fallback fills deposits');
+  assert.strictEqual(z22.equity, 8480.047);
+});
+
+test('M3: validator flags restatements, duplicates and growth anomalies', () => {
+  const V = globalThis.FinSightValidator;
+  const res = V.validateDataset(verifiedData);
+  assert.strictEqual(res.ok, true, res.errors.join('; '));
+  assert.ok(res.checks.restatement_flags >= 6, 'expected restatement flags, got ' + res.checks.restatement_flags);
+  assert.ok(res.checks.duplicate_flags >= 3);
+  assert.ok(res.warnings.some(w => w.includes('potential restatement')));
+  assert.ok(res.coverage.length >= 20, 'coverage report per institution-year');
+  const broken = JSON.parse(JSON.stringify(verifiedData));
+  const target = broken.observations.find(o => o.institution_id === 'dashen' && o.fiscal_year === '2025/26' && o.metric === 'deposits');
+  target.value = target.value * 5;
+  target.raw_value = target.value * 1000;
+  target.raw_unit = "Birr'000";
+  const res2 = V.validateDataset(broken);
+  assert.ok(res2.warnings.some(w => w.includes('>200%')), 'expected >200% YoY warning');
+});
+
+test('M3: AI context building retrieves cited observations', () => {
+  const AI = globalThis.FinSightAI;
+  const ctx = AI.buildContext('Dashen Bank deposits 2025/26', verifiedData);
+  assert.ok(ctx.matched_observations.length > 0);
+  const dep = ctx.matched_observations.find(o => o.metric === 'deposits' && o.institution === 'Dashen Bank' && o.fiscal_year === '2025/26');
+  assert.ok(dep, 'expected Dashen 2025/26 deposits in context');
+  assert.strictEqual(dep.value_etb_millions, 280008.273);
+  assert.ok(dep.citation.pdf_page, 'citation includes PDF page');
+  assert.ok(dep.citation.printed_page, 'citation includes printed page');
+  assert.ok(ctx.coverage.institutions.includes('Commercial Bank of Ethiopia'));
+  const ctx2 = AI.buildContext('xyzzy plugh', verifiedData);
+  assert.strictEqual(ctx2.matched_observations.length, 0);
+});
+
+test('M3: AI system prompt enforces trust framework', () => {
+  const prompt = globalThis.FinSightAI.buildSystemPrompt();
+  for (const phrase of ['Answer ONLY', 'Never fabricate', 'The available data does not support this question', 'Cite every number', 'formula', 'comparability']) {
+    assert.ok(prompt.includes(phrase), 'prompt missing: ' + phrase);
+  }
+});
+
+test('M3: AI response formatting escapes HTML and linkifies citations', () => {
+  const AI = globalThis.FinSightAI;
+  const html = AI.formatResponse('Deposits were [Dashen Bank, 2025/26, SoFP, p.12]. <script>alert(1)</script>', ['Dashen Bank']);
+  assert.ok(!html.includes('<script>'), 'HTML must be escaped');
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok(html.includes("openCitation('Dashen Bank', '2025/26')"), 'citation should link to modal');
+  const plain = AI.formatResponse('See [Unknown Bank, 2025/26]', ['Dashen Bank']);
+  assert.ok(!plain.includes('openCitation'), 'unknown institutions stay plain text');
+});
+
+test('M3: AI call handles missing key, API errors, network errors and success', async () => {
+  const AI = globalThis.FinSightAI;
+  const noKey = await AI.callAI({ apiKey: '', provider: 'openai', systemPrompt: 's', context: {}, query: 'q' });
+  assert.strictEqual(noKey.ok, false);
+  assert.strictEqual(noKey.reason, 'no_api_key');
+  const okFetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'Answer [Dashen Bank, 2025/26]' } }] }) });
+  const ok = await AI.callAI({ apiKey: 'test-key', provider: 'openai', systemPrompt: 's', context: {}, query: 'q', fetchImpl: okFetch });
+  assert.strictEqual(ok.ok, true);
+  assert.ok(ok.text.includes('Dashen Bank'));
+  const errFetch = async () => ({ ok: false, status: 401 });
+  const err = await AI.callAI({ apiKey: 'test-key', provider: 'openai', systemPrompt: 's', context: {}, query: 'q', fetchImpl: errFetch });
+  assert.strictEqual(err.reason, 'api_error');
+  const netFetch = async () => { throw new Error('network down'); };
+  const net = await AI.callAI({ apiKey: 'test-key', provider: 'openai', systemPrompt: 's', context: {}, query: 'q', fetchImpl: netFetch });
+  assert.strictEqual(net.reason, 'network_error');
+  const gemFetch = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'gemini answer' }] } }] }) });
+  const gem = await AI.callAI({ apiKey: 'k', provider: 'gemini', systemPrompt: 's', context: {}, query: 'q', fetchImpl: gemFetch });
+  assert.strictEqual(gem.ok, true);
+  assert.strictEqual(gem.text, 'gemini answer');
+});
+
+test('M3: research assistant falls back to keyword engine when no API key', () => {
+  eval(code + `
+    document.getElementById('chatInput').value = 'Which institution had the highest deposit growth?';
+    handleAsk({ preventDefault() {} });
+    globalThis.__fb = document.getElementById('chatLog').innerHTML;
+  `);
+  assert.ok(globalThis.__fb.includes('FinSight Research Engine'), 'keyword fallback used');
+  delete globalThis.__fb;
+});
+
+test('M3: comparison table highlights best/worst and coverage', () => {
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Alpha Bank', sector: 'Commercial Bank', year: '2024/25', assets: 1000, deposits: 800, loans: 600, equity: 200, nii: 100, nonii: 20, opex: 60, net_profit: 50, branches: 10, employees: 100, customers_k: 50, digital_users_k: 25 },
+      { name: 'Beta Bank', sector: 'Commercial Bank', year: '2024/25', assets: 2000, deposits: 1600, loans: 1200, equity: 400, nii: 200, nonii: 40, opex: 120, net_profit: 100, branches: 20, employees: 200, customers_k: 100, digital_users_k: 50 }
+    ];
+    SELECTED_PEERS = new Set(['Beta Bank']);
+    document.getElementById('globalYear').value = '2024/25';
+    document.getElementById('cmpFocus').value = 'Alpha Bank';
+    renderCompare();
+    globalThis.__cmp = document.getElementById('cmpTable').innerHTML;
+  `);
+  assert.ok(globalThis.__cmp.includes('Best'), 'best highlight missing');
+  assert.ok(globalThis.__cmp.includes('Worst'), 'worst highlight missing');
+  assert.ok(globalThis.__cmp.includes('% cov'), 'coverage % missing');
+  delete globalThis.__cmp;
+});
+
+test('M3: report generator includes methodology and source appendix for real data', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    document.getElementById('globalYear').value = '2024/25';
+    document.getElementById('repInst').value = 'Cooperative Bank of Oromia';
+    document.getElementById('repType').value = 'exec';
+    renderReport();
+    globalThis.__rep = document.getElementById('reportSheet').innerHTML;
+  `);
+  assert.ok(globalThis.__rep.includes('Source Reference Appendix'));
+  assert.ok(globalThis.__rep.includes('Methodology, Data Quality'));
+  assert.ok(globalThis.__rep.includes('derived_estimated'), 'field statuses disclosed');
+  delete globalThis.__rep;
+  delete globalThis.__ds;
+});
+
+Promise.all(pendingTests).then(() => {
+  console.log('\n' + passed + ' test groups passed');
+}).catch(e => { console.error(e); process.exit(1); });
