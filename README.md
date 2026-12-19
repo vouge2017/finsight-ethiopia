@@ -4,6 +4,12 @@
 
 A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
 
+## What FinSight is
+
+- **A financial data company** — creating standardized historical financial information: audited, citation-linked datasets in consistent units, validated against accounting identities
+- **A banking research and advisory company** — interpreting that information into peer benchmarking, gap analysis, and professional research reports
+- **An AI software company** — automating the discovery, analysis, and delivery of intelligence (rule-based engine today; LLM + RAG pipeline planned)
+
 ## Features
 
 - **Executive Dashboard** — KPIs, multi-year trends, institution rankings, automated signals
@@ -59,6 +65,12 @@ CSV imports use these columns (amounts in ETB millions, customers/digital users 
 Download a template from the Data Center view. Every record carries a source citation with verification status (`Verified (Audited)`, `Pending Review`, or `Synthetic Demo`).
 
 A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-report and NBE publication citations (Dashen, Bank of Abyssinia, Wegagen, NIB, Zemen, Cooperative Bank of Oromia, Hibret, Awash, and the National Bank of Ethiopia). Import it via **Data Center → Upload CSV (Replace)**. It contains citations only — financial fields are blank (0) pending extraction from the reports.
+
+[`dachen.csv`](dachen.csv) contains audited figures extracted from Dashen Bank's 2024/25 and 2025/26 annual reports (amounts in ETB millions; loans include IFB financing; employees are permanent staff at year-end; digital users are Super App subscribers). Import it with **Append** after `sources.csv` to fill in the Dashen rows. Figures were validated against the statements' accounting identities (operating income − impairments − opex = PBT; PBT − tax = profit).
+
+[`wegagen.csv`](wegagen.csv) contains parent-bank (separate, non-consolidated) audited figures for Wegagen Bank for 2021/22, 2024/25 and 2025/26. Notes: Wegagen's statements exclude Net Trading Income from reported operating income (followed as reported); deposits are customer deposits only (excluding interbank deposits); the 2024/25 row's growth spans three years because 2022/23 and 2023/24 reports were not in the source list.
+
+[`boa.csv`](boa.csv) contains audited figures for Bank of Abyssinia for 2024/25 and 2025/26 from the 2025/26 annual report. Notes: the 2023/24 report URL returned HTTP 502 at extraction time; 2024/25 figures are the report's comparative column and its operational metrics are left at 0 (not disclosed); deposits include interest-free customer deposits; loans are net of provision; 2025/26 customer and mobile-user counts are approximate (customers derived from the disclosed IFB share).
 
 ## Security notes
 
