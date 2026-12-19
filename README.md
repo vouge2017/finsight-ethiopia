@@ -60,6 +60,8 @@ Download a template from the Data Center view. Every record carries a source cit
 
 A ready-made [`sources.csv`](sources.csv) is included: 24 Ethiopian annual-report and NBE publication citations (Dashen, Bank of Abyssinia, Wegagen, NIB, Zemen, Cooperative Bank of Oromia, Hibret, Awash, and the National Bank of Ethiopia). Import it via **Data Center → Upload CSV (Replace)**. It contains citations only — financial fields are blank (0) pending extraction from the reports.
 
+[`dachen.csv`](dachen.csv) contains audited figures extracted from Dashen Bank's 2024/25 and 2025/26 annual reports (amounts in ETB millions; loans include IFB financing; employees are permanent staff at year-end; digital users are Super App subscribers). Import it with **Append** after `sources.csv` to fill in the Dashen rows. Figures were validated against the statements' accounting identities (operating income − impairments − opex = PBT; PBT − tax = profit).
+
 ## Security notes
 
 - Dynamic values in inline event handlers are JS-escaped then HTML-escaped (`inlineArg`)
