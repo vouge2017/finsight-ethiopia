@@ -2,7 +2,7 @@
 
 Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration.
 
-**Status:** `TODO` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `DEFERRED`.
+**Status vocabulary:** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`. Existing historic rows may retain legacy labels pending reconciliation.
 
 ## P0 — Project control and evidence pipeline
 
@@ -22,7 +22,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 | ID | Task | State | Acceptance criteria |
 |---|---|---|---|
-| EXT-001 | Page-mapped native PDF text extraction | BLOCKED on sample PDFs | Page references remain traceable to source PDF; errors logged. |
+| EXT-001 / DF-02-001 | Page-mapped native PDF text extraction | TESTED / REVIEW_REQUIRED | `data_factory/extract_text.py`; synthetic fixtures only; source hashes/pages retained, resumable per-document JSON, errors/logs; real Windows/PDF pilot pending. |
 | EXT-002 | Financial/operational table extraction pilot | BLOCKED on sample PDFs | Compare against reviewer-annotated gold samples; report value, unit, period, and citation accuracy. |
 | EXT-003 | Selective OCR | TODO | Only image pages processed; confidence and review warnings retained. |
 | VAL-001 | Financial standardization and validation | IN_PROGRESS / existing validator | Preserve raw/normalized values, nulls, statement basis, restatements, and warnings. |
@@ -43,12 +43,37 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 - Expand shared SaaS workspaces, authentication, APIs, subscriptions, industry-wide analytics, and regional coverage only after security, demand, and cost decisions.
 - Create additional planning documents only when corresponding work is approved and relevant.
 
+## Additional executable workstreams (2026-12-19)
+
+| ID | Objective / business value | State / priority | Dependencies / responsible party | Deliverables and acceptance criteria | Blocker / next action |
+|---|---|---|---|---|---|
+| EXT-001 / DF-02-001 | Page-mapped native PDF text extraction; local searchable evidence foundation | TESTED / P0 | Python + declared pypdf; coding agent; founder for Windows pilot | Per-document JSON with source hash, page index/text, candidate printed pages/sections, quality label; resumable; failure isolation; synthetic tests pass; no canonical write | Run launcher on authorized local sample; then review errors/text quality |
+| FIN-001 / VAL-002 | Detect and suppress unresolved cross-source financial conflicts from calculations, rankings and AI evidence | IMPLEMENTED / REVIEW_REQUIRED / P0 | Canonical observations; coding agent; financial reviewer for resolution | UI/AI suppress conflicting institution-year-metric values; detail/report view preserves both source IDs/pages; regression test passes; reviewer reviews all six differences | Review CBO/Zemen source pages and record decisions; ensure future exports reuse eligibility gate |
+| FIN-002 | Clarify and test ROA/ROE average-balance behavior across missing/non-adjacent fiscal years | READY / P1 | Existing financial indicator dictionary; financial reviewer if formula changes | Document approved treatment, warning behavior and exact inputs; regression tests; no silent methodology change | Current code uses previous available record, which may span a multi-year gap; establish policy before implementation |
+| EXT-002 | Financial/operational table extraction pilot | BLOCKED / P0 | Five accessible PDFs + reviewed gold pages; founder supplies local sample or sanitized excerpts | Table/cell candidate preserving raw unit, page and excerpts; measured cell accuracy against gold; reviewer signs off | Build isolated adapter on synthetic samples meanwhile; do not publish |
+| EXT-003 | Selective OCR | READY / P1 | DF-02 text quality and licensed OCR choice | Optional OCR only for chosen no-text pages, coordinates/confidence logged; verify language/hardware/license; text/native-vs-OCR provenance | Technology/license review before dependency addition |
+| VAL-008 | Financial review and approval workflow | READY / P0 | Observation schema and source evidence | Candidate/reviewed/approved states, reviewer/date, approve/correct/reject history; publication export excludes unapproved | Define minimal non-destructive staging schema |
+| REP-003 | Dataset regression baseline | READY / P0 | Approved canonical manifest | CI fails on unexplained observation/source/coverage loss; intentional changes require baseline update | Generate current measured baseline and test CI gate |
+| OSS-001 | Hire-Your-McK technical/license evaluation | REVIEW_REQUIRED | Completed report pinned to commit | Founder/advisor decision recorded before reuse; report itself does not approve adoption | Review `docs/architecture/OPEN_SOURCE_EVALUATION.md` |
+| ADV-001 | Advisory output specification | READY / P1 | Business/reviewer requirements | Evidence schema and output acceptance rubric; separate publication center from user reports | Draft schema from canonical dataset, no external dependency |
+| ADV-002 | Financial evidence adapter | READY / P1 | ADV-001; trusted formulas | Read-only export from approved observations and deterministic metrics; conflicts/missing values disclosed | Start with synthetic fixture then reconcile canonical input |
+| ADV-003 | Editable PowerPoint generation | READY / P1 | ADV-001/002; license decision for renderer | Deterministic no-LLM PPTX; native editable charts; machine-checked values/source mapping | Isolated prototype; no copied external code pending approval |
+| ADV-004 | Excel sources/calculations workbook | READY / P1 | ADV-001/002 | Formula/source workbook reconciles exactly with calculation engine and report spec | Bundle workbook only after tests |
+| ADV-005 | Financial presentation QA | READY / P1 | ADV-003/004 | Automated consistency checks plus documented human review; no unresolved conflicts silently included | Create report-to-dataset reconciliation tests |
+| AI-001 | Local model hardware fit | BLOCKED / P1 | Founder hardware specification | Candidate evaluation includes license, speed, memory, accuracy, reviewer effort | Founder provides specs only when convenient; deterministic work continues |
+| AI-002 | Grounded AI evaluation | BLOCKED / P1 | Golden cited evidence set, retrieval and authorized API | factual/citation/abstention tests + human review | Prepare retrieval fixtures independently; live calls not run |
+| RES-002 | First customer-ready research publication | BLOCKED / P1 | Comparable reviewed data and scope | Coverage, sources, caveats, expert review and explicit release approval | Do not repurpose non-distributable pilot readiness memo as publication |
+| COM-001 | Customer validation | READY / P1 | Interview access | Buyer/workflow, baseline, trust needs and pilot metric documented | Schedule advisor/customer interviews |
+
 ## Current execution queue
 
-1. DF-01-PILOT — founder runs the Windows launcher on a small user-selected sample (do not upload reports to public Git); review behavior and summary before acceptance.
-2. DOC-001 — founder makes the manifest and downloaded source folder available locally; reconcile outcomes without committing PDFs.
-3. Fix any Windows usability findings, then obtain a five-report reviewed sample for EXT-007.
-4. Begin extraction only after source reports and human-reviewed reference pages are available.
+1. **EXT-001/DF-02-001:** run page text extraction on an authorized local sample using `data_factory\\run_extract_text.bat`; keep outputs private, share only reviewed summary.
+2. **DF-01-PILOT / DOC-001:** run inventory against founder's local collection, reconcile actual acquisition outcomes and counts; keep PDFs/registry private.
+3. **REP-003:** add approved dataset-regression manifest and CI tests.
+4. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
+5. **ADV-001/002:** define evidence adapter/spec and synthetic deterministic export; then prototype PPTX/XLSX output.
+6. **EXT-002/EXT-007:** obtain five authorized reports and reviewer-annotated gold values; measure extraction accuracy and effort.
+7. **AI-002:** build evidence-backed golden Q&A fixtures and abstention tests before live provider evaluation.
 
 ## Task completion record
 

@@ -10,7 +10,10 @@ A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian 
 - `MASTER_EXECUTION_PLAN.md` — approved project sequence and completion rules.
 - `PROJECT_STATUS.md` — dated, evidence-based snapshot of current capabilities and blockers.
 - `TASK_BOARD.md` — task IDs, states, dependencies, and acceptance criteria.
-- `docs/data_factory/DATA_FACTORY_MASTER_PLAN.md` — Data Factory workflow, evidence rules, and DF-01 scope.
+- `docs/data_factory/DATA_FACTORY_MASTER_PLAN.md` — Data Factory workflow, evidence rules, and DF-01–DF-06 scope.
+- `docs/PROJECT_IMPLEMENTATION_AUDIT.md` — measured implementation, dataset and delivery audit.
+- `FOUNDER_OPERATING_GUIDE.md` — Windows instructions for the features that exist today.
+- `docs/architecture/OPEN_SOURCE_EVALUATION.md` — pinned OSS-001 assessment; no adoption approved.
 - Existing domain references: `docs/PRODUCT_VISION.md`, `docs/CURRENT_IMPLEMENTATION.md`, `docs/DATA_ARCHITECTURE.md`, `docs/AI_ARCHITECTURE.md`, `docs/FINANCIAL_INDICATOR_DICTIONARY.md`, and `docs/DEVELOPMENT_ROADMAP.md`.
 
 At the start of a substantial agent session, read the control files first, inspect the current branch/commit/worktree and verify repository facts before acting.
@@ -83,7 +86,7 @@ python3 -m pip install -r data_factory/requirements.txt
 python3 -m unittest discover -s data_factory/tests -v
 ```
 
-On Windows, the inventory tool has a guided launcher at `data_factory/run_inventory.bat`; operating instructions are in `data_factory/README.md`. The tool has not processed the founder's local document collection.
+On Windows, DF-01 inventory and the initial DF-02 page-text candidate extractor have guided launchers at `data_factory/run_inventory.bat` and `data_factory/run_extract_text.bat`; operating instructions are in `data_factory/README.md`. DF-02 preserves per-page text locally but does not perform OCR, financial table/value extraction, review or publication. Neither tool has processed the founder's local document collection.
 
 ## Data format
 

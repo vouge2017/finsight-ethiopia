@@ -68,7 +68,7 @@ CSV files are written with a UTF-8 BOM and can be opened in Excel. Double-click 
 
 ## 6. Rerun and output behavior
 
-To rerun, double-click the same `run_inventory.bat`, choose the same source folder and choose the existing output folder. The inventory runs again from the beginning; it does **not** resume a partially completed extraction queue because DF-01 performs inventory only. Files with the same output names are replaced by the latest inventory results. Source PDFs are read-only and are not renamed, edited, or deleted. If you want to retain previous results, choose a new dated output folder before rerunning.
+To rerun, choose a new dated output folder to retain the prior results, or pass `--overwrite` after reviewing the existing inventory outputs. Without that explicit flag, the tool refuses to replace its known output files. DF-01 runs again from the beginning; it does **not** resume a partially completed extraction queue because it performs inventory only. Source PDFs are read-only and are not renamed, edited, or deleted.
 
 ## 7. Errors and what to do
 
@@ -97,7 +97,23 @@ Do **not** share `document_registry.csv` or `.json` without review: they include
 - No extraction resumption/checkpointing; reruns rescan files and overwrite chosen output filenames.
 - No processing of the founder's 212-document collection has been performed by this code change.
 
-## 10. Developer tests
+## 10. DF-02 native text extraction (candidate output only)
+
+`run_extract_text.bat` launches the page-mapped native-text extractor. It reads PDFs locally using the same `pypdf` dependency, creates a private environment if needed, and asks before contacting the configured package index for installation. No cloud API, OCR engine, model, or paid service is used. A Windows folder picker opens for the source folder and a separate output folder; command-line paths are also supported.
+
+Example from Command Prompt:
+
+```bat
+data_factory\\run_extract_text.bat --input "D:\\FinSight\\Annual Reports" --output "D:\\FinSight\\Text Extraction" --registry "D:\\FinSight\\Inventory Results\\document_registry.json"
+```
+
+The output folder contains `documents/<sha256>.json` (one document per file, with one page text entry per PDF page), `extraction_summary.json`, `extraction_errors.csv`, and `extraction.log`. PDF page indices are retained separately from **candidate** printed-page labels. Printed pages are only extracted from explicit footer-like text patterns and remain unverified. Statement section labels are keyword candidates, not validated classifications. Resume the same run with `--resume`; completed outputs are skipped only if the content hash and relative filename still match. Without `--resume`, a non-empty output folder is refused. Choose a new output folder to preserve an earlier run.
+
+Quality labels distinguish native text on every page, mixed text/blank pages, no native text (OCR candidate), encrypted PDFs, and parser errors. Blank PDF pages may be scans or genuine blanks: the classification is only a lead for manual/OCR review. No OCR or financial line-item/table extraction happens. Each file retains its source hash/document ID (or the ID matched by the optional DF-01 registry), and raw source files are never changed. The JSON is sensitive: it may include report text and must stay in an access-controlled local folder; do not commit or share it without authorization.
+
+This is an initial DF-02 slice, not a complete extraction/review system. Table structure/value extraction, OCR, printed-page verification, review/approval workflow, and a five-real-report accuracy pilot remain outstanding. Candidate text does not enter the canonical dataset.
+
+## 11. Developer tests
 
 The tests create temporary synthetic PDFs and do not include real bank reports:
 

@@ -30,7 +30,9 @@ previous available fiscal year in the dataset.
 
 | Indicator | Formula | Notes |
 |---|---|---|
-| Operating income | NII + non-interest income | Before impairment charges |
+| Operating income | NII + non-interest income | Before impairment charges. Requires both components unless a complete reported total is available; an undisclosed component is not treated as zero. |
+
+The application suppresses Cost-to-Income (CTI) when neither both income components nor a complete reported total is available. Partial income must not be silently treated as full operating income.
 | ROA | Net profit ÷ average assets × 100 | Average of opening/closing assets when prior year exists; otherwise closing assets |
 | ROE | Net profit ÷ average equity × 100 | Same averaging rule as ROA |
 | Cost-to-Income (CTI) | OpEx ÷ operating income × 100 | Lower is better; excludes impairments |

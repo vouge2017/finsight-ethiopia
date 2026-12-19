@@ -231,13 +231,17 @@ def build_coverage(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for (i, y, s), n in sorted(counts.items())]
 
 
-def build_outputs(input_dir: Path, output_dir: Path, alias_path: Path | None = None, manifest_path: Path | None = None) -> dict[str, Any]:
+def build_outputs(input_dir: Path, output_dir: Path, alias_path: Path | None = None, manifest_path: Path | None = None, overwrite: bool = False) -> dict[str, Any]:
     root = input_dir.expanduser().resolve()
     out = output_dir.expanduser().resolve()
     if not root.exists() or not root.is_dir():
         raise ValueError(f"Input folder does not exist or is not a directory: {root}")
     if out == root or root in out.parents:
         raise ValueError("Choose an output folder outside the scanned input folder to avoid inventorying generated output")
+    expected_outputs = ("document_registry.csv", "document_registry.json", "coverage_matrix.csv", "exact_duplicates.csv", "inventory_errors.csv", "inventory_summary.json")
+    existing = [name for name in expected_outputs if (out / name).exists()]
+    if existing and not overwrite:
+        raise ValueError(f"Existing inventory outputs will not be overwritten: {', '.join(existing)}. Choose a new output folder or pass --overwrite after reviewing the files.")
     aliases = load_aliases(alias_path)
     manifest = read_manifest(manifest_path)
     paths = sorted((p for p in root.rglob("*") if p.is_file()), key=lambda p: p.relative_to(root).as_posix().casefold())
@@ -308,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="Output folder outside input. If omitted, choose one with a folder picker.")
     parser.add_argument("--manifest", type=Path, help="Optional CSV with an explicit filename/local_filename column for exact matching.")
     parser.add_argument("--aliases", type=Path, default=Path(__file__).with_name("institution_aliases.json"), help="Optional institution alias JSON.")
+    parser.add_argument("--overwrite", action="store_true", help="Replace the known inventory outputs in the selected output folder after reviewing them.")
     args = parser.parse_args(argv)
     if PdfReader is None:
         print("Missing dependency: pypdf. Run the Windows launcher or install data_factory/requirements.txt.", file=sys.stderr)
@@ -324,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
             if not output_dir:
                 print("Cancelled: no output folder selected.")
                 return 1
-        summary = build_outputs(input_dir, output_dir, args.aliases, args.manifest)
+        summary = build_outputs(input_dir, output_dir, args.aliases, args.manifest, overwrite=args.overwrite)
         print(json.dumps(summary, indent=2))
         print(f"\nInventory written to: {Path(output_dir).resolve()}")
         return 0

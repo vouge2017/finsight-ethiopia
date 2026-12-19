@@ -24,7 +24,7 @@
       '2. Cite every number with [Institution, Year, Source, Page] using the citation fields in the context.',
       '3. Distinguish clearly between OBSERVED FACTS (reported values), CALCULATED RESULTS (ratios computed by deterministic formulas - show the formula), and INTERPRETATIONS (clearly labelled as such).',
       '4. If the available data does not support the question, say exactly: "The available data does not support this question." Do not guess.',
-      '5. Never fabricate financial figures, page numbers, or citations. Missing values are null (unknown), never zero.',
+      '5. Never fabricate financial figures, page numbers, or citations. Missing values are null (unknown), never zero. Any point listed in excluded_conflicts is disputed and must not be used as a figure; state that conflicting source records require review.',
       '6. When presenting calculated ratios (ROA, ROE, cost-to-income, loan-to-deposit, growth), show the formula and input values.',
       '7. Flag comparability issues: gross vs net loans, standalone vs consolidated statements, FX/trading income treatment, non-consecutive fiscal years, and derived/estimated fields.',
       '8. Report verification status per figure: verified_audited, verified_narrative, derived_estimated, extracted_pending_review.',
@@ -42,8 +42,25 @@
   function buildContext(query, dataset) {
     const tokens = tokenize(query);
     const institutions = Object.fromEntries(dataset.institutions.map(i => [i.id, i]));
+    const conflictBuckets = new Map();
+    for (const o of dataset.observations) {
+      if (o.value === null || o.value === undefined) continue;
+      const key = `${o.institution_id}|${o.fiscal_year}|${o.metric}`;
+      if (!conflictBuckets.has(key)) conflictBuckets.set(key, []);
+      conflictBuckets.get(key).push(o);
+    }
+    const conflictedKeys = new Set();
+    const excludedConflicts = [];
+    for (const [key, items] of conflictBuckets) {
+      if (new Set(items.map(o => Number(o.value))).size > 1) {
+        conflictedKeys.add(key);
+        excludedConflicts.push({ institution_id: items[0].institution_id, fiscal_year: items[0].fiscal_year, metric: items[0].metric,
+          source_values: items.map(o => ({ value_etb_millions: o.value, source_document_id: o.source_document_id, pdf_page: o.pdf_page, is_comparative: !!o.is_comparative })) });
+      }
+    }
     const scored = [];
     for (const o of dataset.observations) {
+      if (conflictedKeys.has(`${o.institution_id}|${o.fiscal_year}|${o.metric}`)) continue;
       const inst = institutions[o.institution_id];
       const hay = [
         { text: (inst ? inst.name : o.institution_id).toLowerCase(), w: 3 },
@@ -76,13 +93,18 @@
       query,
       matched_observations: top,
       matched_count: scored.length,
+      excluded_conflicts: excludedConflicts.filter(c => {
+        const instName = (institutions[c.institution_id] || {}).name || c.institution_id;
+        const haystack = `${instName} ${c.fiscal_year} ${c.metric}`.toLowerCase();
+        return tokens.some(t => haystack.includes(t));
+      }),
       coverage: {
         institutions: dataset.institutions.map(i => i.name),
         fiscal_years: [...new Set(dataset.observations.map(o => o.fiscal_year))].sort(),
         total_observations: dataset.observations.length
       },
       indicator_definitions: (root.FinSightAnalytics && root.FinSightAnalytics.META) || {},
-      note: 'Values are ETB millions unless raw_unit says otherwise. null = unknown, never zero.'
+      note: 'Values are ETB millions unless raw_unit says otherwise. null = unknown, never zero. Conflicting source values are excluded from matched_observations and listed in excluded_conflicts for review.'
     };
   }
 

@@ -64,7 +64,7 @@ enforced automatically by the validator.
 | Preserve historical restatements and data versions | No versioning; reclassifications (e.g., Dashen deposits) are not tracked |
 | Maintain page-level source citations | Page references exist as free text; no structured document/page model |
 | Separate reported figures from calculated figures | Reported and calculated values share one record; no explicit flag model |
-| Store missing information as null, never invented zero | **CSV import converts blank/invalid numerics to `0`** — must be fixed |
+| Store missing information as null, never invented zero | CSV imports now normalize blanks/invalid numerics to `null` and tests enforce null handling; derived calculations still require complete inputs (see `js/app.js` and `js/analytics.js`) |
 | Separate synthetic demonstration data from verified data | Status field exists, but demo and verified data can be mixed in one store |
 | Support multiple institution classifications | Single `sector`/`tier` fields; no classification model |
 | Record indicator definitions and formulas | Formulas exist in code; no published indicator dictionary in the data layer |
