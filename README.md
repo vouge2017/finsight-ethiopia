@@ -4,6 +4,12 @@
 
 A zero-dependency, offline-ready financial intelligence dashboard for Ethiopian banks, MFIs, and SACCO/cooperative unions. All figures are illustrative synthetic demo data (ETB millions) — not audited bank numbers. Import your own audited NBE / bank / MFI CSVs to replace them.
 
+## What FinSight is
+
+- **A financial data company** — creating standardized historical financial information: audited, citation-linked datasets in consistent units, validated against accounting identities
+- **A banking research and advisory company** — interpreting that information into peer benchmarking, gap analysis, and professional research reports
+- **An AI software company** — automating the discovery, analysis, and delivery of intelligence (rule-based engine today; LLM + RAG pipeline planned)
+
 ## Features
 
 - **Executive Dashboard** — KPIs, multi-year trends, institution rankings, automated signals
