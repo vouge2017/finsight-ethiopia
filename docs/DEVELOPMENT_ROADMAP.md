@@ -108,6 +108,21 @@ See `COMMERCIALIZATION_PLAN.md`.
   (cover page, executive summary, methodology, downloadable PDF). This is distinct
   from the user-facing report generator tool.
 
+## M4 status checkpoint (2026-12-19)
+
+**M4 is not complete.** After reconciling this branch with the merged M3 PR, the canonical dataset has 262 observations across 20 institution-year groups and 30 source documents (seven commercial banks, including CBE, plus an NBE institution record). Three institutions (CBE, CBO, Zemen) have 2023/24 records, but this is not a broad peer sample. Avoid industry-share claims or sector-wide rankings until coverage, comparability, and NBE denominators are adequate.
+
+Completed in this checkpoint: CBE official report URL registry (2021/22–2024/25); null-only NBE aggregate schema for four years; seven standard AI prompts and a provider-agnostic, opt-in live evaluation script with local heuristic self-tests; coverage and pilot-readiness disclosures.
+
+Still required: page-verified CBE/CBO/Zemen/NIB operational metrics; NBE aggregates with page citations; remaining bank extracts and validation; live API testing in a properly configured environment; a real, printable 2023/24 research product after evidence gates pass. The current pilot readiness report is explicitly not for distribution.
+
+### Next execution sequence
+
+1. Obtain/download source reports in an authorized extraction environment; record exact printed and PDF pages, wording, units, and count definitions.
+2. Complete prioritized operational fields, then the 2023/24 financial dataset and NBE denominators; validate and human-review each row.
+3. Only then build the printable research report and expose industry share with period/basis checks.
+4. Run live AI evaluation against a real retrieval context; the current no-context smoke test validates abstention only.
+
 ---
 
 ## M3 Progress (2026-12-19)

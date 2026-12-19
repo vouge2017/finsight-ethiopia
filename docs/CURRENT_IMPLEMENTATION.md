@@ -20,7 +20,7 @@ It includes:
   **Bank of Abyssinia** — loaded by default, with a top-bar toggle to the synthetic demo
 - An automated trust & accounting validator (`js/validator.js`) and explainable
   ratio/growth engine (`js/analytics.js`)
-- An automated test suite (26 test groups) and GitHub Actions CI
+- An automated test suite (36 test groups, including M4 schema and AI-runner self-tests) and GitHub Actions CI
 
 It does **not** currently include a backend, a server database, user accounts,
 an AI/LLM integration, or in-app PDF ingestion.
@@ -82,7 +82,7 @@ source_page, source_url, status`
 
 ## 4. Working Features (Implemented and Tested)
 
-Verified by `node tests/run.js` (16 groups, also run in CI) and an 11-check smoke test
+Verified by `node tests/run.js` (36 groups, also run in CI) and an 11-check smoke test
 of every view:
 
 - All six views render and switch correctly

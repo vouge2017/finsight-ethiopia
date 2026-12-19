@@ -66,9 +66,13 @@ function decodeEntities(s) {
 document.getElementById('globalSector').value = 'ALL';
 eval(code);
 
-test('app boots and renders dashboard from demo data', () => {
+test('app boots dashboard with a compact brief and explicit data coverage', () => {
   assert.ok(elements['dashTable'].innerHTML.includes('Apex State Bank'));
   assert.ok(elements['dashTrendChart'].innerHTML.includes('<svg'));
+  assert.ok(elements['executiveBrief'].innerHTML.includes('What merits attention'));
+  assert.ok(elements['executiveBrief'].innerHTML.includes('Directional, not advice'));
+  assert.ok(elements['coverageConfidence'].innerHTML.includes('Synthetic demo'));
+  assert.ok(elements['coverageConfidence'].innerHTML.includes('not real institution performance'));
 });
 
 test('inlineArg round-trips quotes, payloads, entities, backslashes, newlines', () => {
@@ -386,6 +390,51 @@ test('M2: app boots into verified data by default and toggles to synthetic demo'
   delete globalThis.__hasApex;
 });
 
+test('M4: industry aggregate scaffold covers all four NBE years without inventing values', () => {
+  const a = require('../data/industry_aggregates.json');
+  assert.deepStrictEqual(a.periods.map(p => p.fiscal_year), ['2021/22','2022/23','2023/24','2024/25']);
+  for (const p of a.periods) for (const v of Object.values(p.metrics)) assert.strictEqual(v, null);
+});
+test('M4: industry aggregate source IDs and source URLs are present', () => {
+  const a = require('../data/industry_aggregates.json');
+  a.periods.forEach(p => { assert.ok(p.source_document_id); assert.ok(/^https:\/\//.test(p.source_url)); });
+});
+test('M4: industry aggregate schema requires page and unit provenance', () => {
+  const a = require('../data/industry_aggregates.json');
+  for (const k of ['unit','printed_page','pdf_page','verbatim_line_item']) assert.ok(k in a.observation_schema);
+});
+test('M4: AI standard evaluation includes the seven required questions', () => {
+  const q = require('./ai_live_questions.json').questions;
+  assert.strictEqual(q.length, 7);
+});
+test('M4: AI evaluation question IDs are unique and stable', () => {
+  const q = require('./ai_live_questions.json').questions;
+  assert.strictEqual(new Set(q.map(x => x.id)).size, q.length);
+});
+test('M4: AI evaluation asks for formulas, citations, interpretations and missing-data handling', () => {
+  const q = require('./ai_live_questions.json').questions;
+  const checks = new Set(q.flatMap(x => x.checks));
+  for (const c of ['citation_for_numbers','formula_for_calculations','interpretations_labeled','missing_data_acknowledged']) assert.ok(checks.has(c));
+});
+test('M4: AI guardrail self-tests run without provider credentials', () => {
+  const cp = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'test_live_ai.js'), '--self-test'], {encoding:'utf8'});
+  assert.strictEqual(cp.status, 0, cp.stderr || cp.stdout);
+});
+test('M4: live AI runner reads credentials from environment', () => {
+  const script = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'test_live_ai.js'), 'utf8');
+  assert.ok(script.includes('FINSIGHT_AI_API_KEY'));
+  assert.ok(script.includes('x-goog-api-key'));
+  assert.ok(!script.includes('api_key='));
+});
+test('M4: industry data nulls are explicitly described as unknown, not zero', () => {
+  const a = require('../data/industry_aggregates.json');
+  assert.ok(a.note.includes('not zero'));
+});
+test('M4: AI test result protocol distinguishes heuristic checks from human review', () => {
+  const script = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'test_live_ai.js'), 'utf8');
+  assert.ok(script.includes('not proof of factual grounding'));
+  assert.ok(script.includes('reviewed by a human'));
+});
 
 // ---- M3 tests ----
 test('M3: real data expansion adds CBE, CBO, Zemen and NIB institution-years', () => {

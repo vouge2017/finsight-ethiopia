@@ -658,6 +658,23 @@ function renderDashboard() {
   const rows = getFilteredRows(year, sector);
   const prevRows = prevY ? getFilteredRows(prevY, sector) : [];
 
+  // A compact, evidence-aware readout: directional signals are explicitly not advice.
+  const brief = document.getElementById("executiveBrief");
+  if (brief) {
+    const movements = rows.filter(r => r.dep_growth !== null && Number.isFinite(r.dep_growth))
+      .sort((a, b) => b.dep_growth - a.dep_growth);
+    const top = movements[0];
+    const bottom = movements[movements.length - 1];
+    const coverageText = rows.length
+      ? `${rows.length} institution${rows.length === 1 ? "" : "s"} in scope for ${esc(year)}${prevY ? `; ${prevRows.length} in comparison year ${esc(prevY)}` : "; no prior-year comparison"}.`
+      : `No records match the selected year and sector.`;
+    const highlights = [];
+    if (top) highlights.push(`<strong>Deposit growth leader:</strong> ${esc(top.name)} (${fmtPct(top.dep_growth)}).`);
+    if (bottom && bottom !== top) highlights.push(`<strong>Lowest reported growth:</strong> ${esc(bottom.name)} (${fmtPct(bottom.dep_growth)}).`);
+    if (!highlights.length) highlights.push(`Deposit growth comparison is unavailable for this selection.`);
+    brief.innerHTML = `<div class="brief-heading"><div><span class="eyebrow">EXECUTIVE BRIEF · ${esc(year)}</span><h2>What merits attention</h2></div><span class="pill blue">Directional, not advice</span></div><p class="brief-scope">${coverageText}</p><div class="brief-highlights">${highlights.map(h => `<div>${h}</div>`).join("")}</div><p class="brief-caveat">Interpret movements alongside source coverage, verification status, and institution-specific context below.</p>`;
+  }
+
   const kpiDef = [
     { label: "Total Deposits", key: "deposits" },
     { label: "Total Assets", key: "assets" },
@@ -677,6 +694,22 @@ function renderDashboard() {
       <div class="kpi-meta">${pill}<span>${rows.length} institutions</span></div>
     </div>`;
   }).join("");
+
+  const coverageEl = document.getElementById("coverageConfidence");
+  if (coverageEl) {
+    const coreMetrics = ["assets", "deposits", "loans", "net_profit"];
+    const expected = rows.length * coreMetrics.length;
+    const present = rows.reduce((n, r) => n + coreMetrics.filter(m => r[m] !== null && r[m] !== undefined && Number.isFinite(Number(r[m]))).length, 0);
+    const audited = rows.reduce((n, r) => n + coreMetrics.filter(m => r.verification && r.verification[m] === "verified_audited").length, 0);
+    const estimated = rows.reduce((n, r) => n + coreMetrics.filter(m => r.verification && ["derived_estimated", "extracted_pending_review"].includes(r.verification[m])).length, 0);
+    const completeness = expected ? Math.round(present / expected * 100) : 0;
+    const auditedPct = expected ? Math.round(audited / expected * 100) : 0;
+    const dataLabel = DATA_MODE === "demo" ? "Synthetic demo" : (DATA_MODE === "verified" ? "Verified dataset" : "Custom import");
+    const confidenceNote = DATA_MODE === "demo"
+      ? "Illustrative data only — not real institution performance."
+      : `${auditedPct}% of core metric slots are field-level audited; ${estimated} are estimated or pending review. Remaining populated fields may have other verification statuses.`;
+    coverageEl.innerHTML = `<div class="coverage-head"><div><span class="eyebrow">COVERAGE &amp; CONFIDENCE</span><h2>${esc(dataLabel)} · ${esc(sector === "ALL" ? "All sectors" : sector)}</h2></div><span class="pill ${DATA_MODE === "demo" ? "amber" : (completeness >= 80 ? "green" : "amber")}">${DATA_MODE === "demo" ? "Illustrative" : `${completeness}% core-field completeness`}</span></div><div class="coverage-stats"><div><strong>${rows.length}</strong><span>institutions in selected year</span></div><div><strong>${prevRows.length}</strong><span>institutions in prior-year comparison</span></div><div><strong>${present}/${expected}</strong><span>core metric values present</span></div>${DATA_MODE !== "demo" ? `<div><strong>${auditedPct}%</strong><span>core values explicitly audited</span></div>` : ""}</div><p class="coverage-note">${esc(confidenceNote)} Coverage refers only to institutions in this dataset, not the whole market. “Audited” is a source status, not an independent assurance opinion by FinSight.</p>`;
+  }
 
   const avgROA = avgOf(rows, "roa");
   const avgROE = avgOf(rows, "roe");

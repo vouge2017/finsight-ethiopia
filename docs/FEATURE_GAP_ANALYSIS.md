@@ -61,6 +61,10 @@ or noted accordingly.
 No major rewrite is proposed in this document. Remediation is phased in
 `DEVELOPMENT_ROADMAP.md` and requires approval before major changes.
 
+## M4 checkpoint (2026-12-19)
+
+M4 readiness work added a null-only industry aggregate scaffold, CBE official annual-report URL registrations, a seven-question provider-agnostic AI evaluation harness, and a reconciled data coverage audit. The M3 data (seven commercial banks plus NBE, CBE; 262 observations) is present after reconciling with `main`. Operational extraction for the newly added banks, NBE aggregate extraction, live AI provider validation, and the customer-ready 2023/24 research publication remain incomplete. The app has an optional client-side AI engine from M3, but this checkpoint does not validate live provider responses or add document retrieval for operational disclosures. See `M4_DATA_COVERAGE.md` and `AI_LIVE_TEST_RESULTS.md`.
+
 ---
 
 ## M3 Update (2026-12-19)

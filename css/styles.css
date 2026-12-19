@@ -279,6 +279,19 @@
   }
   .chip:hover { border-color: var(--accent); color: var(--text); }
 
+  .executive-brief, .coverage-confidence { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 16px 18px; }
+  .executive-brief { border-left: 4px solid var(--accent); }
+  .brief-heading, .coverage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .executive-brief h2, .coverage-confidence h2 { font-size: 16px; margin: 3px 0 0; }
+  .eyebrow { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+  .brief-scope, .coverage-note { color: var(--muted); font-size: 12px; margin: 9px 0; }
+  .brief-highlights { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; }
+  .brief-caveat { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+  .coverage-stats { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 14px; }
+  .coverage-stats div { display: flex; flex-direction: column; gap: 2px; }
+  .coverage-stats strong { font-size: 18px; }
+  .coverage-stats span { color: var(--muted); font-size: 11px; }
+
   /* Insight callout */
   .callout {
     border-left: 3px solid var(--accent);
