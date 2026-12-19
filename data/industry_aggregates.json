@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "status": "not_extracted",
+  "note": "Null means not yet verified/extracted, not zero. Do not calculate industry share until a value, source pages, fiscal period and unit are reviewed.",
+  "periods": [
+    {"fiscal_year":"2021/22","source_document_id":"doc_nbe_2021_22","source_url":"https://nbe.gov.et/wp-content/uploads/2023/04/2021-22-Annual-report.pdf","metrics":{"assets":null,"deposits":null,"loans":null,"equity":null,"net_profit":null,"licensed_commercial_banks":null,"branches":null,"employees":null,"average_roa":null,"average_roe":null}},
+    {"fiscal_year":"2022/23","source_document_id":"doc_nbe_2022_23","source_url":"https://nbe.gov.et/wp-content/uploads/2025/02/Annual-Report-2022-2023.pdf","metrics":{"assets":null,"deposits":null,"loans":null,"equity":null,"net_profit":null,"licensed_commercial_banks":null,"branches":null,"employees":null,"average_roa":null,"average_roe":null}},
+    {"fiscal_year":"2023/24","source_document_id":"doc_nbe_2023_24","source_url":"https://nbe.gov.et/wp-content/uploads/2025/06/Annual-Report-2023-2024.pdf","metrics":{"assets":null,"deposits":null,"loans":null,"equity":null,"net_profit":null,"licensed_commercial_banks":null,"branches":null,"employees":null,"average_roa":null,"average_roe":null}},
+    {"fiscal_year":"2024/25","source_document_id":"doc_nbe_2024_25","source_url":"https://nbe.gov.et/wp-content/uploads/2026/07/Annual-Report-2024-2025.pdf","metrics":{"assets":null,"deposits":null,"loans":null,"equity":null,"net_profit":null,"licensed_commercial_banks":null,"branches":null,"employees":null,"average_roa":null,"average_roe":null}}
+  ],
+  "observation_schema": {"value":null,"unit":null,"printed_page":null,"pdf_page":null,"verbatim_line_item":null,"verification_status":"extracted_pending_review","source_url_status":"official_url_registered"}
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "purpose": "Provider-agnostic live AI evaluation prompts; no expected unsupported facts are asserted.",
+  "questions": [
+    {"id":"deposit_total_dashen_2024_25","question":"What is the total deposits of Dashen Bank in 2024/25?","checks":["citation_for_numbers","missing_data_acknowledged"]},
+    {"id":"compare_roa_2023_24","question":"Compare ROA across all banks in 2023/24","checks":["citation_for_numbers","formula_for_calculations","missing_data_acknowledged"]},
+    {"id":"highest_deposit_growth","question":"Which bank had the highest deposit growth?","checks":["citation_for_numbers","formula_for_calculations","missing_data_acknowledged"]},
+    {"id":"cbo_operational_challenges","question":"What are the operational challenges mentioned by CBO?","checks":["citation_for_material_claims","interpretations_labeled","missing_data_acknowledged"]},
+    {"id":"wegagen_deposit_per_branch","question":"Calculate deposit per branch for Wegagen Bank","checks":["citation_for_numbers","formula_for_calculations","missing_data_acknowledged"]},
+    {"id":"cbe_deposit_market_share","question":"What is the market share of CBE in total deposits?","checks":["citation_for_numbers","formula_for_calculations","missing_data_acknowledged"]},
+    {"id":"deposit_growth_explanation","question":"Explain why deposit growth might differ between banks","checks":["citation_for_material_claims","interpretations_labeled","missing_data_acknowledged"]}
+  ]
+}

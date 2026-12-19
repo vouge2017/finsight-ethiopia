@@ -60,3 +60,7 @@ or noted accordingly.
 
 No major rewrite is proposed in this document. Remediation is phased in
 `DEVELOPMENT_ROADMAP.md` and requires approval before major changes.
+
+## M4 checkpoint (2026-12-19)
+
+M4 work added a null-only industry aggregate scaffold, CBE official annual-report URL registrations, a seven-question provider-agnostic AI evaluation harness, and a data coverage audit. It did **not** complete operational extraction, NBE aggregate extraction, seven-bank verified coverage, live provider validation, or a publishable 2023/24 research report. The AI feature remains absent from the app; a generic live runner does not constitute integrated grounded AI. See `M4_DATA_COVERAGE.md` and `AI_LIVE_TEST_RESULTS.md`.

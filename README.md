@@ -46,6 +46,15 @@ python3 -m http.server 8000
 
 Data is stored in your browser's `localStorage`; nothing leaves your machine.
 
+## M4 readiness work (in progress)
+
+This checkout does **not** yet contain the seven-bank M3 data described in the M4 request: the canonical verified dataset currently has three banks with observations, and no 2023/24 bank-year data. M4 must not publish 2023/24 rankings or industry market shares until that gap is closed. See `docs/M4_DATA_COVERAGE.md` and the explicitly non-distributable pilot readiness report at `docs/research/ethiopian-banking-competitive-intelligence-pilot-2023-24.md`.
+
+- `data/industry_aggregates.json` is a null-only NBE extraction scaffold; null means unextracted, not zero.
+- `data/m4_official_source_urls.csv` registers CBE report URLs found on its official publication page; this is source registration, not extracted/validated bank data.
+- `tests/ai_live_questions.json` and `scripts/test_live_ai.js` provide seven provider-agnostic live AI prompts and heuristic safety checks. No provider call is made by CI. Live evaluation requires an authorized API key via environment variables; never commit credentials. Heuristic checks do not prove factual grounding.
+- `docs/AI_LIVE_TEST_RESULTS.md` records that live AI testing has not yet run.
+
 ## Running tests
 
 Requires Node.js (no packages to install):
