@@ -37,6 +37,11 @@ const FileReader = function () {
 };
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+globalThis.document = document;
+const DepositCampaignModel = require('../js/deposit_campaign.js');
+globalThis.FinSightDepositCampaign = DepositCampaignModel;
+const DepositCampaignUI = require('../js/deposit_campaign_ui.js');
+Object.assign(globalThis, DepositCampaignUI);
 
 const FinSightAnalytics = require('../js/analytics.js');
 const FinSightValidator = require('../js/validator.js');
@@ -313,6 +318,47 @@ test('M2: non-consecutive fiscal years suppress YoY and expose CAGR with years_s
   delete globalThis.__g;
 });
 
+test('FIN-002: suppresses ROA/ROE when previous available balance is non-adjacent', () => {
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Gap Bank', year: '2021/22', assets: 100, equity: 20, net_profit: 5 },
+      { name: 'Gap Bank', year: '2023/24', assets: 160, equity: 30, net_profit: 8 }
+    ];
+    globalThis.__gapRatio = enrich(RAW_DATA[1]);
+  `);
+  assert.strictEqual(globalThis.__gapRatio.roa, null);
+  assert.strictEqual(globalThis.__gapRatio.roe, null);
+  assert.ok(globalThis.__gapRatio.roa_roe_warnings[0].includes('Non-adjacent fiscal years'));
+  delete globalThis.__gapRatio;
+});
+
+test('FIN-002: labels first-year closing-balance proxies and suppresses missing openings', () => {
+  eval(code + `
+    globalThis.__firstYearBalance = annualAverageBalance(100, null, '2024/25', null, false);
+    globalThis.__missingOpeningBalance = annualAverageBalance(100, null, '2024/25', '2023/24', true);
+  `);
+  assert.strictEqual(globalThis.__firstYearBalance.value, 100);
+  assert.ok(globalThis.__firstYearBalance.warnings[0].includes('closing-balance proxy'));
+  assert.strictEqual(globalThis.__missingOpeningBalance.value, null);
+  assert.ok(globalThis.__missingOpeningBalance.warnings[0].includes('missing'));
+  delete globalThis.__firstYearBalance;
+  delete globalThis.__missingOpeningBalance;
+});
+
+test('FIN-002: uses adjacent balance average and preserves formula output', () => {
+  eval(code + `
+    RAW_DATA = [
+      { name: 'Adjacent Bank', year: '2022/23', assets: 100, equity: 20, net_profit: 5 },
+      { name: 'Adjacent Bank', year: '2023/24', assets: 200, equity: 40, net_profit: 12 }
+    ];
+    globalThis.__adjacentRatio = enrich(RAW_DATA[1]);
+  `);
+  assert.ok(Math.abs(globalThis.__adjacentRatio.roa - 8) < 1e-9);
+  assert.ok(Math.abs(globalThis.__adjacentRatio.roe - 40) < 1e-9);
+  assert.deepStrictEqual(globalThis.__adjacentRatio.roa_roe_warnings, []);
+  delete globalThis.__adjacentRatio;
+});
+
 test('M2: per-metric verification_status exposes derived estimates', () => {
   const ds = verifiedData;
   const obs = (inst, fy, metric) => ds.observations.find(o => o.institution_id === inst && o.fiscal_year === fy && o.metric === metric);
@@ -446,6 +492,89 @@ test('ADV-005: pending-review and synthetic observations cannot become selected 
   const syntheticPacket = AdvisoryEvidence.buildAdvisoryEvidence(syntheticData, { fiscalYear: '2025/26' });
   assert.strictEqual(syntheticPacket.records[0].metrics[0].evidence_state, 'synthetic_demo_excluded');
   assert.strictEqual(AdvisoryEvidenceValidator.validatePacket(syntheticPacket).ok, true);
+});
+
+test('DEC-001: campaign model separates deposit balance from contribution and reconciles costs', () => {
+  const input = {
+    eligible_customers: 1000, reach_rate_pct: 50, response_rate_pct: 20, funding_rate_pct: 50,
+    average_initial_balance_etb: 1000, retention_rate_pct: 80, average_holding_months: 6,
+    net_contribution_margin_pct: 10, incentive_per_funded_customer_etb: 10,
+    marketing_cost_etb: 100, implementation_cost_etb: 200
+  };
+  const r = DepositCampaignModel.calculateScenario(input);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.reached_customers, 500);
+  assert.strictEqual(r.responding_customers, 100);
+  assert.strictEqual(r.funded_customers, 50);
+  const cappedScenario = DepositCampaignModel.calculateScenario(input, { conversion_multiplier: 5 });
+  assert.strictEqual(cappedScenario.funded_customers, cappedScenario.responding_customers, 'optimistic stress cannot fund more customers than responded');
+  assert.strictEqual(r.opening_incremental_balance_etb, 50000);
+  assert.strictEqual(r.retained_balance_at_horizon_etb, 40000);
+  assert.strictEqual(r.deposit_exposure_etb_years, 20000);
+  assert.strictEqual(r.estimated_contribution_etb, 2000);
+  assert.strictEqual(r.total_cost_etb, 800);
+  assert.strictEqual(r.net_contribution_etb, 1200);
+  assert.strictEqual(r.roi_pct, 150);
+  assert.strictEqual(r.break_even_margin_pct, 4);
+  assert.strictEqual(r.break_even_funded_customers, 10);
+});
+
+test('DEC-001: campaign model validates inputs, caps horizon and handles zero cost safely', () => {
+  const input = { eligible_customers: 100, reach_rate_pct: 100, response_rate_pct: 100, funding_rate_pct: 100, average_initial_balance_etb: 100, retention_rate_pct: 100, average_holding_months: 15, net_contribution_margin_pct: 5, incentive_per_funded_customer_etb: 0, marketing_cost_etb: 0, implementation_cost_etb: 0 };
+  const capped = DepositCampaignModel.calculateScenario(input);
+  assert.strictEqual(capped.ok, false, 'holding period beyond 12-month horizon rejected');
+  input.average_holding_months = 12;
+  const freeCase = DepositCampaignModel.calculateScenario(input);
+  assert.strictEqual(freeCase.ok, true);
+  assert.strictEqual(freeCase.roi_pct, null, 'zero spend has no meaningful ROI ratio');
+  input.response_rate_pct = 101;
+  assert.ok(DepositCampaignModel.calculateScenario(input).errors.some(e => e.includes('cannot exceed 100')));
+  input.response_rate_pct = 50;
+  input.eligible_customers = 100;
+  input.net_contribution_margin_pct = -2;
+  assert.ok(DepositCampaignModel.calculateScenario(input).estimated_contribution_etb < 0, 'negative user-entered margin should model an unprofitable case');
+  input.net_contribution_margin_pct = 5;
+  input.eligible_customers = -1;
+  assert.ok(DepositCampaignModel.calculateScenario(input).errors.some(e => e.includes('non-negative')));
+});
+
+test('DEC-001: campaign case UI exports synthetic status and keeps decision human-owned', () => {
+  const values = { campEligible: 1000, campReach: 50, campResponse: 20, campFunding: 50, campBalance: 1000, campRetention: 80, campHolding: 6, campMargin: 10, campIncentive: 10, campMarketing: 100, campImplementation: 200, campLowConversion: .7, campLowRetention: .9, campLowHolding: .85, campBaseConversion: 1, campBaseRetention: 1, campBaseHolding: 1, campHighConversion: 1.2, campHighRetention: 1.05, campHighHolding: 1.1, campName: 'Pilot', campSegment: 'Synthetic segment', campProblem: '', campHypothesis: '', campEvidence: '', campGaps: '', campHypothesisStatus: 'INFORMATION REQUIRED', campCheckpoint: '', campDecision: '', campRisks: '', campNextReview: '', kpiTargetAccounts: 50, kpiActualAccounts: 0, kpiTargetBalance: 50000, kpiActualBalance: 0, kpiTargetRetention: 80, kpiActualRetention: 0, kpiTargetSpend: 800, kpiActualSpend: 0 };
+  Object.entries(values).forEach(([id, value]) => { document.getElementById(id).value = String(value); });
+  loadSyntheticCampaignExample();
+  const payload = campaignCasePayload();
+  assert.strictEqual(payload.data_status, 'synthetic_example_assumptions');
+  assert.strictEqual(payload.publication_status, 'draft_internal_review_required');
+  assert.ok(payload.model_limitations.some(x => x.includes('not causal')));
+  assert.strictEqual(payload.case.results.scenarios.base.funded_customers, 270);
+  assert.ok(elements.campaignBrief.innerHTML.includes('No management decision recorded'));
+  assert.ok(elements.campValidation.innerHTML.includes('not actual customer data'));
+});
+
+test('DEC-001: decision-case HTML loads calculator before UI and includes the vertical-slice controls', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const modelScript = html.indexOf('js/deposit_campaign.js');
+  const uiScript = html.indexOf('js/deposit_campaign_ui.js');
+  const appScript = html.indexOf('js/app.js');
+  assert.ok(modelScript >= 0 && modelScript < uiScript && uiScript < appScript, 'scripts must load model, UI, then existing app');
+  for (const id of ['campaignCase', 'campEligible', 'campHypothesisStatus', 'campaignResults', 'campaignActions', 'kpiActualBalance', 'campDecision']) {
+    assert.ok(html.includes(`id="${id}"`), `missing campaign workflow control ${id}`);
+  }
+  assert.ok(html.includes('before/after changes are descriptive, not causal impact'));
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.strictEqual(ids.length, new Set(ids).size, 'HTML IDs should be unique');
+});
+
+test('DF-WIN-001: Windows launchers support python fallback and docs keep outputs configurable on D', () => {
+  for (const file of ['run_inventory.bat', 'run_extract_text.bat']) {
+    const bat = fs.readFileSync(path.join(__dirname, '..', 'data_factory', file), 'utf8');
+    assert.ok(bat.includes('where py') && bat.includes('where python'), `${file} checks both command names`);
+    assert.ok(bat.includes('set "FS_PY_LAUNCHER=python"'), `${file} selects python fallback`);
+    assert.ok(bat.includes('"%FS_PY%" "data_factory\\'), `${file} quotes the isolated venv interpreter`);
+  }
+  const guide = fs.readFileSync(path.join(__dirname, '..', 'data_factory', 'README.md'), 'utf8');
+  assert.ok(guide.includes('fall back to `python`'));
+  assert.ok(guide.includes('D:\\FinSight\\Project'));
 });
 
 test('M2: buildRowsFromDataset derives nonii correctly and keeps components', () => {

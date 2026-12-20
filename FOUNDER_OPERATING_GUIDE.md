@@ -20,21 +20,34 @@ Open the extracted project folder and double-click `index.html`. The app is stat
 
 ### If the browser blocks local file features
 
-1. Install Python 3.10+ for your Windows user if not already installed.
+1. Ensure Python 3.10+ is available as `python` (the launchers also accept `py -3` when installed).
 2. In the project folder, click the address bar, type `cmd`, press Enter.
+vibe/dec-001-workflow-341f72
 3. Run `python -m http.server 8000` (or `py -3 -m http.server 8000` if the Python launcher is installed).
+
+3. Run `python -m http.server 8000`.
+main
 4. Open <http://localhost:8000> in your browser. Close the Command Prompt window to stop the local server.
 
-The current app has a dashboard, comparison, deposit and scenario views, Ask FinSight, report printing, CSV data administration/import/export. It does not have user accounts, server sync, paid subscriptions, publication center, or editable PowerPoint/financial Excel report generation.
+The current app has a dashboard, comparison, deposit view, and Scenario Simulator. The simulator includes an aggregate campaign-case builder with explicitly synthetic example inputs, transparent scenario math, editable pilot actions/KPIs, a human decision record, and JSON export. It is not connected to customer-level records and is not an approved forecast. The app also has Ask FinSight, report printing, and local CSV data administration/import/export. It does not have user accounts, server sync, paid subscriptions, publication center, or editable PowerPoint/financial Excel report generation.
+
+To explore the decision-case slice, open **Scenario Simulator** in the left navigation and scroll to **Retail Deposit Mobilization — Campaign Case Builder**. Enter aggregate assumptions manually or click **Load clearly synthetic example**. The example and exported case are marked as synthetic/draft. Do not enter customer names, account identifiers, employer-confidential information or personal data. The evidence references typed into the form are notes only; the application does not validate them as source citations yet.
 
 ## 3. Run DF-01 document inventory (safe metadata scan)
 
 **DF-01 lists files and checks PDF metadata; it does not extract financial figures or OCR.**
 
+vibe/dec-001-workflow-341f72
 1. Ensure Python 3.10+ is installed (`python --version` or `py --version` in Command Prompt).
 2. Open `data_factory` and double-click `run_inventory.bat`.
 3. Choose the root folder containing reports when prompted.
 4. Choose a **separate output folder**, for example `Documents\FinSight Inventory 2026-12-19`. Never select the source folder or a subfolder as output.
+
+1. Confirm Python 3.10+ with `python --version` in Command Prompt. The launchers try `py -3` first and fall back to `python`; a missing `py` command alone is okay.
+2. To minimize C: usage, extract the project on D: if practical. Open `data_factory` and double-click `run_inventory.bat`.
+3. Choose the root folder containing reports when prompted. Processing is sequential; no parallel OCR or large model is run.
+4. Choose a **separate output folder on D:**, for example `D:\FinSight\Inventory Results`. Never select the source folder or a subfolder as output.
+main
 5. On first run, the launcher may ask permission to install the declared `pypdf` dependency from your configured package index. It does not send your documents. Decline if you do not want the package downloaded.
 6. Wait for the summary. Keep originals unchanged. Existing inventory result files will not be overwritten unless you pass `--overwrite`; choose a new dated output folder to retain earlier results.
 
@@ -103,11 +116,15 @@ Do not upload every PDF or a full registry to a coding session. If a human needs
 
 ## 9. Start a new coding-AI session
 
-Share the repository URL and ask the agent to read, in order: `AGENTS.md`, `MASTER_EXECUTION_PLAN.md`, `PROJECT_STATUS.md`, `TASK_BOARD.md`, `docs/PROJECT_IMPLEMENTATION_AUDIT.md`, then the relevant product/methodology and Data Factory documents. Ask it to verify current GitHub branch/PR/main state and tests before editing. State that source PDFs and sensitive extraction outputs must remain local. The next task in this audit is **REP-003: establish an approved dataset-regression baseline and CI gate**, followed by conflict-aware eligibility and null-safe financial calculations; keep financial definitions unchanged unless the reviewer approves.
+Share the repository URL and ask the agent to read, in order: `AGENTS.md`, `MASTER_EXECUTION_PLAN.md`, `PROJECT_STATUS.md`, `TASK_BOARD.md`, `docs/PROJECT_IMPLEMENTATION_AUDIT.md`, then the relevant product/methodology and Data Factory documents. Ask it to verify current GitHub branch/PR/main state and tests before editing. State that source PDFs and sensitive extraction outputs must remain local. The current coding focus is **DEC-001: the deposit campaign case-builder vertical slice** and safe suppression of non-adjacent ROA/ROE averages. REP-003 is implemented and active but its initial measured baseline still needs owner review; unresolved CBO/Zemen conflicts still require original-source adjudication.
 
 ## 10. Troubleshooting
 
+ vibe/dec-001-workflow-341f72
 - **Python is not recognized:** install Python 3.10+ for your Windows user. The `.bat` launchers try `py -3` first, then `python`. If neither works, reinstall Python with the launcher option selected (or ensure `python` is on PATH), then reopen Explorer/Command Prompt.
+
+- **`py` is not recognized:** the updated `.bat` launchers fall back to `python`; confirm with `python --version`. Install Python 3.10+ and add it to PATH only if `python` is also unavailable.
+ main
 - **Dependency prompt:** only the listed `pypdf` dependency is required for these tools. Approving install contacts your configured package index; no PDFs are transmitted. If declining, ask technical support for an approved offline install process.
 - **Folder picker fails:** pass quoted `--input` and `--output` arguments in Command Prompt.
 - **Output is inside source folder:** choose a separate folder; the tool refuses output within the source tree to avoid rescanning its generated files.

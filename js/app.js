@@ -400,9 +400,10 @@ function enrich(row) {
   const prev = prevY ? RAW_DATA.find(r => r.name === row.name && r.year === prevY) : null;
   const cur = k => nOrNull(row[k]);
   const prv = k => (prev ? nOrNull(prev[k]) : null);
-  const avg2 = (a, b) => (a === null || b === null) ? (a !== null ? a : b) : (a + b) / 2;
-  const avgAssets = prev ? avg2(cur("assets"), prv("assets")) : cur("assets");
-  const avgEquity = prev ? avg2(cur("equity"), prv("equity")) : cur("equity");
+  const avgAssetsResult = annualAverageBalance(cur("assets"), prv("assets"), row.year, prevY, !!prev);
+  const avgEquityResult = annualAverageBalance(cur("equity"), prv("equity"), row.year, prevY, !!prev);
+  const avgAssets = avgAssetsResult.value;
+  const avgEquity = avgEquityResult.value;
   const nii = cur("nii"), nonii = cur("nonii");
   const reportedOpInc = cur("total_operating_income");
   // Missing income components are unknown, not zero. Use both components when
@@ -429,6 +430,7 @@ function enrich(row) {
     op_income: opInc,
     roa: pct(cur("net_profit"), avgAssets),
     roe: pct(cur("net_profit"), avgEquity),
+    roa_roe_warnings: [...new Set([...avgAssetsResult.warnings, ...avgEquityResult.warnings])],
     cti: pct(cur("opex"), opInc),
     ldr: pct(cur("loans"), cur("deposits")),
     dep_per_branch: div(cur("deposits"), cur("branches")),
@@ -1104,6 +1106,7 @@ function renderSimulator() {
   document.getElementById("simSummary").innerHTML = `<div class="callout ${netContribM >= 0 ? "" : "amber"}">
     <p class="small">At <strong>${growth.toFixed(1)}%</strong> growth on an opening base of <strong>ETB ${baseB.toFixed(1)}B</strong>, retaining <strong>${ret}%</strong> adds <strong>${fmtETB(retainedM)}</strong> in stable deposits (closing balance: <strong>${fmtETB(baseB * 1000 + retainedM)}</strong>). After setting aside ${res}% for reserves/liquidity, the remaining <strong>${fmtETB(deployableM)}</strong> yields an estimated <strong>${fmtETB(netContribM)}</strong> net of funding and campaign costs (before loan-loss provisions, tax, and ongoing servicing overhead).</p>
   </div>`;
+ vibe/dec-001-workflow-341f72
 
   renderDECWorkflow();
 }
@@ -1272,6 +1275,9 @@ function renderDECKPIs() {
   if (!el) return;
   el.innerHTML = `<div class="small muted" style="margin-bottom:6px;"><strong>Suggested KPIs to track (descriptive, not causal):</strong></div>
     <ul class="small" style="margin:0;padding-left:18px;line-height:1.8;">${DEC_KPIS.map(k => `<li>${k}</li>`).join("")}</ul>`;
+
+  if (typeof renderCampaignCase === "function") renderCampaignCase();
+ main
 }
 
 // =====================================================================
@@ -1830,12 +1836,11 @@ function openCitation(name, year) {
   if (A) {
     const prevY = getPrevYear(r.year);
     const prev = prevY ? RAW_DATA.find(x => x.name === r.name && x.year === prevY) : null;
-    const avgOf2 = (a, b) => (a === null || b === null) ? (a !== null ? a : b) : (a + b) / 2;
-    const avgA = prev ? avgOf2(nOrNull(r.assets), nOrNull(prev.assets)) : nOrNull(r.assets);
-    const avgE = prev ? avgOf2(nOrNull(r.equity), nOrNull(prev.equity)) : nOrNull(r.equity);
+    const avgA = annualAverageBalance(r.assets, prev ? prev.assets : null, r.year, prevY, !!prev);
+    const avgE = annualAverageBalance(r.equity, prev ? prev.equity : null, r.year, prevY, !!prev);
     const expl = [
-      A.ratio("roa", nOrNull(r.net_profit), avgA, { period_span: r.year }),
-      A.ratio("roe", nOrNull(r.net_profit), avgE, { period_span: r.year }),
+      A.ratio("roa", nOrNull(r.net_profit), avgA.value, { period_span: r.year, comparability_warnings: avgA.warnings }),
+      A.ratio("roe", nOrNull(r.net_profit), avgE.value, { period_span: r.year, comparability_warnings: avgE.warnings }),
       A.ratio("cti", nOrNull(r.opex), e.op_income, { period_span: r.year }),
       A.ratio("ldr", nOrNull(r.loans), nOrNull(r.deposits), { period_span: r.year, comparability_warnings: loanComparabilityWarnings(r) }),
       A.ratio("dep_per_branch", nOrNull(r.deposits), nOrNull(r.branches), { period_span: r.year }),
@@ -1882,3 +1887,21 @@ populateSelectors();
 initChat();
 renderDashboard();
 renderSimulator();
+
+
+// Reused by ROA/ROE detail views: never average the current year with a
+// non-adjacent prior available record. Suppress rather than imply a standard
+// annual average; the policy for such gaps remains subject to reviewer approval.
+function annualAverageBalance(currentValue, previousValue, currentYear, previousYear, hasPreviousRecord) {
+  const current = nOrNull(currentValue);
+  if (!hasPreviousRecord) return { value: current, warnings: ['No prior institution-year record; closing-balance proxy used, not an average. Review the first-year ROA/ROE policy.'] };
+  const previous = nOrNull(previousValue);
+  const A = analytics();
+  const currentStart = A && A.yearStart ? A.yearStart(currentYear) : null;
+  const previousStart = A && A.yearStart ? A.yearStart(previousYear) : null;
+  if (currentStart === null || previousStart === null || currentStart - previousStart !== 1) {
+    return { value: null, warnings: [`Non-adjacent fiscal years (${previousYear} -> ${currentYear}); ROA/ROE average-balance denominator suppressed pending methodology review.`] };
+  }
+  if (current === null || previous === null) return { value: null, warnings: ['Opening or closing balance missing; average-balance ratio suppressed (null, not zero).'] };
+  return { value: (current + previous) / 2, warnings: [] };
+}

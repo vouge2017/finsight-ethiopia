@@ -63,13 +63,15 @@ Consider shared accounts, backend, APIs, pricing, and regional expansion only af
 2. **FIN-001 / VAL-002:** preserve suppression of conflicting CBO/Zemen values from calculations/rankings/AI evidence; financial reviewer determines the six source conflicts before changing data.
 3. **ADV-001/002:** deterministic local candidate-evidence JSON adapter implemented and tested; reviewer must confirm output/eligibility labels. No publication, PPTX or XLSX claimed.
 4. **ADV-005:** candidate evidence packet quality/source reconciliation implemented and tested; require human approval for publication.
-5. **DEC-001:** prototype retail deposit mobilization as a staged decision workflow with synthetic customer/campaign inputs, public bank-level context, editable assumptions, and explicit non-causal evaluation limits.
-6. **FIN-002:** obtain/record ROA/ROE average-balance policy for missing/non-adjacent prior fiscal years before methodology changes.
-7. **DF-01-PILOT / DOC-001:** founder runs local Windows inventory on actual acquisition folder and reconciles reported candidates; PDFs remain local.
-8. **EXT-001 / DF-02-001:** founder runs page-text extraction on authorized local sample and reviews quality/errors.
-9. **EXT-002 / EXT-007:** obtain five authorized reports and gold pages for financial/table extraction accuracy and review-effort pilot.
-10. **VAL-008:** implement candidate approval/history before any extracted observations enter canonical data.
-11. **AI-002/AI-003:** evidence retrieval and citation/abstention tests before live provider claims.
+5. **DEC-001:** first interactive campaign decision-case slice implemented in the existing simulator: editable aggregate assumptions, transparent deterministic scenario economics, action/KPI planning, human decision record and export. Synthetic example only; not institution-data-grounded or impact-validated.
+6. **DEC-002:** connect selected bank-level diagnosis to campaign case with source citations, fiscal coverage/comparability and unresolved-conflict warnings; do not convert peer gap to recoverable target.
+7. **FIN-002:** app suppresses gap-spanning ROA/ROE averages; confirm policy including first-year proxy with reviewer.
+8. **DF-WIN-001:** launchers fall back to `python` when `py` is absent and documentation guides D: storage. Validate on founder Windows machine.
+9. **DF-01-PILOT / DOC-001:** founder runs local Windows inventory on actual acquisition folder and reconciles candidate counts; PDFs remain local.
+10. **EXT-001 / DF-02-001:** founder runs page-text extraction on authorized local sample and reviews quality/errors.
+11. **EXT-002 / EXT-007:** obtain five authorized reports and gold pages for financial/table extraction accuracy and review-effort pilot.
+12. **VAL-008:** implement candidate approval/history before any extracted observations enter canonical data.
+13. **AI-002/AI-003:** evidence retrieval and citation/abstention tests before live provider claims.
 
 ## 7. Definition of done
 
