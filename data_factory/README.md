@@ -2,6 +2,18 @@
 
 This local utility inventories PDF files without changing them. It does **not** extract financial information, run OCR, verify an institution/year from report contents, or upload documents anywhere. Institution/year labels are filename-derived candidates and require human confirmation.
 
+## Quick Start — Unified Launcher (Recommended)
+
+Double-click **`data_factory\START_FINSIGHT_DATA_FACTORY.bat`** for a menu-driven interface:
+
+1. **Document Inventory** — scan a PDF folder and create an inventory
+2. **Native Text Extraction** — extract page text from PDFs
+3. **Reconcile Preliminary Registry** — compare a preliminary CSV against actual files
+4. **Open Output Folder** — open a results folder in File Explorer
+5. **Run Tests** — verify the installation
+
+The launcher automatically detects Python (`py` or `python`), creates a private virtual environment, and installs the required `pypdf` dependency. No programming or command-line knowledge required.
+
 ## Before you start
 
 - Windows 10/11 computer.
@@ -19,7 +31,6 @@ If you already have the project folder, use that copy. The launcher lives at `da
 ## 2. Check Python
 
 1. Open the Windows Start menu, type **cmd**, and open Command Prompt.
-vibe/dec-001-workflow-341f72
 2. Type `py --version` or `python --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.12.10`.
 3. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
 4. Close and reopen Command Prompt, then repeat the version check.
@@ -29,7 +40,6 @@ The `.bat` launcher automatically detects whichever command works (`py -3` or `p
 3. The `.bat` tools try `py -3` first, then fall back to `python`. A missing `py` command alone is not a blocker.
 4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). Enable “Add Python to PATH”. The Python launcher is optional. A per-user installation should not need administrator rights.
 5. Close and reopen Command Prompt, then repeat `python --version`.
- main
 
 The `.bat` launcher cannot install Python. It will display an error if neither supported command is available.
 
@@ -121,7 +131,27 @@ Quality labels distinguish native text on every page, mixed text/blank pages, no
 
 This is an initial DF-02 slice, not a complete extraction/review system. Table structure/value extraction, OCR, printed-page verification, review/approval workflow, and a five-real-report accuracy pilot remain outstanding. Candidate text does not enter the canonical dataset.
 
-## 11. Developer tests
+## 11. Reconcile a Preliminary Registry (optional)
+
+If you created a preliminary document list CSV (for example `FinSight_Document_List.csv` with columns like `Document_Number`, `File_Name`, `Relative_Path`, `Size_Bytes`, `SHA256`), you can reconcile it against the actual files on disk using:
+
+```bat
+data_factory\\reconcile_registry.py --preliminary "path/to/FinSight_Document_List.csv" --documents "path/to/PDF/folder" --output "path/to/reconciliation/output"
+```
+
+Or use the unified launcher: **START_FINSIGHT_DATA_FACTORY.bat → option 3**.
+
+The tool:
+- Validates the expected CSV columns
+- Resolves file paths relative to your selected document folder
+- Recalculates SHA256 fingerprints and compares with registered values
+- Reports **MATCHED** (file exists, hash/size match), **CHANGED** (file exists but differs), and **MISSING** (file not found)
+- Optionally cross-references the official DF-01 `document_registry.csv` with `--inventory`
+- Produces `reconciliation_report_<timestamp>.csv` and `reconciliation_summary_<timestamp>.json`
+
+It is **read-only**: it never modifies or deletes files, and preliminary document numbers are never promoted to canonical IDs.
+
+## 12. Developer tests
 
 The tests create temporary synthetic PDFs and do not include real bank reports:
 

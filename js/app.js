@@ -1106,9 +1106,9 @@ function renderSimulator() {
   document.getElementById("simSummary").innerHTML = `<div class="callout ${netContribM >= 0 ? "" : "amber"}">
     <p class="small">At <strong>${growth.toFixed(1)}%</strong> growth on an opening base of <strong>ETB ${baseB.toFixed(1)}B</strong>, retaining <strong>${ret}%</strong> adds <strong>${fmtETB(retainedM)}</strong> in stable deposits (closing balance: <strong>${fmtETB(baseB * 1000 + retainedM)}</strong>). After setting aside ${res}% for reserves/liquidity, the remaining <strong>${fmtETB(deployableM)}</strong> yields an estimated <strong>${fmtETB(netContribM)}</strong> net of funding and campaign costs (before loan-loss provisions, tax, and ongoing servicing overhead).</p>
   </div>`;
- vibe/dec-001-workflow-341f72
 
   renderDECWorkflow();
+  if (typeof renderCampaignCase === "function") renderCampaignCase();
 }
 
 // =====================================================================
@@ -1275,9 +1275,6 @@ function renderDECKPIs() {
   if (!el) return;
   el.innerHTML = `<div class="small muted" style="margin-bottom:6px;"><strong>Suggested KPIs to track (descriptive, not causal):</strong></div>
     <ul class="small" style="margin:0;padding-left:18px;line-height:1.8;">${DEC_KPIS.map(k => `<li>${k}</li>`).join("")}</ul>`;
-
-  if (typeof renderCampaignCase === "function") renderCampaignCase();
- main
 }
 
 // =====================================================================

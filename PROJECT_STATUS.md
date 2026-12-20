@@ -1,9 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-vibe/dec-001-workflow-341f72
-Last verified: 2026-12-20 UTC · PR #11 merged to `main` at `cc72c2aa3ea310ff689d3f324f204b3484acaa6c`. DEC-001 deposit-mobilization decision workflow vertical slice implemented (diagnosis strip, hypothesis tracker, scenario comparison, action plan, impact-evaluation guardrails). Data Factory `.bat` launchers fixed to auto-detect `python` when `py` launcher is unavailable.
-Last verified: 2026-12-20 UTC · Latest `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge). PRs #9, #10 and #11 are merged. Today's DEC-001/FIN-002/DF-WIN-001 changes are submitted in PR #13 (open; Tests and GitGuardian passed on the implementation commit; a documentation follow-up was pushed afterward) from `arena/e1a3b4c0-finsight-ethiopia`; native browser/Windows pilots are not yet performed.
- main
+Last verified: 2026-12-20 UTC · PRs #12 and #13 merged to `main`. DEC-001 deposit decision workflow vertical slice and deposit campaign case builder are implemented. Data Factory `.bat` launchers fixed (merge corruption repaired). New: unified `START_FINSIGHT_DATA_FACTORY.bat` menu launcher and `reconcile_registry.py` preliminary-registry compatibility adapter. Native browser/Windows pilots are not yet performed.
 
 ## Executive status
 
@@ -74,12 +71,10 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | FIN-001 conflict suppression | TESTED / REVIEW_REQUIRED | conflicting metric values excluded from app calculation/ranking rows and AI retrieval; six conflicts remain for human resolution |
 | REP-003 dataset regression gate | IMPLEMENTED / REVIEW_REQUIRED | `scripts/check_dataset_regression.js`, `data/dataset_regression_baseline.json`, CI step and adversarial tests; initial snapshot approval remains outstanding |
 | ADV-005 evidence packet QA | IMPLEMENTED / TESTED | `scripts/validate_advisory_evidence.js`; 2 test groups cover invalid citations, value-source mismatch/conflict exposure, coverage drift, pending and synthetic evidence |
-vibe/dec-001-workflow-341f72
 | DEC-001 retail deposit decision workflow | IMPLEMENTED — VERTICAL SLICE / REVIEW_REQUIRED | Simulator view extended with diagnosis strip, 5-hypothesis evidence tracker (SUPPORTED/CONTRADICTED/INCONCLUSIVE/INFORMATION REQUIRED), conservative/base/optimistic scenario comparison, 5-step action plan, and impact-evaluation guardrails. 5 new test groups pass (58 total). Customer/campaign inputs remain synthetic; no causal claims. Founder review of workflow design required. |
 | DEC-001 retail deposit decision workflow | IMPLEMENTED / TESTED / REVIEW_REQUIRED (vertical slice) | Interactive scenario case builder under `Scenario Simulator`; fixture-tested math and UI integration. Need evidence-cited diagnosis bridge, business reviewer/pilot, improved monitoring and impact analysis before operational use |
 | FIN-002 non-adjacent ROA/ROE | IMPLEMENTED / REVIEW_REQUIRED | `annualAverageBalance` suppresses gap-spanning averages with warning; adjacent and non-adjacent cases tested; first-year closing-balance proxy still needs policy acceptance |
 | DF-WIN-001 Python launcher compatibility | IMPLEMENTED / STATICALLY REVIEWED | `.bat` launchers accept `py -3` or `python`; docs guide D: placement/output; real Windows shell execution remains untested |
- main
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
 
