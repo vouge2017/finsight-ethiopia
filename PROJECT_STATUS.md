@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · Latest `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge). PRs #9, #10 and #11 are merged; no open PRs existed before today's changes. DEC-001 and DF-WIN-001 work is implemented locally on `arena/e1a3b4c0-finsight-ethiopia`; native browser/Windows pilots are not yet performed.
+Last verified: 2026-12-20 UTC · Latest `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge). PRs #9, #10 and #11 are merged. Today's DEC-001/FIN-002/DF-WIN-001 changes are submitted in PR #13 (open; CI status to verify) from `arena/e1a3b4c0-finsight-ethiopia`; native browser/Windows pilots are not yet performed.
 
 ## Executive status
 
@@ -16,6 +16,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Latest remote main | `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge) |
 | PR #5 / #6 / #7 / #8 / #9 / #10 / #11 | Merged |
 | Open PRs before today's edits | None |
+| Current PR | #13 open: https://github.com/vouge2017/finsight-ethiopia/pull/13 |
 | CI on PR #9 / #10 / #11 | Tests and GitGuardian checks passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
