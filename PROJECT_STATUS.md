@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-20 UTC · Latest `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge). PRs #9, #10 and #11 are merged. Today's DEC-001/FIN-002/DF-WIN-001 changes are submitted in PR #13 (open; CI status to verify) from `arena/e1a3b4c0-finsight-ethiopia`; native browser/Windows pilots are not yet performed.
+Last verified: 2026-12-20 UTC · Latest `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge). PRs #9, #10 and #11 are merged. Today's DEC-001/FIN-002/DF-WIN-001 changes are submitted in PR #13 (open; Tests and GitGuardian passed on the implementation commit; a documentation follow-up was pushed afterward) from `arena/e1a3b4c0-finsight-ethiopia`; native browser/Windows pilots are not yet performed.
 
 ## Executive status
 
