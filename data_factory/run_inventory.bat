@@ -1,13 +1,21 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
+set "FS_PY_LAUNCHER=py"
+set "FS_PY_ARGS=-3"
 where py >nul 2>nul
 if errorlevel 1 (
-  echo Python 3 launcher was not found. Install Python 3 from python.org and enable the Python launcher.
-  pause
-  exit /b 2
+  where python >nul 2>nul
+  if errorlevel 1 (
+    echo Python was not found. Install Python 3.10 or newer for your Windows user.
+    echo This launcher accepts either the py launcher or the python command.
+    pause
+    exit /b 2
+  )
+  set "FS_PY_LAUNCHER=python"
+  set "FS_PY_ARGS="
 )
-py -3 -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)"
+%FS_PY_LAUNCHER% %FS_PY_ARGS% -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)"
 if errorlevel 1 (
   echo Python 3.10 or newer is required. See data_factory\README.md.
   pause
@@ -15,7 +23,7 @@ if errorlevel 1 (
 )
 if not exist "data_factory\.venv\Scripts\python.exe" (
   echo Creating a private Python environment under data_factory\.venv. No administrator rights are required.
-  py -3 -m venv "data_factory\.venv"
+  %FS_PY_LAUNCHER% %FS_PY_ARGS% -m venv "data_factory\.venv"
   if errorlevel 1 goto :error
 )
 set "FS_PY=data_factory\.venv\Scripts\python.exe"

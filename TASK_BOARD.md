@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Task Board
 
-Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration.
+Updated: 2026-12-19 UTC after PR #11 merge and DEC-001/FIN-002/DF-WIN-001 implementation. Status labels reflect observed progress, not aspiration.
 
 **Status vocabulary:** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`. Existing historic rows may retain legacy labels pending reconciliation.
 
@@ -10,7 +10,8 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 |---|---|---|---|---|
 | REP-001 | Reconcile M3 data against GitHub PR history | ACCEPTED | — | PR #5/#6/#7 verified; main and PR #6 counts measured; discrepancy explained. PR #7 merged. |
 | GOV-001 | Establish five project control documents | IMPLEMENTED / REVIEW_REQUIRED | — | Root master plan, agent instructions, status, task board, and linked Data Factory plan exist; current repository facts are accurate. |
-| DF-01 | Local PDF inventory, integrity and coverage pilot tool | IMPLEMENTED — REAL DOCUMENT PILOT TESTING PENDING | DOC-002/003/004 | Ten fixture tests pass; real-document and founder Windows pilot pending. Do not mark accepted until founder successfully runs actual reports. |
+| DF-01 | Local PDF inventory, integrity and coverage pilot tool | IMPLEMENTED — REAL DOCUMENT PILOT TESTING PENDING | DOC-002/003/004 | Synthetic fixture suite passes; actual Windows pilot pending. No user reports processed remotely. |
+| DF-WIN-001 | Support founder Python command and non-C: output | IMPLEMENTED / STATICALLY REVIEWED | Windows local pilot | Both `.bat` launchers prefer `py -3` but fall back to `python`; CLI accepts quoted paths; README/guide recommend project/output on D: where C: space is limited. Native Windows execution remains untested. | Founder runs launcher and reports only aggregate result/status; no PDF upload needed. |
 | DF-01-PILOT | Founder runs scanner against a small authorized PDF sample on Windows | BLOCKED / FOUNDER TEST | DF-01 | Confirm launcher, input/output selection, reports, non-sensitive summary, error handling, and original-file preservation on real PDFs. |
 | DOC-001 | Complete founder's acquisition of 212 document candidates | BLOCKED / founder-owned | User's Windows acquisition | Manifest and execution log reconcile every candidate; files remain outside public Git. Do not claim documents were downloaded or scanned until supplied. |
 | DOC-002 | Implement local PDF inventory utility | IMPLEMENTED / REVIEW_REQUIRED | — | Folder picker/CLI, recursive scan, stable IDs/checksums, pypdf metadata, CSV+JSON exports; tested with synthetic fixtures. Windows execution remains user validation. |
@@ -33,7 +34,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 | ID | Task | State | Acceptance criteria |
 |---|---|---|---|
-| AI-001 | Assess local model hardware fit | BLOCKED on founder hardware specs | Model candidates tested for accuracy, speed, memory, licensing, and review cost; no hardware assumptions. |
+| AI-001 | Assess local model hardware fit | READY / DEFERRED behind data reliability | Founder supplied Windows 64-bit, i5-1135G7 (4C/8T), 7.8 GB RAM, Iris Xe, C: 6.4 GB free, D: 237.6 GB free. Evaluate license/fit only if local AI becomes priority; do not install a model or block Data Factory work. |
 | AI-002 | Validate live research AI with retrieval context | BLOCKED | Golden evidence set, citation matching, factual answer tests, abstention tests, and human review; provider smoke tests alone do not qualify. |
 | RES-002 | Produce first customer-ready research publication | BLOCKED on comparable reviewed data | Coverage/methodology/citations, no unsupported sector claims, financial review and release approval. |
 | COM-001 | Interview prospective bank users | TODO | Document buyer, workflow, baseline time, trust needs, and pilot success measures before broad feature expansion. |
@@ -49,7 +50,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 |---|---|---|---|---|---|
 | EXT-001 / DF-02-001 | Page-mapped native PDF text extraction; local searchable evidence foundation | TESTED / P0 | Python + declared pypdf; coding agent; founder for Windows pilot | Per-document JSON with source hash, page index/text, candidate printed pages/sections, quality label; resumable; failure isolation; synthetic tests pass; no canonical write | Run launcher on authorized local sample; then review errors/text quality |
 | FIN-001 / VAL-002 | Detect and suppress unresolved cross-source financial conflicts from calculations, rankings and AI evidence | IMPLEMENTED / REVIEW_REQUIRED / P0 | Canonical observations; coding agent; financial reviewer for resolution | UI/AI suppress conflicting institution-year-metric values; detail/report view preserves both source IDs/pages; regression test passes; reviewer reviews all six differences | Review CBO/Zemen source pages and record decisions; ensure future exports reuse eligibility gate |
-| FIN-002 | Clarify and test ROA/ROE average-balance behavior across missing/non-adjacent fiscal years | READY / P1 | Existing financial indicator dictionary; financial reviewer if formula changes | Document approved treatment, warning behavior and exact inputs; regression tests; no silent methodology change | Current code uses previous available record, which may span a multi-year gap; establish policy before implementation |
+| FIN-002 | Clarify and test ROA/ROE average-balance behavior across missing/non-adjacent fiscal years | IMPLEMENTED / REVIEW_REQUIRED / P1 | Existing financial indicator dictionary | App now averages only adjacent-year balances; suppresses ROA/ROE to null with explicit warning when prior available year is non-adjacent; tests cover adjacent and gap cases. No historical balance is silently used across gaps. | Founder/financial reviewer confirms annual-ratio policy; first available-year closing-balance proxy remains explicitly documented and may need approval. |
 | EXT-002 | Financial/operational table extraction pilot | BLOCKED / P0 | Five accessible PDFs + reviewed gold pages; founder supplies local sample or sanitized excerpts | Table/cell candidate preserving raw unit, page and excerpts; measured cell accuracy against gold; reviewer signs off | Build isolated adapter on synthetic samples meanwhile; do not publish |
 | EXT-003 | Selective OCR | READY / P1 | DF-02 text quality and licensed OCR choice | Optional OCR only for chosen no-text pages, coordinates/confidence logged; verify language/hardware/license; text/native-vs-OCR provenance | Technology/license review before dependency addition |
 | VAL-008 | Financial review and approval workflow | READY / P0 | Observation schema and source evidence | Candidate/reviewed/approved states, reviewer/date, approve/correct/reject history; publication export excludes unapproved | Define minimal non-destructive staging schema |
@@ -60,31 +61,34 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 | ADV-003 | Editable PowerPoint generation | READY / P1 | ADV-001/002; license decision for renderer | Deterministic no-LLM PPTX; native editable charts; machine-checked values/source mapping | Isolated prototype; no copied external code pending approval |
 | ADV-004 | Excel sources/calculations workbook | READY / P1 | ADV-001/002 | Formula/source workbook reconciles exactly with calculation engine and report spec | Bundle workbook only after tests |
 | ADV-005 | Financial presentation QA | IMPLEMENTED / TESTED / P1 | ADV-001/002 candidate evidence packet | `scripts/validate_advisory_evidence.js` checks packet structure, coverage, citations and source-to-value consistency; rejects exposed conflicts and requires review guardrails; tests include corrupt citations, coverage drift, conflicts, pending and synthetic candidates | Extend only if new presentation formats are introduced; human publication review still required |
-| DEC-001 | Retail deposit mobilization decision workflow | READY / P1 | Existing bank-level public data; customer/campaign data is synthetic until authorized | Stepwise workflow: diagnose growth/productivity, evidence and gaps, hypotheses, strategy/campaign options, editable scenario assumptions, action plan, KPI monitoring and impact-evaluation cautions; each numeric assumption labeled; no causal effect claimed without suitable comparison design | Prototype with synthetic cohort inputs and public bank-level benchmark separately; obtain founder/SME review before operational use |
-| AI-001 | Local model hardware fit | BLOCKED / P1 | Founder hardware specification | Candidate evaluation includes license, speed, memory, accuracy, reviewer effort | Founder provides specs only when convenient; deterministic work continues |
+| DEC-001 | Retail deposit mobilization decision workflow | IMPLEMENTED / TESTED / REVIEW_REQUIRED / P1 (vertical slice) | Existing application/simulator; no customer data dependency | Scenario Simulator now has a decision-case builder for hypotheses/evidence notes, user-selected initiative, proposition/channel draft, editable aggregate assumptions and three stress cases, contribution/cost/ROI/break-even, action owners/dates/budgets, KPI targets/actuals, decision/risk record and JSON export. Synthetic example is explicitly marked. Automated math/validation/HTML tests pass. | DEC-002: attach verified bank-level diagnosis and citations directly, show coverage/comparability and source conflicts; business pilot/reviewer validation remains needed. Current notes typed by user are not citation-validated. |
+| AI-001 | Local model hardware fit | READY / DEFERRED / P2 | Founder supplied Windows/i5-1135G7/7.8 GB/Iris Xe and C:/D: free-space details | Candidate evaluation would require license, speed, memory, accuracy and reviewer-effort assessment | Do not install models now; reconsider only if local AI is prioritized; other work continues independently |
 | AI-002 | Grounded AI evaluation | BLOCKED / P1 | Golden cited evidence set, retrieval and authorized API | factual/citation/abstention tests + human review | Prepare retrieval fixtures independently; live calls not run |
 | RES-002 | First customer-ready research publication | BLOCKED / P1 | Comparable reviewed data and scope | Coverage, sources, caveats, expert review and explicit release approval | Do not repurpose non-distributable pilot readiness memo as publication |
 | COM-001 | Customer validation | READY / P1 | Interview access | Buyer/workflow, baseline, trust needs and pilot metric documented | Schedule advisor/customer interviews |
 
 ## Current execution queue
 
-1. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
-2. **REP-003 review:** owner/advisor reviews the measured baseline policy; acceptance is not inferred. The CI gate is active meanwhile.
-3. **DEC-001:** prototype the retail deposit mobilization decision workflow with labeled synthetic customer/campaign inputs, public bank-level benchmark context, explicit assumptions and non-causal evaluation guidance.
-4. **DF-01-PILOT / DOC-001:** founder runs inventory on the local collection and reconciles actual acquisition outcomes; keep PDFs/registry private.
-5. **EXT-001/DF-02-001:** founder reviews DF-02 page text on an authorized local sample.
-6. **FIN-002:** decide ROA/ROE average-balance treatment when the prior available year is not adjacent before changing formulas.
-7. **EXT-002/EXT-007:** compare table extraction against five authorized reports and reviewer-annotated gold values.
-8. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
-9. **ADV-003/004:** evaluate approved/licensed paths for editable PPTX and audited source/calculation workbook.
-10. **AI-002/003:** build evidence-backed golden Q&A fixtures and abstention tests before live provider evaluation.
+1. **DEC-002:** connect the new campaign case to selected institution/year bank-level deposit/customer/branch evidence with citations and coverage/comparability warnings; never translate a peer gap directly into a campaign target.
+2. **FIN-001 / VAL-002:** reviewer adjudicates six unresolved CBO/Zemen differences using original source pages; app continues suppressing affected values.
+3. **REP-003 review:** owner/advisor reviews the initial measured baseline policy; approval is not inferred; the CI gate remains active.
+4. **DF-01-PILOT / DOC-001:** founder runs inventory locally and reconciles actual acquisition outcomes against the prior candidate count; keep PDFs/registry private.
+5. **EXT-001/DF-02-001:** founder reviews page text on an authorized local sample.
+6. **FIN-002 review:** founder/financial reviewer confirms conservative non-adjacent ROA/ROE suppression and first-available-year closing-balance proxy policy.
+7. **EXT-002/EXT-007:** compare table extraction against five authorized reports and reviewer-annotated gold values; no extractor installed yet.
+8. **VAL-008:** design reviewable candidate-observation approval/history before extracted data can be published.
+9. **AI-002/003:** evidence-backed Q&A fixtures and abstention tests before live provider evaluation.
 
 ## Completion evidence — 2026-12-19
 
-- PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; Tests and GitGuardian checks passed. It contains REP-003, ADV-001/002 and a separate standalone EthioPayroll visual concept; no EthioPayroll integration into FinSight.
+- PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; PR #11 merged at `cc72c2aa3ea310ff689d3f324f204b3484acaa6c`. Tests and GitGuardian passed on both. PR #10 contains REP-003/ADV-001/002 and a separate standalone EthioPayroll concept; no EthioPayroll integration into FinSight.
 - **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. Initial measured manifest remains review-required; no owner approval asserted.
 - **ADV-001/002:** deterministic evidence packet tested on CBO 2023/24; three conflicting metrics were null/excluded with alternatives retained. No customer-ready publication or canonical financial update was produced.
-- **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. `node tests/run.js` passes 53 groups; `node scripts/validate_advisory_evidence.js /tmp/cbo-packet.json` passes. Pending/synthetic fixture data cannot become selected evidence. Submitted for review in PR #11: https://github.com/vouge2017/finsight-ethiopia/pull/11 (checks pending at last check).
+- **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. PR #11 merged to main; pending/synthetic fixture data cannot become selected evidence.
+- **DEC-001 (today):** added campaign case builder to the existing Scenario Simulator. It calculates expected reached/responding/funded cohorts, balance exposure in ETB-years, contribution, incentives/fixed costs, net contribution, ROI and break-even margin; compares conservative/base/optimistic stress multipliers; captures hypothesis/evidence notes, initiative/segment/proposition/channels, action owners/dates/budgets, aggregate KPI target/actual, human decision and JSON draft export. No customer record storage, automatic recommendation, source-text verification or causal estimate. Synthetic example only.
+- **FIN-002 (today):** gap-spanning ROA/ROE denominators now suppressed with a warning; adjacent opening/closing balances averaged. First-year closing-balance proxy is explicitly labeled in warnings and methodology docs; approval remains with financial reviewer.
+- **DF-WIN-001 (today):** both Windows launchers now fall back to `python` if `py` is absent; docs show D: project/output placement. Static checks only, not native Windows execution. No source PDFs were read.
+- Validation today: 61 JS test groups, 17 DF-01/02 Python synthetic tests, dataset regression pass (262 observations / 30 source docs / 10 institutions), generated-data sync clean, canonical validator 0 hard errors with unresolved duplicate/conflict warnings. Submitted in PR #13: https://github.com/vouge2017/finsight-ethiopia/pull/13 (open; Tests and GitGuardian passed on implementation commit; documentation follow-up later pushed).
 
 ## Task completion record
 

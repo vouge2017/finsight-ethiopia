@@ -25,16 +25,18 @@ user counts are stored in **thousands**.
 
 ## 2. Calculated Indicators
 
-All calculated indicators use deterministic functions; prior-year comparisons use the
-previous available fiscal year in the dataset.
+All calculated indicators use deterministic functions. Growth comparisons use the previous
+available fiscal year and expose a multi-year CAGR rather than label a gap as YoY. ROA/ROE
+use an average balance only when a consecutive opening-year balance is available; non-adjacent
+balance records are not averaged pending financial-methodology review.
 
 | Indicator | Formula | Notes |
 |---|---|---|
 | Operating income | NII + non-interest income | Before impairment charges. Requires both components unless a complete reported total is available; an undisclosed component is not treated as zero. |
 
 The application suppresses Cost-to-Income (CTI) when neither both income components nor a complete reported total is available. Partial income must not be silently treated as full operating income.
-| ROA | Net profit ÷ average assets × 100 | Average of opening/closing assets when prior year exists; otherwise closing assets |
-| ROE | Net profit ÷ average equity × 100 | Same averaging rule as ROA |
+| ROA | Net profit ÷ average assets × 100 | Uses average opening/closing assets only when a consecutive prior fiscal-year balance is available; first available year may use closing balance as a proxy and should be labeled. If the prior available record is non-adjacent, the standard annual ratio is suppressed pending methodology review. |
+| ROE | Net profit ÷ average equity × 100 | Same adjacency, first-year proxy, and suppression rule as ROA |
 | Cost-to-Income (CTI) | OpEx ÷ operating income × 100 | Lower is better; excludes impairments |
 | Loan-to-Deposit (LDR) | Loans ÷ deposits × 100 | Neutral indicator; interpretation depends on funding model |
 | Deposit per branch | Deposits ÷ branches | ETB millions per branch |

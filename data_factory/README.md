@@ -5,25 +5,26 @@ This local utility inventories PDF files without changing them. It does **not** 
 ## Before you start
 
 - Windows 10/11 computer.
-- Python **3.10 or newer**. No administrator rights should be required when installed for the current user.
-- Internet access is needed on first launch to download the small `pypdf` package from PyPI. Python itself is not installed by the launcher.
+- Python **3.10 or newer**, available as either `py -3` or `python`. The launchers try `py -3` first and fall back to `python`; Python itself is not installed by the launcher.
+- No administrator rights should be required when Python is installed for the current user.
+- Internet access is needed on first launch to download the small `pypdf` package from PyPI; installation is prompted and uses the project's declared version range.
 - Keep your financial PDFs in a folder you control. The inventory outputs can include filenames, local relative paths, and source URLs; treat those outputs as potentially sensitive.
 
 ## 1. Obtain the project files
 
-After the change is merged, download the repository ZIP from GitHub using **Code → Download ZIP** on the repository page. For pilot testing before merge, use the branch ZIP linked from the pull request or use its branch archive URL. Extract the ZIP to a normal user folder, for example `Documents\FinSight`—do not extract over your source report folder. The source PDFs are deliberately not included in the project ZIP or public Git repository.
+After the change is merged, download the repository ZIP from GitHub using **Code → Download ZIP** on the repository page. For pilot testing before merge, use the branch ZIP linked from the pull request or use its branch archive URL. Extract the ZIP to a normal user folder, for example `D:\FinSight\Project` when you want the private virtual environment and outputs to stay off a low-space C: drive—do not extract over your source report folder. The source PDFs are deliberately not included in the project ZIP or public Git repository.
 
 If you already have the project folder, use that copy. The launcher lives at `data_factory\run_inventory.bat` inside it.
 
 ## 2. Check Python
 
 1. Open the Windows Start menu, type **cmd**, and open Command Prompt.
-2. Type `py --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.11.8`.
-3. If `py` is not recognized, try `python --version`.
-4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
-5. Close and reopen Command Prompt, then repeat the version check.
+2. Type `python --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.12.10`. If you also have the launcher, `py -3 --version` is accepted.
+3. The `.bat` tools try `py -3` first, then fall back to `python`. A missing `py` command alone is not a blocker.
+4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). Enable “Add Python to PATH”. The Python launcher is optional. A per-user installation should not need administrator rights.
+5. Close and reopen Command Prompt, then repeat `python --version`.
 
-The `.bat` launcher cannot install Python. It will display an error if Python is unavailable.
+The `.bat` launcher cannot install Python. It will display an error if neither supported command is available.
 
 ## 3. Double-click workflow
 

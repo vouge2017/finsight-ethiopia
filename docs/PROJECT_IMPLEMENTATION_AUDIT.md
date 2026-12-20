@@ -5,6 +5,15 @@
 **Audit scope:** current local checkout at `db573e1` plus authoritative remote `main` at `e8ffa7757f92b2e87052ca5e8b5ffb143b5eeebd`; canonical dataset hash `814ad6ed6df25eae2b605184226c3cba97d6158bc0f0669d635863f0d5d82d7b`.
 **Limitations:** no founder PDFs or acquisition log were available; no native Windows/browser session, production deployment, real-document extraction, or human financial review was conducted. This is an implementation audit, not assurance on the underlying audited reports.
 
+## Current-state supplement — after PR #11 / today's DEC-001 work
+
+This supplements the historical audit below; it does not retroactively convert its fixture checks into real-document validation. Latest fetched `main` is `cc72c2aa3ea310ff689d3f324f204b3484acaa6c`; PR #9, #10, and #11 are merged and no open PRs were listed before today's edits. PR #11 checks passed. The Arena branch was safely fast-forwarded to main before work.
+
+- **DEC-001 vertical slice:** `index.html`, `js/deposit_campaign.js`, and `js/deposit_campaign_ui.js` extend the existing Scenario Simulator with an aggregate retail campaign case: hypothesis/evidence notes, segment/initiative/proposition/channel plan, editable assumptions, conservative/base/optimistic stresses, deterministic unit economics, action and monitoring tables, human decision/risk record, and draft JSON export. A clearly labeled synthetic example is included. This is not linked to customer data or auto-verified bank evidence; it is not a complete decision-intelligence workflow or validated forecast. Before/after monitoring is explicitly not causal impact.
+- **FIN-002 guard:** `js/app.js` suppresses ROA/ROE values when the previous available balance is non-adjacent and includes a warning. Adjacent years still use average balances. First-observation closing-balance proxy remains a documented policy item for reviewer confirmation. No canonical values changed.
+- **Windows launcher compatibility:** DF-01/DF-02 `.bat` launchers now fall back from `py -3` to `python`, and local instructions recommend project/output placement on D: where C: is constrained. This is statically reviewed only; neither Windows execution nor the private PDF collection was available to the coding environment.
+- Latest synthetic verification at time of supplement: 61 JavaScript test groups, 17 Python DF-01/02 fixture tests; dataset regression passes at 262 observations/30 sources/10 directory institutions; canonical validator has zero hard errors and retains existing source-conflict/duplicate warnings. Browser E2E, native-Windows, and real-document validation remain unperformed.
+
 ## 1. Executive findings
 
 - The product is a working static browser dashboard with a canonical long-format dataset, deterministic client calculations, CSV import/export, localStorage and optional client-side LLM calls (OpenAI/Mistral/Gemini). It is **not** a multi-user hosted financial intelligence service; no server, authentication, subscription or API exists.
