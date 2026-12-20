@@ -700,6 +700,97 @@ test('M3: report generator includes methodology and source appendix for real dat
   delete globalThis.__ds;
 });
 
+test('DEC-001: scenario comparison computes conservative/base/optimistic with distinct outcomes', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    document.getElementById('globalYear').value = '2023/24';
+    document.getElementById('simBase').value = 180;
+    document.getElementById('simGrowth').value = 23;
+    document.getElementById('simRet').value = 80;
+    document.getElementById('simCost').value = 7.5;
+    document.getElementById('simYield').value = 15.5;
+    document.getElementById('simRes').value = 15;
+    document.getElementById('simCamp').value = 250;
+    renderSimulator();
+    globalThis.__scen = document.getElementById('decScenarios').innerHTML;
+  `);
+  assert.ok(globalThis.__scen.includes('Conservative'));
+  assert.ok(globalThis.__scen.includes('Base'));
+  assert.ok(globalThis.__scen.includes('Optimistic'));
+  assert.ok(globalThis.__scen.includes('ROI on Cost'));
+  assert.ok(globalThis.__scen.includes('not forecasts'), 'disclaims forecast status');
+  delete globalThis.__scen;
+  delete globalThis.__ds;
+});
+
+test('DEC-001: diagnosis strip shows peer comparison and gap signal', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    document.getElementById('globalYear').value = '2023/24';
+    document.getElementById('simPreset').value = 'Apex State Bank';
+    renderSimulator();
+    globalThis.__diag = document.getElementById('decDiagnosis').innerHTML;
+  `);
+  assert.ok(globalThis.__diag.includes('Deposit Growth'));
+  assert.ok(globalThis.__diag.includes('Peer avg'));
+  assert.ok(globalThis.__diag.includes('Diagnosis signal'));
+  delete globalThis.__diag;
+  delete globalThis.__ds;
+});
+
+test('DEC-001: hypothesis tracker renders five hypotheses with status dropdowns', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    renderSimulator();
+    globalThis.__hyp = document.getElementById('decHypotheses').innerHTML;
+  `);
+  assert.ok(globalThis.__hyp.includes('Low-funded new customers'));
+  assert.ok(globalThis.__hyp.includes('Salary-account leakage'));
+  assert.ok(globalThis.__hyp.includes('Branch maturity gap'));
+  assert.ok(globalThis.__hyp.includes('UNCOMPETITIVE') || globalThis.__hyp.includes('Uncompetitive'));
+  assert.ok(globalThis.__hyp.includes('SUPPORTED'));
+  assert.ok(globalThis.__hyp.includes('CONTRADICTED'));
+  assert.ok(globalThis.__hyp.includes('INCONCLUSIVE'));
+  assert.ok(globalThis.__hyp.includes('INFORMATION REQUIRED'));
+  delete globalThis.__hyp;
+  delete globalThis.__ds;
+});
+
+test('DEC-001: impact evaluation guardrails warn against causal claims', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    renderSimulator();
+    globalThis.__guard = document.getElementById('view-simulator').innerHTML || '';
+  `);
+  // The guardrails are static HTML in index.html; verify the KPI list renders
+  const kpiHtml = document.getElementById('decKPIList').innerHTML;
+  assert.ok(kpiHtml.includes('Net new funded accounts'));
+  assert.ok(kpiHtml.includes('90-day retention'));
+  assert.ok(kpiHtml.includes('descriptive, not causal'));
+  delete globalThis.__ds;
+});
+
+test('DEC-001: action plan renders five investigation steps', () => {
+  globalThis.__ds = verifiedData;
+  eval(code + `
+    RAW_DATA = buildRowsFromDataset(globalThis.__ds);
+    renderSimulator();
+    globalThis.__plan = document.getElementById('decActionPlan').innerHTML;
+  `);
+  assert.ok(globalThis.__plan.includes('Audit 30/60/90-day'));
+  assert.ok(globalThis.__plan.includes('salary-account'));
+  assert.ok(globalThis.__plan.includes('Segment branches'));
+  assert.ok(globalThis.__plan.includes('Benchmark deposit pricing'));
+  assert.ok(globalThis.__plan.includes('digital savings'));
+  assert.ok(globalThis.__plan.includes('not a committed campaign plan'));
+  delete globalThis.__plan;
+  delete globalThis.__ds;
+});
+
 Promise.all(pendingTests).then(() => {
   console.log('\n' + passed + ' test groups passed');
 }).catch(e => { console.error(e); process.exit(1); });

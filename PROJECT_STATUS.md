@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · PR #10 merged to `main` at `6edeb024da1c14d8fdaa0562e742fba0332472a9`; latest main verified by fetch. ADV-005 evidence packet QA is implemented and tested in PR #11 (open; checks pending at last check) from `arena/e1a3b4c0-finsight-ethiopia`.
+Last verified: 2026-12-20 UTC · PR #11 merged to `main` at `cc72c2aa3ea310ff689d3f324f204b3484acaa6c`. DEC-001 deposit-mobilization decision workflow vertical slice implemented (diagnosis strip, hypothesis tracker, scenario comparison, action plan, impact-evaluation guardrails). Data Factory `.bat` launchers fixed to auto-detect `python` when `py` launcher is unavailable.
 
 ## Executive status
 
@@ -67,7 +67,7 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | FIN-001 conflict suppression | TESTED / REVIEW_REQUIRED | conflicting metric values excluded from app calculation/ranking rows and AI retrieval; six conflicts remain for human resolution |
 | REP-003 dataset regression gate | IMPLEMENTED / REVIEW_REQUIRED | `scripts/check_dataset_regression.js`, `data/dataset_regression_baseline.json`, CI step and adversarial tests; initial snapshot approval remains outstanding |
 | ADV-005 evidence packet QA | IMPLEMENTED / TESTED | `scripts/validate_advisory_evidence.js`; 2 test groups cover invalid citations, value-source mismatch/conflict exposure, coverage drift, pending and synthetic evidence |
-| DEC-001 retail deposit decision workflow | READY / P1 | Customer/campaign inputs must be clearly synthetic until authorized data; build diagnostic, assumption-based scenario, action/KPI and impact evaluation flow without causal claims |
+| DEC-001 retail deposit decision workflow | IMPLEMENTED — VERTICAL SLICE / REVIEW_REQUIRED | Simulator view extended with diagnosis strip, 5-hypothesis evidence tracker (SUPPORTED/CONTRADICTED/INCONCLUSIVE/INFORMATION REQUIRED), conservative/base/optimistic scenario comparison, 5-step action plan, and impact-evaluation guardrails. 5 new test groups pass (58 total). Customer/campaign inputs remain synthetic; no causal claims. Founder review of workflow design required. |
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
 

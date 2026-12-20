@@ -22,7 +22,7 @@ Open the extracted project folder and double-click `index.html`. The app is stat
 
 1. Install Python 3.10+ for your Windows user if not already installed.
 2. In the project folder, click the address bar, type `cmd`, press Enter.
-3. Run `py -3 -m http.server 8000`.
+3. Run `python -m http.server 8000` (or `py -3 -m http.server 8000` if the Python launcher is installed).
 4. Open <http://localhost:8000> in your browser. Close the Command Prompt window to stop the local server.
 
 The current app has a dashboard, comparison, deposit and scenario views, Ask FinSight, report printing, CSV data administration/import/export. It does not have user accounts, server sync, paid subscriptions, publication center, or editable PowerPoint/financial Excel report generation.
@@ -31,7 +31,7 @@ The current app has a dashboard, comparison, deposit and scenario views, Ask Fin
 
 **DF-01 lists files and checks PDF metadata; it does not extract financial figures or OCR.**
 
-1. Ensure Python 3.10+ is installed (`py --version` in Command Prompt).
+1. Ensure Python 3.10+ is installed (`python --version` or `py --version` in Command Prompt).
 2. Open `data_factory` and double-click `run_inventory.bat`.
 3. Choose the root folder containing reports when prompted.
 4. Choose a **separate output folder**, for example `Documents\FinSight Inventory 2026-12-19`. Never select the source folder or a subfolder as output.
@@ -107,7 +107,7 @@ Share the repository URL and ask the agent to read, in order: `AGENTS.md`, `MAST
 
 ## 10. Troubleshooting
 
-- **`py` is not recognized:** install Python 3.10+ for your Windows user with the Python Launcher selected, reopen Explorer/Command Prompt.
+- **Python is not recognized:** install Python 3.10+ for your Windows user. The `.bat` launchers try `py -3` first, then `python`. If neither works, reinstall Python with the launcher option selected (or ensure `python` is on PATH), then reopen Explorer/Command Prompt.
 - **Dependency prompt:** only the listed `pypdf` dependency is required for these tools. Approving install contacts your configured package index; no PDFs are transmitted. If declining, ask technical support for an approved offline install process.
 - **Folder picker fails:** pass quoted `--input` and `--output` arguments in Command Prompt.
 - **Output is inside source folder:** choose a separate folder; the tool refuses output within the source tree to avoid rescanning its generated files.

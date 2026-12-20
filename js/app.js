@@ -587,7 +587,7 @@ const VIEW_META = {
   dashboard: ["Executive Dashboard", "Covered-institution overview, multi-year trends, and automated performance signals"],
   compare:   ["Compare & Benchmark", "Side-by-side peer analysis, ratio benchmarking, and automated gap explanations"],
   deposits:  ["Deposit Intelligence", "Retail deposit growth, branch & customer productivity, and benchmark gap sizing"],
-  simulator: ["Scenario Simulator", "Interactive 'What If?' economics for deposit mobilization and pricing campaigns"],
+  simulator: ["Deposit Decision Workflow", "DEC-001: Diagnose, test hypotheses, simulate scenarios, plan actions, and evaluate impact"],
   research:  ["Ask FinSight & Reports", "Source-linked research Q&A and printable executive briefings"],
   data:      ["Data Center & Citations", "Import verified NBE, bank, MFI, or cooperative union CSVs and audit citations"]
 };
@@ -1104,6 +1104,174 @@ function renderSimulator() {
   document.getElementById("simSummary").innerHTML = `<div class="callout ${netContribM >= 0 ? "" : "amber"}">
     <p class="small">At <strong>${growth.toFixed(1)}%</strong> growth on an opening base of <strong>ETB ${baseB.toFixed(1)}B</strong>, retaining <strong>${ret}%</strong> adds <strong>${fmtETB(retainedM)}</strong> in stable deposits (closing balance: <strong>${fmtETB(baseB * 1000 + retainedM)}</strong>). After setting aside ${res}% for reserves/liquidity, the remaining <strong>${fmtETB(deployableM)}</strong> yields an estimated <strong>${fmtETB(netContribM)}</strong> net of funding and campaign costs (before loan-loss provisions, tax, and ongoing servicing overhead).</p>
   </div>`;
+
+  renderDECWorkflow();
+}
+
+// =====================================================================
+// 8b. DEC-001: DEPOSIT MOBILIZATION DECISION WORKFLOW
+// =====================================================================
+const DEC_HYPOTHESES = [
+  { id: "h1", title: "Low-funded new customers", desc: "Newly opened accounts remain below minimum balance or dormant after 90 days." },
+  { id: "h2", title: "Salary-account leakage", desc: "Salaried customers transfer funds out within 72 hours of payday." },
+  { id: "h3", title: "Branch maturity gap", desc: "Newer branches (<2 years) drag down deposit-per-branch averages." },
+  { id: "h4", title: "Uncompetitive pricing", desc: "Term-deposit or savings rates lag peer offerings, causing attrition." },
+  { id: "h5", title: "Digital-first customers underserved", desc: "Active digital users are not converted into recurring goal-based savers." }
+];
+const DEC_STATUSES = ["INCONCLUSIVE", "SUPPORTED", "CONTRADICTED", "INFORMATION REQUIRED"];
+const DEC_ACTION_PLAN = [
+  "Audit 30/60/90-day account activation and funding rates by segment",
+  "Analyze salary-account balance trajectories around payday cycles",
+  "Segment branches by maturity and deposit-per-branch productivity",
+  "Benchmark deposit pricing against top-3 peer propositions",
+  "Design digital savings goal-based product pilot for active users"
+];
+const DEC_KPIS = [
+  "Net new funded accounts (active, above minimum balance)",
+  "90-day retention rate of newly funded accounts",
+  "Average deposit balance per active customer",
+  "Cost per acquired funded account (ETB)",
+  "Low-cost (CASA) deposit share vs. total deposits"
+];
+
+function getDecContext() {
+  const year = document.getElementById("globalYear").value;
+  const name = document.getElementById("simPreset").value || document.getElementById("depFocus").value;
+  const all = getFilteredRows(year, "ALL");
+  const focus = all.find(r => r.name === name) || all[0];
+  if (!focus) return null;
+  const peers = all.filter(r => r.name !== focus.name && r.sector === focus.sector);
+  return {
+    year, focus, peers,
+    pDepG: avgOf(peers, "dep_growth"),
+    pDPB: avgOf(peers, "dep_per_branch"),
+    pDPC: avgOf(peers, "dep_per_cust"),
+    pCustG: avgOf(peers, "cust_growth")
+  };
+}
+
+function renderDECWorkflow() {
+  renderDECDiagnosis();
+  renderDECHypotheses();
+  renderDECScenarios();
+  renderDECActionPlan();
+  renderDECKPIs();
+}
+
+function renderDECDiagnosis() {
+  const ctx = getDecContext();
+  const el = document.getElementById("decDiagnosis");
+  if (!ctx || !el) return;
+  const f = ctx.focus;
+  const items = [
+    ["Deposit Growth (YoY)", fmtPct(f.dep_growth, 1, true), `Peer avg: ${fmtPct(ctx.pDepG, 1)}`],
+    ["Customer Growth (YoY)", fmtPct(f.cust_growth, 1, true), `Peer avg: ${fmtPct(ctx.pCustG, 1)}`],
+    ["Deposit / Branch", f.dep_per_branch ? `ETB ${fmtNum(f.dep_per_branch, 0)}M` : "—", `Peer avg: ${ctx.pDPB ? "ETB " + fmtNum(ctx.pDPB, 0) + "M" : "—"}`],
+    ["Avg Deposit / Customer", f.dep_per_cust ? `ETB ${fmtNum(f.dep_per_cust, 0)}` : "—", `Peer avg: ${ctx.pDPC ? "ETB " + fmtNum(ctx.pDPC, 0) : "—"}`]
+  ];
+  const gapNote = (ctx.pDepG !== null && f.dep_growth !== null && f.dep_growth < ctx.pDepG)
+    ? `<div class="callout amber" style="margin-top:10px;"><p class="small"><strong>Diagnosis signal:</strong> ${esc(f.name)} deposit growth (${fmtPct(f.dep_growth)}) trails the same-sector peer average (${fmtPct(ctx.pDepG)}). This is a benchmark gap — not guaranteed recoverable deposits. Use the hypotheses below to investigate root causes.</p></div>`
+    : `<div class="callout blue" style="margin-top:10px;"><p class="small"><strong>Diagnosis signal:</strong> ${esc(f.name)} is performing at or above peer benchmarks on deposit growth. Focus shifts to retention, concentration risk, and deepening engagement.</p></div>`;
+  el.innerHTML = `<div class="grid-4">${items.map(([l, v, s]) => `
+    <div style="padding:10px 12px;background:var(--bg-soft);border-radius:8px;">
+      <div class="kpi-label">${l}</div>
+      <div style="font-size:18px;font-weight:700;margin:3px 0;">${v}</div>
+      <div class="small muted">${s}</div>
+    </div>`).join("")}</div>${gapNote}
+    <p class="small muted" style="margin-top:8px;">Data: ${esc(f.source_title)} ${srcLink(f.name, ctx.year)} · Fiscal year ${esc(ctx.year)} · All figures from the active dataset.</p>`;
+}
+
+function renderDECHypotheses() {
+  const el = document.getElementById("decHypotheses");
+  if (!el) return;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("finsight_dec_hypotheses_v1") || "{}"); } catch (e) {}
+  el.innerHTML = `<div class="stack" style="gap:8px;">${DEC_HYPOTHESES.map(h => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg-soft);border-radius:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <strong class="small">${h.title}</strong>
+        <div class="small muted">${h.desc}</div>
+      </div>
+      <select onchange="setDecHypothesisStatus('${h.id}', this.value)" style="padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;">
+        ${DEC_STATUSES.map(s => `<option value="${s}" ${saved[h.id] === s ? "selected" : ""}>${s}</option>`).join("")}
+      </select>
+    </div>`).join("")}</div>
+    <p class="small muted" style="margin-top:8px;">Statuses are stored in your browser only. Update them as you gather evidence from branch data, customer surveys, or peer benchmarks.</p>`;
+}
+
+function setDecHypothesisStatus(id, status) {
+  try {
+    const key = "finsight_dec_hypotheses_v1";
+    const existing = JSON.parse(localStorage.getItem(key) || "{}");
+    existing[id] = status;
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch (e) {}
+}
+
+function computeScenario(baseB, growthPct, retPct, costPct, yldPct, resPct, campM) {
+  const grossNewM = baseB * 1000 * (growthPct / 100);
+  const retainedM = grossNewM * (retPct / 100);
+  const deployableM = retainedM * (1 - resPct / 100);
+  const intIncomeM = deployableM * (yldPct / 100);
+  const intExpM = retainedM * (costPct / 100);
+  const netContribM = intIncomeM - intExpM - campM;
+  const roiPct = campM > 0 ? (netContribM / campM) * 100 : null;
+  return { grossNewM, retainedM, deployableM, intIncomeM, intExpM, netContribM, roiPct };
+}
+
+function renderDECScenarios() {
+  const el = document.getElementById("decScenarios");
+  if (!el) return;
+  const baseB = parseFloat(document.getElementById("simBase").value);
+  const growth = parseFloat(document.getElementById("simGrowth").value);
+  const ret = parseFloat(document.getElementById("simRet").value);
+  const cost = parseFloat(document.getElementById("simCost").value);
+  const yld = parseFloat(document.getElementById("simYield").value);
+  const res = parseFloat(document.getElementById("simRes").value);
+  const campM = parseFloat(document.getElementById("simCamp").value);
+
+  const scenarios = [
+    { name: "Conservative", growth: growth * 0.5, ret: Math.max(30, ret - 20), yld: Math.max(5, yld - 3), color: "var(--amber)" },
+    { name: "Base", growth: growth, ret: ret, yld: yld, color: "var(--blue)" },
+    { name: "Optimistic", growth: growth * 1.5, ret: Math.min(100, ret + 10), yld: Math.min(28, yld + 2), color: "var(--accent)" }
+  ];
+
+  const rows = scenarios.map(s => {
+    const r = computeScenario(baseB, s.growth, s.ret, cost, s.yld, res, campM);
+    return `<tr>
+      <td><strong style="color:${s.color};">${s.name}</strong></td>
+      <td class="num">${fmtPct(s.growth, 1)}</td>
+      <td class="num">${fmtPct(s.ret, 0)}</td>
+      <td class="num">${fmtPct(s.yld, 1)}</td>
+      <td class="num">${fmtETB(r.retainedM)}</td>
+      <td class="num">${fmtETB(r.netContribM)}</td>
+      <td class="num" style="color:${r.netContribM >= 0 ? "var(--accent)" : "var(--red)"};font-weight:700;">${r.roiPct !== null ? fmtPct(r.roiPct, 0) : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>Scenario</th><th class="num">Growth</th><th class="num">Retention</th><th class="num">Yield</th>
+      <th class="num">Retained Deposits</th><th class="num">Net Contribution</th><th class="num">ROI on Cost</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <p class="small muted" style="margin-top:8px;">All scenarios use the same opening base (ETB ${baseB.toFixed(1)}B), interest cost (${fmtPct(cost, 2)}), reserve buffer (${res}%), and campaign cost (${fmtETB(campM)}). Only growth, retention, and yield vary. These are illustrative assumptions — not forecasts or guaranteed outcomes.</p>`;
+}
+
+function renderDECActionPlan() {
+  const el = document.getElementById("decActionPlan");
+  if (!el) return;
+  el.innerHTML = `<ol class="small" style="margin:0;padding-left:20px;line-height:2;">${DEC_ACTION_PLAN.map(a =>
+    `<li style="margin-bottom:4px;">${a}</li>`).join("")}</ol>
+    <p class="small muted" style="margin-top:8px;">These are investigation steps, not a committed campaign plan. Assign owners and timelines only after founder/management review.</p>`;
+}
+
+function renderDECKPIs() {
+  const el = document.getElementById("decKPIList");
+  if (!el) return;
+  el.innerHTML = `<div class="small muted" style="margin-bottom:6px;"><strong>Suggested KPIs to track (descriptive, not causal):</strong></div>
+    <ul class="small" style="margin:0;padding-left:18px;line-height:1.8;">${DEC_KPIS.map(k => `<li>${k}</li>`).join("")}</ul>`;
 }
 
 // =====================================================================

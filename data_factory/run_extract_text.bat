@@ -1,21 +1,30 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
+
+rem Detect Python: prefer the py launcher, fall back to python on PATH
+set "FS_PYLauncher="
 where py >nul 2>nul
-if errorlevel 1 (
-  echo Python 3 launcher was not found. Install Python 3 from python.org and enable the Python launcher.
+if not errorlevel 1 (
+  py -3 -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+  if not errorlevel 1 set "FS_PYLauncher=py -3"
+)
+if not defined FS_PYLauncher (
+  where python >nul 2>nul
+  if not errorlevel 1 (
+    python -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+    if not errorlevel 1 set "FS_PYLauncher=python"
+  )
+)
+if not defined FS_PYLauncher (
+  echo Python 3.10+ was not found. Install Python 3 from python.org and ensure ^(or py launcher^) is on PATH.
   pause
   exit /b 2
 )
-py -3 -c "import sys;sys.exit(0 if sys.version_info >= (3,10) else 1)"
-if errorlevel 1 (
-  echo Python 3.10 or newer is required. See data_factory\README.md.
-  pause
-  exit /b 2
-)
+
 if not exist "data_factory\.venv\Scripts\python.exe" (
   echo Creating a private Python environment under data_factory\.venv. No administrator rights are required.
-  py -3 -m venv "data_factory\.venv"
+  %FS_PYLauncher% -m venv "data_factory\.venv"
   if errorlevel 1 goto :error
 )
 set "FS_PY=data_factory\.venv\Scripts\python.exe"

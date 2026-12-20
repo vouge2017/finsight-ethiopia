@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Task Board
 
-Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration.
+Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration.
 
 **Status vocabulary:** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`. Existing historic rows may retain legacy labels pending reconciliation.
 
@@ -60,7 +60,7 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 | ADV-003 | Editable PowerPoint generation | READY / P1 | ADV-001/002; license decision for renderer | Deterministic no-LLM PPTX; native editable charts; machine-checked values/source mapping | Isolated prototype; no copied external code pending approval |
 | ADV-004 | Excel sources/calculations workbook | READY / P1 | ADV-001/002 | Formula/source workbook reconciles exactly with calculation engine and report spec | Bundle workbook only after tests |
 | ADV-005 | Financial presentation QA | IMPLEMENTED / TESTED / P1 | ADV-001/002 candidate evidence packet | `scripts/validate_advisory_evidence.js` checks packet structure, coverage, citations and source-to-value consistency; rejects exposed conflicts and requires review guardrails; tests include corrupt citations, coverage drift, conflicts, pending and synthetic candidates | Extend only if new presentation formats are introduced; human publication review still required |
-| DEC-001 | Retail deposit mobilization decision workflow | READY / P1 | Existing bank-level public data; customer/campaign data is synthetic until authorized | Stepwise workflow: diagnose growth/productivity, evidence and gaps, hypotheses, strategy/campaign options, editable scenario assumptions, action plan, KPI monitoring and impact-evaluation cautions; each numeric assumption labeled; no causal effect claimed without suitable comparison design | Prototype with synthetic cohort inputs and public bank-level benchmark separately; obtain founder/SME review before operational use |
+| DEC-001 | Retail deposit mobilization decision workflow | IMPLEMENTED — VERTICAL SLICE / REVIEW_REQUIRED / P1 | Existing bank-level public data; customer/campaign data is synthetic until authorized | Simulator view extended with: diagnosis strip (peer comparison + gap signal), 5-hypothesis evidence tracker with status dropdowns, conservative/base/optimistic scenario comparison with ROI, 5-step investigation action plan, and impact-evaluation guardrails (before-and-after ≠ causal). 5 new test groups pass. | Founder/SME review of workflow design and hypothesis list required before operational use; statuses stored in browser localStorage only |
 | AI-001 | Local model hardware fit | BLOCKED / P1 | Founder hardware specification | Candidate evaluation includes license, speed, memory, accuracy, reviewer effort | Founder provides specs only when convenient; deterministic work continues |
 | AI-002 | Grounded AI evaluation | BLOCKED / P1 | Golden cited evidence set, retrieval and authorized API | factual/citation/abstention tests + human review | Prepare retrieval fixtures independently; live calls not run |
 | RES-002 | First customer-ready research publication | BLOCKED / P1 | Comparable reviewed data and scope | Coverage, sources, caveats, expert review and explicit release approval | Do not repurpose non-distributable pilot readiness memo as publication |
@@ -70,9 +70,9 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 
 1. **FIN-001 / VAL-002:** human review of six CBO/Zemen conflict pairs; no cloud access to original PDFs, so the app suppresses them pending source decision.
 2. **REP-003 review:** owner/advisor reviews the measured baseline policy; acceptance is not inferred. The CI gate is active meanwhile.
-3. **DEC-001:** prototype the retail deposit mobilization decision workflow with labeled synthetic customer/campaign inputs, public bank-level benchmark context, explicit assumptions and non-causal evaluation guidance.
-4. **DF-01-PILOT / DOC-001:** founder runs inventory on the local collection and reconciles actual acquisition outcomes; keep PDFs/registry private.
-5. **EXT-001/DF-02-001:** founder reviews DF-02 page text on an authorized local sample.
+3. **DEC-001 review:** founder/SME reviews the implemented vertical slice (diagnosis, hypotheses, scenarios, action plan, guardrails) in the Deposit Decision Workflow view; provide feedback on hypothesis list and workflow design.
+4. **DF-01-PILOT / DOC-001:** founder runs inventory on the local collection using the fixed `.bat` launchers (now auto-detect `python`); reconciles actual acquisition outcomes; keep PDFs/registry private.
+5. **EXT-001/DF-02-001:** founder reviews DF-02 page text on an authorized local sample using the fixed `.bat` launcher.
 6. **FIN-002:** decide ROA/ROE average-balance treatment when the prior available year is not adjacent before changing formulas.
 7. **EXT-002/EXT-007:** compare table extraction against five authorized reports and reviewer-annotated gold values.
 8. **VAL-008:** design reviewable candidate-observation workflow without changing canonical records.
@@ -85,6 +85,12 @@ Updated: 2026-12-19 UTC. Status labels reflect observed progress, not aspiration
 - **REP-003:** `node scripts/check_dataset_regression.js` passes on 262 observations, 30 source documents and 10 institutions. Unit tests cover unchanged baseline, additions allowed, removals, edits and metadata changes. Initial measured manifest remains review-required; no owner approval asserted.
 - **ADV-001/002:** deterministic evidence packet tested on CBO 2023/24; three conflicting metrics were null/excluded with alternatives retained. No customer-ready publication or canonical financial update was produced.
 - **ADV-005:** packet validator checks structure, coverage, citations, conflict exclusion and selected-value/source reconciliation. `node tests/run.js` passes 53 groups; `node scripts/validate_advisory_evidence.js /tmp/cbo-packet.json` passes. Pending/synthetic fixture data cannot become selected evidence. Submitted for review in PR #11: https://github.com/vouge2017/finsight-ethiopia/pull/11 (checks pending at last check).
+
+## Completion evidence — 2026-12-20
+
+- **DEC-001 vertical slice:** Simulator view renamed to "Deposit Decision Workflow" and extended with: (1) diagnosis strip showing deposit growth/customer growth/deposit-per-branch/deposit-per-customer vs. peer averages with gap signal callout; (2) 5-hypothesis evidence tracker with SUPPORTED/CONTRADICTED/INCONCLUSIVE/INFORMATION REQUIRED status dropdowns persisted to localStorage; (3) conservative/base/optimistic scenario comparison table with ROI on cost; (4) 5-step investigation action plan; (5) impact-evaluation guardrails callout warning that before-and-after ≠ causal impact, plus suggested KPI list. `node tests/run.js` passes 58 groups (5 new DEC-001 tests). No canonical data changed; all scenario inputs are user-adjustable assumptions.
+- **Data Factory launcher fix:** `run_inventory.bat` and `run_extract_text.bat` now auto-detect Python — try `py -3` first, fall back to `python` on PATH. This fixes a critical blocker: the founder's Windows has `python` but no `py` launcher, so the previous launchers would have failed. Documentation updated in `data_factory/README.md` and `FOUNDER_OPERATING_GUIDE.md`.
+- **Verification:** 58 JS test groups pass; 17 Python DF-01 tests pass (pypdf in venv); dataset regression check passes (262 observations, 30 sources, 10 institutions). All synthetic/fixture-based — no real PDFs processed, no native-Windows testing performed.
 
 ## Task completion record
 

@@ -18,10 +18,11 @@ If you already have the project folder, use that copy. The launcher lives at `da
 ## 2. Check Python
 
 1. Open the Windows Start menu, type **cmd**, and open Command Prompt.
-2. Type `py --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.11.8`.
-3. If `py` is not recognized, try `python --version`.
-4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
-5. Close and reopen Command Prompt, then repeat the version check.
+2. Type `py --version` or `python --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.12.10`.
+3. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
+4. Close and reopen Command Prompt, then repeat the version check.
+
+The `.bat` launcher automatically detects whichever command works (`py -3` or `python`).
 
 The `.bat` launcher cannot install Python. It will display an error if Python is unavailable.
 
@@ -118,6 +119,8 @@ This is an initial DF-02 slice, not a complete extraction/review system. Table s
 The tests create temporary synthetic PDFs and do not include real bank reports:
 
 ```bat
-py -3 -m pip install -r data_factory\requirements.txt
-py -3 -m unittest discover -s data_factory\tests -v
+python -m pip install -r data_factory\requirements.txt
+python -m unittest discover -s data_factory\tests -v
 ```
+
+(Use `py -3` instead of `python` if the Python launcher is installed and `python` is not on PATH.)
