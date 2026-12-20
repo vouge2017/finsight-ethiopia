@@ -19,10 +19,17 @@ If you already have the project folder, use that copy. The launcher lives at `da
 ## 2. Check Python
 
 1. Open the Windows Start menu, type **cmd**, and open Command Prompt.
+vibe/dec-001-workflow-341f72
+2. Type `py --version` or `python --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.12.10`.
+3. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). During installation, enable the Python launcher option. You should not need “Run as administrator” for a per-user installation.
+4. Close and reopen Command Prompt, then repeat the version check.
+
+The `.bat` launcher automatically detects whichever command works (`py -3` or `python`).
 2. Type `python --version` and press Enter. The result should show Python 3.10 or newer, for example `Python 3.12.10`. If you also have the launcher, `py -3 --version` is accepted.
 3. The `.bat` tools try `py -3` first, then fall back to `python`. A missing `py` command alone is not a blocker.
 4. If neither command works, install Python 3 for your Windows user from [python.org](https://www.python.org/downloads/windows/). Enable “Add Python to PATH”. The Python launcher is optional. A per-user installation should not need administrator rights.
 5. Close and reopen Command Prompt, then repeat `python --version`.
+ main
 
 The `.bat` launcher cannot install Python. It will display an error if neither supported command is available.
 
@@ -119,6 +126,8 @@ This is an initial DF-02 slice, not a complete extraction/review system. Table s
 The tests create temporary synthetic PDFs and do not include real bank reports:
 
 ```bat
-py -3 -m pip install -r data_factory\requirements.txt
-py -3 -m unittest discover -s data_factory\tests -v
+python -m pip install -r data_factory\requirements.txt
+python -m unittest discover -s data_factory\tests -v
 ```
+
+(Use `py -3` instead of `python` if the Python launcher is installed and `python` is not on PATH.)
