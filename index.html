@@ -288,8 +288,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <div class="card-title">Deposit Mobilization &amp; Campaign Simulator</div>
-                <div class="card-sub">Test "What If?" assumptions before launching a deposit drive or pricing change</div>
+                <div class="card-title">Institution-Level Deposit Growth Sandbox (Simplified)</div>
+                <div class="card-sub">Legacy aggregate sensitivity illustration; not a customer campaign forecast, approved business case, or causal-impact estimate</div>
               </div>
               <select id="simPreset" onchange="loadSimPreset()">
                 <option value="">Load opening balance from…</option>
@@ -341,6 +341,85 @@
             <div class="card">
               <div class="card-title" style="margin-bottom:8px;">Decision Summary</div>
               <div id="simSummary"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack campaign-case" id="campaignCase">
+          <div class="card campaign-warning">
+            <div class="card-title">Retail Deposit Mobilization — Campaign Case Builder</div>
+            <p class="small">This is a planning model, not a customer database. Enter aggregate assumptions only; do not enter customer names, account numbers, employer-confidential data, or other personal information. Values are not facts or forecasts until independently sourced and approved.</p>
+            <div class="row mt-12">
+              <button class="btn sm" type="button" onclick="loadSyntheticCampaignExample()">Load clearly synthetic example</button>
+              <button class="btn sm" type="button" onclick="exportCampaignCase()">Export case JSON</button>
+              <a class="btn sm" href="#view-deposits" onclick="switchView('deposits');return false;">Review bank-level evidence →</a>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">1 · Define the decision and hypothesis</div><div class="card-sub">Keep public bank benchmarks separate from synthetic customer/campaign assumptions.</div></div></div>
+              <div class="form-grid campaign-fields">
+                <div class="field"><label>Case / initiative name</label><input id="campName" value="Retail deposit activation pilot" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Initiative type</label><select id="campInitiativeType" onchange="renderCampaignCase()"><option>Activation</option><option>Reactivation</option><option>Retention</option><option>Payroll banking</option><option>Merchant acquisition</option><option>Digital savings</option><option>Youth</option><option>Diaspora</option><option>Interest-free banking</option><option>User-defined</option></select></div>
+                <div class="field"><label>Target segment (aggregate label only)</label><input id="campSegment" placeholder="e.g. newly opened, underfunded accounts" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Value proposition / message draft</label><textarea id="campProposition" rows="2" oninput="renderCampaignCase()" placeholder="Draft proposition; subject to customer research, compliance and language review."></textarea></div>
+                <div class="field"><label>Channels and contact plan</label><input id="campChannels" placeholder="e.g. branch, SMS, mobile app; include consent/suppression rules" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Problem / observed signal</label><textarea id="campProblem" rows="2" oninput="renderCampaignCase()" placeholder="What bank-level signal needs investigation? Include year and source separately."></textarea></div>
+                <div class="field"><label>Testable hypothesis</label><textarea id="campHypothesis" rows="2" oninput="renderCampaignCase()" placeholder="If ... then ... because ...; specify how you will test it."></textarea></div>
+                <div class="field"><label>Evidence supporting / source references</label><textarea id="campEvidence" rows="2" oninput="renderCampaignCase()" placeholder="Cite bank-level source/year/pages, or mark as not yet available."></textarea></div>
+                <div class="field"><label>Counter-evidence / information gaps</label><textarea id="campGaps" rows="2" oninput="renderCampaignCase()" placeholder="What could disprove this? What data is missing?"></textarea></div>
+                <div class="field"><label>Evidence test and status</label><select id="campHypothesisStatus" onchange="renderCampaignCase()"><option>INFORMATION REQUIRED</option><option>INCONCLUSIVE</option><option>SUPPORTED</option><option>CONTRADICTED</option></select></div>
+                <div class="field"><label>Decision checkpoint (reviewer/date)</label><input id="campCheckpoint" placeholder="Role and date" oninput="renderCampaignCase()"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">2 · Set aggregate campaign assumptions</div><div class="card-sub">Illustrative example can be loaded; all figures remain user-entered assumptions.</div></div></div>
+              <div class="form-grid campaign-fields">
+                <div class="field"><label>Eligible population (count)</label><input type="number" min="0" step="1" id="campEligible" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Reach rate (%)</label><input type="number" min="0" max="100" step="0.1" id="campReach" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Response among reached (%)</label><input type="number" min="0" max="100" step="0.1" id="campResponse" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Funded among responders (%)</label><input type="number" min="0" max="100" step="0.1" id="campFunding" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Average initial balance (ETB)</label><input type="number" min="0" step="100" id="campBalance" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Average retained share during holding period (%)</label><input type="number" min="0" max="100" step="0.1" id="campRetention" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Average holding period (months, max 12)</label><input type="number" min="0" max="12" step="0.1" id="campHolding" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Net contribution margin, annual (%)</label><input type="number" min="0" step="0.01" id="campMargin" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Incentive per funded account (ETB)</label><input type="number" min="0" step="1" id="campIncentive" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Marketing cost (ETB)</label><input type="number" min="0" step="100" id="campMarketing" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Implementation cost (ETB)</label><input type="number" min="0" step="100" id="campImplementation" value="" oninput="renderCampaignCase()"></div>
+                <div class="field"><label>Cost definition</label><div class="small muted">Incentives are per funded account; marketing and implementation are fixed costs. Exclude overlapping costs to avoid double counting.</div></div>
+              </div>
+              <div id="campValidation" class="small muted mt-12" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">3 · Compare editable scenarios</div><div class="card-sub">Stress multipliers are scenario assumptions, not probabilities or a statistical forecast. Change each to test sensitivity.</div></div></div>
+            <div class="table-wrap"><table class="campaign-table"><thead><tr><th>Scenario</th><th>Conversion ×</th><th>Retention ×</th><th>Holding ×</th></tr></thead><tbody>
+              <tr><td>Conservative stress</td><td><input aria-label="Conservative conversion multiplier" type="number" min="0" max="5" step="0.05" id="campLowConversion" value="0.7" oninput="renderCampaignCase()"></td><td><input aria-label="Conservative retention multiplier" type="number" min="0" max="5" step="0.05" id="campLowRetention" value="0.9" oninput="renderCampaignCase()"></td><td><input aria-label="Conservative holding multiplier" type="number" min="0" max="5" step="0.05" id="campLowHolding" value="0.85" oninput="renderCampaignCase()"></td></tr>
+              <tr><td>Base</td><td><input aria-label="Base conversion multiplier" type="number" min="0" max="5" step="0.05" id="campBaseConversion" value="1" oninput="renderCampaignCase()"></td><td><input aria-label="Base retention multiplier" type="number" min="0" max="5" step="0.05" id="campBaseRetention" value="1" oninput="renderCampaignCase()"></td><td><input aria-label="Base holding multiplier" type="number" min="0" max="5" step="0.05" id="campBaseHolding" value="1" oninput="renderCampaignCase()"></td></tr>
+              <tr><td>Optimistic stress</td><td><input aria-label="Optimistic conversion multiplier" type="number" min="0" max="5" step="0.05" id="campHighConversion" value="1.25" oninput="renderCampaignCase()"></td><td><input aria-label="Optimistic retention multiplier" type="number" min="0" max="5" step="0.05" id="campHighRetention" value="1.05" oninput="renderCampaignCase()"></td><td><input aria-label="Optimistic holding multiplier" type="number" min="0" max="5" step="0.05" id="campHighHolding" value="1.1" oninput="renderCampaignCase()"></td></tr>
+            </tbody></table></div>
+            <div class="table-wrap mt-12"><table class="campaign-table"><thead><tr><th>Scenario / editable stress multipliers</th><th>Funded accounts</th><th>ETB-years</th><th>Contribution (ETB)</th><th>Total cost (ETB)</th><th>Net (ETB)</th><th>ROI</th><th>Break-even margin</tr></thead><tbody id="campaignResults"></tbody></table></div>
+            <p class="small muted mt-12">Model: eligible × reach × response × funded conversion → accounts; account balance × retained share × average holding months / 12 → ETB-years; ETB-years × user-supplied annual net contribution margin → contribution. Net = contribution − per-account incentives − fixed marketing − implementation costs. Deposit balances are not counted as revenue. No credit, tax, liquidity, cannibalization or servicing impacts are added unless reflected in the user-provided margin/costs.</p>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">4 · Plan a pilot and monitoring</div><div class="card-sub">Roles, dates, budgets and targets are editable locally in this browser session. Reconcile action budgets to model cost inputs; action budgets are not added a second time.</div></div><button class="btn sm" type="button" onclick="addCampaignAction()">＋ Add action</button></div>
+              <div class="table-wrap"><table class="campaign-table"><thead><tr><th>Activity / checkpoint</th><th>Owner role</th><th>Due date</th><th>Budget ETB</th><th>Status</th><th></th></tr></thead><tbody id="campaignActions"></tbody></table></div>
+              <h4 class="mt-12">Monitoring KPIs (aggregate; enter target and actual at review)</h4>
+              <div class="table-wrap"><table class="campaign-table"><thead><tr><th>KPI</th><th>Target</th><th>Actual</th></tr></thead><tbody>
+                <tr><td>New funded accounts</td><td><input type="number" min="0" id="kpiTargetAccounts" value="0" oninput="renderCampaignCase()"></td><td><input type="number" min="0" id="kpiActualAccounts" value="0" oninput="renderCampaignCase()"></td></tr>
+                <tr><td>Incremental average balance (ETB)</td><td><input type="number" min="0" id="kpiTargetBalance" value="0" oninput="renderCampaignCase()"></td><td><input type="number" min="0" id="kpiActualBalance" value="0" oninput="renderCampaignCase()"></td></tr>
+                <tr><td>90-day retention (%)</td><td><input type="number" min="0" max="100" id="kpiTargetRetention" value="0" oninput="renderCampaignCase()"></td><td><input type="number" min="0" max="100" id="kpiActualRetention" value="0" oninput="renderCampaignCase()"></td></tr>
+                <tr><td>Campaign spend (ETB)</td><td><input type="number" min="0" id="kpiTargetSpend" value="0" oninput="renderCampaignCase()"></td><td><input type="number" min="0" id="kpiActualSpend" value="0" oninput="renderCampaignCase()"></td></tr>
+              </tbody></table></div>
+              <div class="callout amber mt-12"><strong>Impact evaluation guardrail:</strong> target-versus-actual and before/after changes are descriptive, not causal impact. To estimate incremental effects, predefine eligible treatment and comparison groups (or a credible randomized/quasi-experimental design), baseline period, exclusions and analysis plan. Control for concurrent changes; report limitations and uncertainty.</div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">5 · Decision record</div><div class="card-sub">Human-owned recommendation. The model does not choose or approve a campaign.</div></div></div>
+              <div class="field"><label>Option selected / decision</label><textarea id="campDecision" rows="3" placeholder="Proceed to pilot / revise / defer / reject — who decided and why?" oninput="renderCampaignCase()"></textarea></div>
+              <div class="field mt-12"><label>Risks, safeguards and approval needed</label><textarea id="campRisks" rows="3" placeholder="Pricing, conduct, compliance, operational capacity, data privacy, and stop criteria." oninput="renderCampaignCase()"></textarea></div>
+              <div class="field mt-12"><label>Recommended next checkpoint</label><input id="campNextReview" placeholder="Date, owner role, and decision threshold" oninput="renderCampaignCase()"></div>
+              <div id="campaignBrief" class="campaign-brief mt-12" aria-live="polite"></div>
             </div>
           </div>
         </div>
@@ -551,6 +630,8 @@
 <script src="js/analytics.js" defer></script>
 <script src="js/ai_engine.js" defer></script>
 <script src="data/verified_dataset.js" defer></script>
+<script src="js/deposit_campaign.js" defer></script>
+<script src="js/deposit_campaign_ui.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

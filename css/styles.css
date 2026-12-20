@@ -416,3 +416,19 @@
     .report-sheet h3 { color: #065f46 !important; }
     .card { box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; }
   }
+
+/* Deposit-campaign decision case builder */
+.campaign-case { margin-top: 18px; }
+.campaign-warning { border-left: 4px solid var(--amber); }
+.campaign-warning p { color: var(--muted); margin-top: 7px; max-width: 1000px; }
+.campaign-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.campaign-fields textarea, .field textarea { width: 100%; resize: vertical; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); color: var(--text); font: inherit; }
+.campaign-fields input, .campaign-table input, .campaign-table select { width: 100%; min-width: 78px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-elev); color: var(--text); font: inherit; }
+.campaign-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.campaign-table th, .campaign-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.campaign-table th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.campaign-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.campaign-table input[type=number] { min-width: 80px; }
+.campaign-brief { padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft); line-height: 1.6; }
+.campaign-actions-remove { color: var(--red); border: 0; background: transparent; cursor: pointer; font-weight: 700; }
+@media(max-width:900px) { .campaign-fields { grid-template-columns: 1fr; } }
