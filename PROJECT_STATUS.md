@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-21 UTC · `main` is `b04de770` (PR #16 merge). PR #17 is open with DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, and a native Windows CI job. PR #14 and #15 were verified as duplicate identical merges (both closed, nothing lost). Native Windows and founder-PDF runs remain unverified.
+Last verified: 2026-12-21 UTC · `main` is `b04de770` (PR #16 merge). PR #17 is open and CI-green (ubuntu Python 3.11 and native windows-latest Python 3.12; 51 Python tests, 1 expected skip) with DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, and the native Windows CI job. PR #14 and #15 were verified as duplicate identical merges (both closed, nothing lost). Founder-PDF processing and the launcher's interactive menu remain unverified (founder pilot steps).
 
 ## Executive status
 
