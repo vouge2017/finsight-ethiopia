@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Iterator
 
-import evaluate_gold_pages as egp
-import table_extract as te
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import evaluate_gold_pages as egp  # noqa: E402
+import table_extract as te  # noqa: E402
 
 
 @contextlib.contextmanager
