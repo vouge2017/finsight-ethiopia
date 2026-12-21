@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-20 UTC · PRs #12 and #13 merged to `main`. DEC-001 deposit decision workflow vertical slice and deposit campaign case builder are implemented. Data Factory `.bat` launchers fixed (merge corruption repaired). New: unified `START_FINSIGHT_DATA_FACTORY.bat` menu launcher and `reconcile_registry.py` preliminary-registry compatibility adapter. Native browser/Windows pilots are not yet performed.
+Last verified: 2026-12-19 UTC · `main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; PRs #9–#15 are merged. The unified Windows Data Factory launcher and preliminary-registry adapter are now in main. Local Data Factory test improvements were made on the Arena branch after that main commit; native Windows and founder-PDF runs remain unverified.
 
 ## Executive status
 
@@ -12,17 +12,16 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 |---|---|
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
 | Session branch | arena/e1a3b4c0-finsight-ethiopia |
-| Branch aligned before today's edits | `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (fast-forwarded to main) |
-| Latest remote main | `cc72c2aa3ea310ff689d3f324f204b3484acaa6c` (PR #11 merge) |
-| PR #5 / #6 / #7 / #8 / #9 / #10 / #11 | Merged |
-| Open PRs before today's edits | None |
-| Current PR | #13 open: https://github.com/vouge2017/finsight-ethiopia/pull/13 |
-| CI on PR #9 / #10 / #11 | Tests and GitGuardian checks passed |
+| Session branch HEAD at audit | `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e` before local working changes |
+| Latest remote main | `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e` (PR #14 merge; PR #15 also merged immediately before it) |
+| PRs #9–#15 | Merged; #12 Tests checks failed at merge, while #11, #13, #14 and #15 checks passed |
+| Open PRs | None at audit time |
+| PR #11 final checks | Tests (two jobs) and GitGuardian passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Tests at current implementation checkpoint | 61 JavaScript groups pass; 17 Python DF-01/02 synthetic tests pass; dataset validator 0 hard errors with existing conflict/duplicate warnings |
+| Current implementation test results | 66 JavaScript groups; 27 Python Data Factory tests; dataset regression passes. Synthetic fixtures; no real PDFs. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -44,7 +43,7 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 - Operational observations for CBE/CBO/Zemen/NIB are not in the structured dataset; NBE industry aggregate values remain null.
 - Only three institutions have some populated operational fields (Dashen, Wegagen, BOA; coverage is incomplete/varies by year).
 - DF-01 inventory and DF-02 native page-text candidate extraction are implemented/tested against synthetic fixtures. DF-02 does not extract financial values, OCR, review, or publish. No founder PDFs are in the workspace or Git history.
-- OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved.
+- OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved. EXT-002 candidate note at `docs/architecture/PDF_TABLE_EXTRACTION_EVALUATION.md` preliminarily reviews pdfplumber's MIT status/dependency footprint; it is not installed or adopted. An empty gold annotation template exists at `data_factory/gold_pages/annotation_template.csv`; no real-report gold pages or accuracy results exist.
 - REP-003 regression gate now snapshots stable institution/source/observation fingerprints, dataset metadata, and institution-year/metric coverage. CI rejects removals or silent edits; additions are allowed. Initial baseline remains `initial_measured_snapshot_review_required` pending owner acceptance.
 - ADV-001/002 local evidence adapter emits a deterministic, source-cited candidate JSON packet by fiscal year; unresolved conflicts stay null with alternatives preserved, pending/synthetic observations are not selected, estimated values are explicitly labeled, and publication approval is required. No PPTX/XLSX generation or financial-data changes.
 - ADV-005 validator checks evidence packet structure, source references, selected-value provenance, coverage reconciliation, and conflict/pending guardrails. PR #11 merged; publication still requires financial/editorial human review.
@@ -62,7 +61,7 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 |---|---|---|
 | REP-001 M3 repository reconciliation | ACCEPTED | PR #7 merged; main and PR #6 both measured at 262 observations |
 | GOV-001 five project control docs | IMPLEMENTED / REVIEW_REQUIRED | Control files and README navigation created; verify against current repository before acceptance |
-| DOC-001 founder's 212-report acquisition | BLOCKED / founder-owned | Source folder/manifest not accessible to this workspace; provide folder or manifest for reconciliation |
+| DOC-001 founder's reported document collection | BLOCKED / founder-owned | Source folder/manifest not accessible to this workspace; provide folder or manifest for reconciliation |
 | DOC-002 DF-01 inventory utility | IMPLEMENTED / REVIEW_REQUIRED | `data_factory/inventory.py`; CLI and Tk folder picker; outputs tested with synthetic fixtures; Windows acceptance pending |
 | DOC-003 PDF integrity/duplicate assessment | IMPLEMENTED / REVIEW_REQUIRED | Header/parser/encryption status, checksums, page/text availability, OCR estimate; no OCR run |
 | DOC-004 institution/year coverage | IMPLEMENTED / REVIEW_REQUIRED | Filename candidates plus coverage/exception CSV; classifications are provisional; human review pending |
@@ -74,13 +73,13 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | DEC-001 retail deposit decision workflow | IMPLEMENTED — VERTICAL SLICE / REVIEW_REQUIRED | Simulator view extended with diagnosis strip, 5-hypothesis evidence tracker (SUPPORTED/CONTRADICTED/INCONCLUSIVE/INFORMATION REQUIRED), conservative/base/optimistic scenario comparison, 5-step action plan, and impact-evaluation guardrails. 5 new test groups pass (58 total). Customer/campaign inputs remain synthetic; no causal claims. Founder review of workflow design required. |
 | DEC-001 retail deposit decision workflow | IMPLEMENTED / TESTED / REVIEW_REQUIRED (vertical slice) | Interactive scenario case builder under `Scenario Simulator`; fixture-tested math and UI integration. Need evidence-cited diagnosis bridge, business reviewer/pilot, improved monitoring and impact analysis before operational use |
 | FIN-002 non-adjacent ROA/ROE | IMPLEMENTED / REVIEW_REQUIRED | `annualAverageBalance` suppresses gap-spanning averages with warning; adjacent and non-adjacent cases tested; first-year closing-balance proxy still needs policy acceptance |
-| DF-WIN-001 Python launcher compatibility | IMPLEMENTED / STATICALLY REVIEWED | `.bat` launchers accept `py -3` or `python`; docs guide D: placement/output; real Windows shell execution remains untested |
+| DF-WIN-001 Data Factory Windows launcher | IMPLEMENTED / SYNTHETIC-TESTED / WINDOWS-REVIEW-PENDING | Unified menu supports inventory, native text, preliminary reconciliation, folder opening, tests; Python fallback and project venv. Native Windows/Python 3.12.10 remains untested.
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
-| EXT-007 five-document extraction pilot | BLOCKED | Wait for five representative reports and review references |
+| EXT-007 five-document extraction pilot | READY FOR FOUNDER PILOT / REVIEW_REQUIRED | Founder reports a local collection and workspace; pick five representative reports into `03_Pilot_Documents`; real run and gold references remain pending |
 
 ## Immediate blockers
 
-1. The founder's 212 candidate documents are not available in this repository workspace.
+1. Founder-local reports and registration artifacts remain inaccessible to this repository; share sanitized summaries only after running the pilot.
 2. The M3 dataset has incomplete operational measures and no verified NBE industry aggregates.
 3. Live AI calls have not been evaluated against a document retrieval context and gold answers.
 4. GitHub Pages is not configured.
@@ -88,3 +87,12 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 ## Update policy
 
 Update after each substantial accepted task. Record factual state, dated commit, test output, limitations, and next executable task. Do not infer completion from a previous conversation or a placeholder file.
+
+
+## Update — 2026-12-19 local Data Factory hardening
+
+- Updated preliminary registry reconciliation: interactive picker mode, official DF-01 path/hash cross-check, absolute/traversal path blocking, and rejection of report output inside the source collection. Added two synthetic regression tests.
+- DF-01 and DF-02 now show sequential per-file console progress; extraction isolates file failures and uses atomic temp files beside the selected outputs.
+- Unified launcher now asks before dependency installation and launches reconciliation in picker mode.
+- Founder guide documents the `D:\FinSight` pilot workflow, expected outputs, optional registry reconciliation, resume limitations and sanitization.
+- Validated in this environment: 66 JS groups, 27 Python tests, dataset regression pass, `py_compile` and `git diff --check`. No native Windows or real-PDF run.

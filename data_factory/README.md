@@ -12,7 +12,7 @@ Double-click **`data_factory\START_FINSIGHT_DATA_FACTORY.bat`** for a menu-drive
 4. **Open Output Folder** — open a results folder in File Explorer
 5. **Run Tests** — verify the installation
 
-The launcher automatically detects Python (`py` or `python`), creates a private virtual environment, and installs the required `pypdf` dependency. No programming or command-line knowledge required.
+The launcher detects Python (`py -3` or `python`), creates a private project virtual environment beside the software, and asks before installing the declared `pypdf` dependency. Inventory and extraction use file pickers; reconciliation also offers file/folder pickers. No administrator rights are required for a per-user Python installation. The command window remains visible for status and errors.
 
 ## Before you start
 
@@ -24,7 +24,7 @@ The launcher automatically detects Python (`py` or `python`), creates a private 
 
 ## 1. Obtain the project files
 
-After the change is merged, download the repository ZIP from GitHub using **Code → Download ZIP** on the repository page. For pilot testing before merge, use the branch ZIP linked from the pull request or use its branch archive URL. Extract the ZIP to a normal user folder, for example `D:\FinSight\Project` when you want the private virtual environment and outputs to stay off a low-space C: drive—do not extract over your source report folder. The source PDFs are deliberately not included in the project ZIP or public Git repository.
+The unified launcher and registry adapter are in current `main`. Download **Code → Download ZIP** from the repository, or use <https://github.com/vouge2017/finsight-ethiopia/archive/refs/heads/main.zip>. Extract the software, for example under `D:\FinSight\01_Software` (or `D:\FinSight\Project`); the software folder may be outside the document workspace and can have any local folder name. Choose documents and outputs separately in the tool. The source PDFs are not included in the project ZIP or public Git repository.
 
 If you already have the project folder, use that copy. The launcher lives at `data_factory\run_inventory.bat` inside it.
 
@@ -53,7 +53,7 @@ The `.bat` launcher cannot install Python. It will display an error if neither s
 6. A second chooser asks you to select a **separate output folder**. Do not choose the source folder or a folder inside it. This avoids scanning generated reports on the next run.
 7. The command window displays a summary and the output location. Keep it open until the inventory completes.
 
-Folders and paths with spaces are supported. The scanner reads files locally. It does not upload them to FinSight, GitHub, or an AI provider.
+Folders and paths with spaces are supported. DF-01 and DF-02 print sequential per-file progress; individual PDF failures are recorded without stopping the remaining extraction queue. Atomic extraction temp files are placed beside generated output files, so select the output on your D: workspace if C: space is limited. The scanner reads files locally. It does not upload them to FinSight, GitHub, or an AI provider.
 
 ## 4. Optional command-line workflow
 
@@ -113,7 +113,7 @@ Do **not** share `document_registry.csv` or `.json` without review: they include
 - No confirmation that a PDF is the correct institution/year beyond provisional filename clues.
 - No detection of missing fiscal years without an expected-document manifest.
 - No extraction resumption/checkpointing; reruns rescan files and overwrite chosen output filenames.
-- No processing of the founder's 212-document collection has been performed by this code change.
+- No processing of the founder's reported document collection has been performed by this code change.
 
 ## 10. DF-02 native text extraction (candidate output only)
 
@@ -141,15 +141,9 @@ data_factory\\reconcile_registry.py --preliminary "path/to/FinSight_Document_Lis
 
 Or use the unified launcher: **START_FINSIGHT_DATA_FACTORY.bat → option 3**.
 
-The tool:
-- Validates the expected CSV columns
-- Resolves file paths relative to your selected document folder
-- Recalculates SHA256 fingerprints and compares with registered values
-- Reports **MATCHED** (file exists, hash/size match), **CHANGED** (file exists but differs), and **MISSING** (file not found)
-- Optionally cross-references the official DF-01 `document_registry.csv` with `--inventory`
-- Produces `reconciliation_report_<timestamp>.csv` and `reconciliation_summary_<timestamp>.json`
+The adapter validates `Document_Number`, `File_Name`, `Relative_Path`, `Size_Bytes`, and `SHA256` (column names are normalized); optional fields such as `Size_MB`, `Copy_Status`, `Preliminary_Status` and `Last_Modified` are retained conceptually but are not used to assign identity. It recalculates size and SHA-256, reports missing/changed/matched paths, blocks traversal/absolute paths and refuses an output folder under the document root. With `--inventory`, it also compares relative paths and actual hashes with official DF-01 records; the official inventory remains authoritative. Use `--pick` to open the interactive file/folder selectors. Reports are timestamped CSV/JSON and include local identifiers/paths, so keep them private.
 
-It is **read-only**: it never modifies or deletes files, and preliminary document numbers are never promoted to canonical IDs.
+It is **read-only**: it never modifies or deletes files, and preliminary document numbers are never promoted to canonical IDs. It does not resolve aliases into canonical documents or automatically collapse copied/duplicate files.
 
 ## 12. Developer tests
 

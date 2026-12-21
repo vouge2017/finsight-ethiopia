@@ -183,7 +183,7 @@ No canonical values or financial indicator definitions were changed in this sess
 
 | Release | State | Actual capability | Remaining work / acceptance |
 |---|---|---|---|
-| DF-01 inventory | IMPLEMENTED / fixture-tested / real pilot pending | recursive file scan, SHA-256/stable IDs, PDF header/parser/encryption/page/text checks, exact duplicates, filename candidate institution/year, optional exact filename manifest, CSV/JSON registry/coverage/errors/summary, CLI/Tk launcher | 10 original synthetic test cases; Windows and 212-candidate folder not tested. Improve output overwrite protection, expected-year coverage, acquisition failure reconciliation and progress UX. |
+| DF-01 inventory | IMPLEMENTED / fixture-tested / real pilot pending | recursive file scan, SHA-256/stable IDs, PDF header/parser/encryption/page/text checks, exact duplicates, filename candidate institution/year, optional exact filename manifest, CSV/JSON registry/coverage/errors/summary, CLI/Tk launcher | 10 original synthetic test cases; Windows and founder-reported local collection not tested. Improve output overwrite protection, expected-year coverage, acquisition failure reconciliation and progress UX. |
 | DF-02 native text | IMPLEMENTED / 6 synthetic tests passed in this session | `data_factory/extract_text.py`, per-source-hash page JSON, PDF page index, explicit printed-page footer candidate, keyword section candidates, native text quality label, per-file failure isolation, resume by hash/relative path, CSV errors, run log; no model/network/OCR | Real selectable-text bank PDFs, table structures/financial values, printed page accuracy and Windows test pending. Text is sensitive local output and never canonical. |
 | DF-03 observation extraction | NOT STARTED | No financial/operational candidate records produced | five-document reviewed gold set; value/unit/period/line/page precision/recall and review effort; candidate-only staging. |
 | DF-04 review | NOT STARTED | No candidate approval UI or immutable correction history | human approval identity/date, approve/correct/reject, conflict resolution and audit trail. |
@@ -195,7 +195,7 @@ No canonical values or financial indicator definitions were changed in this sess
 - **pypdf**: already declared in `data_factory/requirements.txt`, BSD-3-Clause; used for DF-01/DF-02 metadata/native text. Sufficient for initial extraction baseline, not table structure/OCR.
 - **pdfplumber**: CANDIDATE ONLY, not installed or evaluated in this session. A table-layout comparison may be appropriate once actual table pages/gold annotations exist.
 - **Docling, PaddleOCR, Tesseract, MinerU, Camelot, MarkItDown**: not evaluated/installed. No quality or license claims made. Select only against fixture and real page requirements.
-- No individual PDFs were uploaded, downloaded, committed, or processed. The founder-reported 212 candidates are not confirmed as 212 usable PDFs.
+- No individual PDFs were uploaded, downloaded, committed, or processed. The founder-reported approximately 200 documents are not confirmed as usable PDFs.
 
 ## 7. AI and open-source assessment
 
@@ -235,7 +235,7 @@ There are no verified original publications/customer deliverables in this audit.
 | ADV-003/004/005 | P1; OSS/legal gate for reused dependencies | deterministic editable PPTX/XLSX + QA prototype, preferably a clean independent implementation | native chart editability; exact figure/citation/formula reconciliation; no unresolved points |
 | AI-002/AI-003 | P1; golden evidence before live | structured retrieval + abstention/citation evaluation | exact source IDs/pages, no unsupported numbers, human-reviewed gold set |
 
-**Founder-only actions currently required:** run DF-01/DF-02 on their Windows source folder; confirm actual 212 acquisition outcomes; provide (or select locally) five representative source reports and reviewed reference pages; give local hardware details only if/when local model study is desired; financial reviewer decides the six conflict cases. These can be batched; no PDF upload to public Git is needed.
+**Founder-only actions currently required:** run DF-01/DF-02 on their Windows source folder; confirm actual acquisition outcomes; provide (or select locally) five representative source reports and reviewed reference pages; give local hardware details only if/when local model study is desired; financial reviewer decides the six conflict cases. These can be batched; no PDF upload to public Git is needed.
 
 ## 10. Decisions that require review
 

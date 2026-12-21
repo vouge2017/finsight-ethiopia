@@ -176,8 +176,10 @@ def run(input_dir: Path, output_dir: Path, resume: bool = False, registry_path: 
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logger.addHandler(handler)
     try:
-        for path in pdfs:
+        total_pdfs = len(pdfs)
+        for index, path in enumerate(pdfs, start=1):
             rel = path.relative_to(root).as_posix()
+            print(f"[{index}/{total_pdfs}] Extract: {rel}", flush=True)
             try:
                 checksum = sha256_file(path)
                 doc_key = registry.get(rel, {}).get("document_id") or f"sha256:{checksum}"

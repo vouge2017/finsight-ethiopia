@@ -77,10 +77,15 @@ rem Step 3: Check pypdf dependency
 rem ------------------------------------------------------------
 "%FS_PY%" -c "import pypdf,sys;sys.exit(0 if 5 <= int(pypdf.__version__.split('.')[0]) < 7 else 1)" >nul 2>nul
 if errorlevel 1 (
-  echo [SETUP] Installing required PDF library (pypdf)...
-  echo         This contacts your Python package index. No documents are uploaded.
-  echo.
-  "%FS_PY%" -m pip install -q -r "data_factory\requirements.txt"
+  echo [SETUP] The required PDF library (pypdf) is missing or outside the supported version.
+  echo Installing contacts your configured Python package index. No documents are uploaded.
+  choice /c YN /m "Install the declared dependency now?"
+  if errorlevel 2 (
+    echo [CANCELLED] No dependency installed and no documents scanned.
+    pause
+    exit /b 2
+  )
+  "%FS_PY%" -m pip install -r "data_factory\requirements.txt"
   if errorlevel 1 (
     echo [ERROR] Could not install pypdf. Check your internet connection.
     pause
@@ -184,7 +189,7 @@ echo   - The official inventory output folder (from step 1)
 echo   - A folder for the reconciliation report
 echo.
 pause
-"%FS_PY%" "data_factory\reconcile_registry.py"
+"%FS_PY%" "data_factory\reconcile_registry.py" --pick
 if errorlevel 1 (
   echo.
   echo [ERROR] Reconciliation failed.

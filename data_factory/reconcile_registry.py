@@ -103,10 +103,10 @@ def read_preliminary_csv(path: Path) -> tuple[list[dict[str, Any]], dict[str, st
 
 def resolve_path(root: Path, relative_path: str) -> Path:
     """Resolve a relative path safely, preventing directory traversal."""
-    # Normalize separators
+    # Only paths relative to the chosen collection root are accepted.
     clean = relative_path.replace("\\", "/").strip()
-    # Remove leading slashes to prevent absolute path escape
-    clean = clean.lstrip("/")
+    if not clean or clean.startswith("/") or (len(clean) >= 2 and clean[1] == ":"):
+        return root / "__INVALID_PATH__"
     candidate = (root / clean).resolve()
     # Ensure the resolved path is still within root
     try:
@@ -128,6 +128,12 @@ def reconcile(
 
     if not root.exists() or not root.is_dir():
         raise ValueError(f"Document root folder does not exist: {root}")
+    try:
+        out.relative_to(root)
+    except ValueError:
+        pass
+    else:
+        raise ValueError("Choose a reconciliation output folder outside the document source tree")
 
     rows, mapping, errors = read_preliminary_csv(prelim_csv)
     if errors:
@@ -193,19 +199,27 @@ def reconcile(
         inv_dir = official_inventory_dir.expanduser().resolve()
         registry_csv = inv_dir / "document_registry.csv"
         if registry_csv.exists():
-            official_paths: set[str] = set()
+            official_by_path: dict[str, dict[str, str]] = {}
             with registry_csv.open("r", encoding="utf-8-sig", newline="") as stream:
                 reader = csv.DictReader(stream)
                 for r in reader:
                     rp = r.get("relative_path", "")
                     if rp:
-                        official_paths.add(rp.replace("\\", "/").strip().lower())
+                        official_by_path[rp.replace("\\", "/").strip().lower()] = r
             for entry in results:
                 rp = entry["relative_path"].replace("\\", "/").strip().lower()
-                if rp in official_paths:
-                    official_matches.append(entry)
-                else:
+                official = official_by_path.get(rp)
+                if official is None:
+                    entry["official_inventory_status"] = "NOT_FOUND"
                     official_missing.append(entry)
+                else:
+                    official_sha = official.get("sha256", "").strip().lower()
+                    entry["official_inventory_status"] = "PATH_MATCH"
+                    entry["official_sha256"] = official_sha
+                    if official_sha and entry.get("actual_sha256") and official_sha != entry["actual_sha256"].lower():
+                        entry["official_inventory_status"] = "HASH_MISMATCH"
+                    else:
+                        official_matches.append(entry)
 
     # Build summary
     summary = {
@@ -222,6 +236,7 @@ def reconcile(
         "missing": len(missing_files),
         "official_inventory_matches": len(official_matches) if official_inventory_dir else 0,
         "official_inventory_not_found": len(official_missing) if official_inventory_dir else 0,
+        "official_inventory_hash_mismatches": sum(1 for row in results if row.get("official_inventory_status") == "HASH_MISMATCH"),
         "important_note": (
             "Preliminary document numbers are NOT canonical IDs. "
             "This reconciliation is read-only and does not modify or delete any files. "
@@ -240,7 +255,7 @@ def reconcile(
         "document_number", "file_name", "relative_path", "status",
         "registered_sha256", "actual_sha256",
         "registered_size_bytes", "actual_size_bytes",
-        "sha_match", "size_match",
+        "sha_match", "size_match", "official_inventory_status", "official_sha256",
     ]
     report_path = out / f"reconciliation_report_{timestamp}.csv"
     with report_path.open("w", encoding="utf-8", newline="") as stream:
@@ -280,18 +295,47 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Reconcile a preliminary document registry CSV against files on disk."
     )
-    parser.add_argument("--preliminary", type=Path, required=True,
+    parser.add_argument("--pick", action="store_true", help="Open Windows file/folder pickers for required paths")
+    parser.add_argument("--preliminary", type=Path,
                         help="Path to the preliminary registry CSV (e.g. FinSight_Document_List.csv)")
-    parser.add_argument("--documents", type=Path, required=True,
+    parser.add_argument("--documents", type=Path,
                         help="Root folder containing the actual PDF documents")
-    parser.add_argument("--output", type=Path, required=True,
+    parser.add_argument("--output", type=Path,
                         help="Output folder for reconciliation reports (must be separate from documents)")
     parser.add_argument("--inventory", type=Path, default=None,
                         help="Optional: official DF-01 inventory output folder to cross-reference")
     args = parser.parse_args()
 
     try:
-        summary = reconcile(args.preliminary, args.documents, args.output, args.inventory)
+        preliminary, documents, output, inventory = args.preliminary, args.documents, args.output, args.inventory
+        if args.pick or not (preliminary and documents and output):
+            import tkinter as tk
+            from tkinter import filedialog, messagebox
+            root = tk.Tk()
+            root.withdraw()
+            picked = filedialog.askopenfilename(title="Select FinSight_Document_List.csv", filetypes=[("CSV files", "*.csv"), ("All files", "*.*")]) if preliminary is None else str(preliminary)
+            if not picked:
+                print("Cancelled: no preliminary registry selected.")
+                root.destroy()
+                return 2
+            preliminary = Path(picked)
+            picked = filedialog.askdirectory(title="Select folder containing the registered documents") if documents is None else str(documents)
+            if not picked:
+                print("Cancelled: no document folder selected.")
+                root.destroy()
+                return 2
+            documents = Path(picked)
+            if inventory is None and messagebox.askyesno("Official inventory", "Compare with an existing official DF-01 inventory?"):
+                picked = filedialog.askdirectory(title="Select official DF-01 output folder")
+                inventory = Path(picked) if picked else None
+            picked = filedialog.askdirectory(title="Select a separate folder for reconciliation reports", mustexist=False) if output is None else str(output)
+            if not picked:
+                print("Cancelled: no report folder selected.")
+                root.destroy()
+                return 2
+            output = Path(picked)
+            root.destroy()
+        summary = reconcile(preliminary, documents, output, inventory)
         print(json.dumps(summary, indent=2))
         return 0
     except Exception as exc:

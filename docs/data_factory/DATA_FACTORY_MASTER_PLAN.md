@@ -78,7 +78,7 @@ Acceptance gate for DF-01:
 - CSV/JSON inventory and coverage/exception reports;
 - Windows and CLI usage instructions;
 - all fixture tests pass;
-- explicit statement that founder's 212 candidates were not processed unless they were actually available.
+- explicit statement that founder's approximately 200 reported documents were not processed unless they were actually available.
 
 ## 8. Future releases
 

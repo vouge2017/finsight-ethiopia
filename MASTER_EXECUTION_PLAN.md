@@ -37,7 +37,7 @@ A task is accepted only when its deliverables, acceptance criteria, tests/eviden
 Verify the authoritative branch/history, dataset versions, source counts, tests, and releases. Prevent unexplained data loss. See the M3 reconciliation in PR #7 and current state in `PROJECT_STATUS.md`.
 
 ### Phase 1 — Document acquisition and inventory (tool implemented; real pilot pending)
-DF-01 inventory is implemented and fixture-tested. Complete the founder's report acquisition outside Git; retain URL manifest and outcomes, then run the local Windows pilot. The local folder is not accessible to cloud agents; never claim the reported 212 candidates are processed until the founder produces actual inventory results. Prevent accidental output overwrites.
+DF-01 inventory is implemented and fixture-tested. Founder reports a prepared D: workspace, 18 folders, an approximately 200-report collection, and preliminary CSV/JSON registration artifacts; none are remotely accessible. Run a five-report local Windows pilot first, retain acquisition outcomes, and review sanitized summary/errors before scaling up. Never infer valid/readable PDFs or claim processing until actual output is reviewed. Prevent accidental output overwrites.
 
 ### Phase 2 — Extraction pilot (native-text slice implemented; table/financial extraction pending)
 DF-02 native page-text extraction is implemented with per-document hashes, page mapping, resume, failure isolation and synthetic fixtures. Next: pilot with authorized real reports; inspect text and page fidelity; compare table extractors on annotated gold pages; select OCR only if required. Candidate financial/operational/narrative extraction must be measured against reviewed examples and remain unpublished until approved.

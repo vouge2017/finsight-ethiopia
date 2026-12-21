@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Task Board
 
-Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration.
+Updated: 2026-12-19 UTC. Founder reports a prepared D:\FinSight workspace, 18 folders, an approximately 200-report collection and preliminary inventory/copy CSVs. These local inputs are not accessible here; actual counts and PDF quality remain unknown. Status labels reflect observed progress, not aspiration.
 
 **Status vocabulary:** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`. Existing historic rows may retain legacy labels pending reconciliation.
 
@@ -12,8 +12,8 @@ Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration
 | GOV-001 | Establish five project control documents | IMPLEMENTED / REVIEW_REQUIRED | — | Root master plan, agent instructions, status, task board, and linked Data Factory plan exist; current repository facts are accurate. |
 | DF-01 | Local PDF inventory, integrity and coverage pilot tool | IMPLEMENTED — REAL DOCUMENT PILOT TESTING PENDING | DOC-002/003/004 | Synthetic fixture suite passes; actual Windows pilot pending. No user reports processed remotely. |
 | DF-WIN-001 | Support founder Python command and non-C: output | IMPLEMENTED / STATICALLY REVIEWED | Windows local pilot | Both `.bat` launchers prefer `py -3` but fall back to `python`; CLI accepts quoted paths; README/guide recommend project/output on D: where C: space is limited. Native Windows execution remains untested. | Founder runs launcher and reports only aggregate result/status; no PDF upload needed. |
-| DF-01-PILOT | Founder runs scanner against a small authorized PDF sample on Windows | BLOCKED / FOUNDER TEST | DF-01 | Confirm launcher, input/output selection, reports, non-sensitive summary, error handling, and original-file preservation on real PDFs. |
-| DOC-001 | Complete founder's acquisition of 212 document candidates | BLOCKED / founder-owned | User's Windows acquisition | Manifest and execution log reconcile every candidate; files remain outside public Git. Do not claim documents were downloaded or scanned until supplied. |
+| DF-01-PILOT | Founder runs scanner against a small authorized PDF sample on Windows | READY / FOUNDER TEST | DF-01 | Five reports in `03_Pilot_Documents`; confirm launcher, reports, non-sensitive summary, errors and original-file preservation. Founder reports source collection/workspace prepared; PDFs and counts are not visible to this repo. |
+| DOC-001 | Complete founder's acquisition of approximately 200 reported document candidates | BLOCKED / founder-owned | User's Windows acquisition | Manifest and execution log reconcile every candidate; files remain outside public Git. Do not claim documents were downloaded or scanned until supplied. |
 | DOC-002 | Implement local PDF inventory utility | IMPLEMENTED / REVIEW_REQUIRED | — | Folder picker/CLI, recursive scan, stable IDs/checksums, pypdf metadata, CSV+JSON exports; tested with synthetic fixtures. Windows execution remains user validation. |
 | DOC-003 | Assess PDF validity and text/OCR needs | IMPLEMENTED / REVIEW_REQUIRED | DOC-002 | Corrupt/empty/encrypted/readable files reported; page text availability estimate; OCR is not performed. |
 | DOC-004 | Generate institution/year coverage and exceptions | IMPLEMENTED / REVIEW_REQUIRED | DOC-002 | Provisional filename candidates, coverage CSV, and exceptions generated; user must review ambiguous classifications. |
@@ -28,7 +28,7 @@ Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration
 | EXT-003 | Selective OCR | TODO | Only image pages processed; confidence and review warnings retained. |
 | VAL-001 | Financial standardization and validation | IN_PROGRESS / existing validator | Preserve raw/normalized values, nulls, statement basis, restatements, and warnings. |
 | VAL-008 | Human review workflow | TODO | Side-by-side source/evidence review and auditable approve/correct/reject history. |
-| EXT-007 | Five-document evaluation pilot | BLOCKED | Five representative reports and reviewed reference values available; accuracy and review effort reported. |
+| EXT-007 | Five-document evaluation pilot | READY FOR LOCAL PILOT / REVIEW_REQUIRED | Founder reports local reports and workspace prepared; select five representative reports. Need reviewed gold references and measured accuracy/review effort; no real PDFs processed by repository session. |
 
 ## P1 — AI and customer validation
 
@@ -51,7 +51,7 @@ Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration
 | EXT-001 / DF-02-001 | Page-mapped native PDF text extraction; local searchable evidence foundation | TESTED / P0 | Python + declared pypdf; coding agent; founder for Windows pilot | Per-document JSON with source hash, page index/text, candidate printed pages/sections, quality label; resumable; failure isolation; synthetic tests pass; no canonical write | Run launcher on authorized local sample; then review errors/text quality |
 | FIN-001 / VAL-002 | Detect and suppress unresolved cross-source financial conflicts from calculations, rankings and AI evidence | IMPLEMENTED / REVIEW_REQUIRED / P0 | Canonical observations; coding agent; financial reviewer for resolution | UI/AI suppress conflicting institution-year-metric values; detail/report view preserves both source IDs/pages; regression test passes; reviewer reviews all six differences | Review CBO/Zemen source pages and record decisions; ensure future exports reuse eligibility gate |
 | FIN-002 | Clarify and test ROA/ROE average-balance behavior across missing/non-adjacent fiscal years | IMPLEMENTED / REVIEW_REQUIRED / P1 | Existing financial indicator dictionary | App now averages only adjacent-year balances; suppresses ROA/ROE to null with explicit warning when prior available year is non-adjacent; tests cover adjacent and gap cases. No historical balance is silently used across gaps. | Founder/financial reviewer confirms annual-ratio policy; first available-year closing-balance proxy remains explicitly documented and may need approval. |
-| EXT-002 | Financial/operational table extraction pilot | BLOCKED / P0 | Five accessible PDFs + reviewed gold pages; founder supplies local sample or sanitized excerpts | Table/cell candidate preserving raw unit, page and excerpts; measured cell accuracy against gold; reviewer signs off | Build isolated adapter on synthetic samples meanwhile; do not publish |
+| EXT-002 | Financial/operational table extraction pilot | BLOCKED / P0 | Five local PDFs + reviewer-annotated gold pages; local originals need not be uploaded | Preserve cells, raw unit/period/page/footnote evidence; compare measured accuracy; human approves candidates. `pdfplumber` is not yet evaluated/adopted; licensing, dependency footprint and actual-report fit remain to review. | First run five-report native-text baseline, then supply approved gold-page annotations/counts; no real-document accuracy claim yet |
 | EXT-003 | Selective OCR | READY / P1 | DF-02 text quality and licensed OCR choice | Optional OCR only for chosen no-text pages, coordinates/confidence logged; verify language/hardware/license; text/native-vs-OCR provenance | Technology/license review before dependency addition |
 | VAL-008 | Financial review and approval workflow | READY / P0 | Observation schema and source evidence | Candidate/reviewed/approved states, reviewer/date, approve/correct/reject history; publication export excludes unapproved | Define minimal non-destructive staging schema |
 | REP-003 | Dataset regression baseline | IMPLEMENTED / REVIEW_REQUIRED / P0 | Canonical dataset; owner acceptance of initial snapshot still pending | `scripts/check_dataset_regression.js`, initial measured manifest and CI check; fails on removals/silent edits; additions allowed; update requires explicit reason | Founder/reviewer accepts or revises initial baseline policy; continue using the gate meanwhile |
@@ -100,6 +100,14 @@ Updated: 2026-12-20 UTC. Status labels reflect observed progress, not aspiration
 - **Registry reconciliation adapter (this session):** New `reconcile_registry.py` reads preliminary registry CSVs (e.g. `FinSight_Document_List.csv`), validates columns, resolves paths, recalculates SHA256, identifies MATCHED/CHANGED/MISSING files, optionally cross-references official DF-01 inventory. Read-only; never promotes preliminary IDs to canonical.
 - **Merge corruption repair (this session):** Fixed git merge artifacts (branch names embedded as literal text) in `js/app.js`, `index.html`, `PROJECT_STATUS.md`, `TASK_BOARD.md`, `data_factory/README.md`, `FOUNDER_OPERATING_GUIDE.md`, and both `.bat` launchers. Restored correct function placement for `renderCampaignCase()`.
 - **Verification:** 66 JS test groups pass; 25 Python DF-01/02/reconcile tests pass (pypdf in venv); dataset regression check passes (262 observations, 30 sources, 10 institutions). All synthetic/fixture-based — no real PDFs processed, no native-Windows testing performed.
+
+## Update — 2026-12-19
+
+PRs #9–#15 are merged. `origin/main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; no PR was open at latest check. PR #12 merged despite failed Tests checks; PR #11 Tests (two jobs) and GitGuardian passed. PR #14 and #15 both delivered the unified launcher/reconciliation work; their duplicate implementation was subsequently in main.
+
+This working branch adds reconciliation hardening and founder guidance: official inventory SHA-256 comparison; path traversal and output-under-source safeguards; picker mode; install consent; synthetic regressions. Validation: 66 JS test groups, 27 Python tests, dataset regression PASS, Python compile and whitespace checks PASS. No Windows or real PDF tests.
+
+Founder reports D:\\FinSight preparation, 18 folders, approximately 200 reports and preliminary CSV/JSON artifacts. This is founder-reported state only; exact counts, document identities and readability are unknown until the local pilot results are reviewed.
 
 ## Task completion record
 
