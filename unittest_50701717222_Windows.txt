@@ -1,0 +1,82 @@
+test_extraction_and_newest_reconciliation (test_advisor_reports.TestMetricAggregation.test_extraction_and_newest_reconciliation) ... ok
+test_inventory_metrics (test_advisor_reports.TestMetricAggregation.test_inventory_metrics) ... ok
+test_missing_sources_reported_as_not_available (test_advisor_reports.TestMetricAggregation.test_missing_sources_reported_as_not_available) ... ok
+test_cli_end_to_end (test_advisor_reports.TestRenderers.test_cli_end_to_end) ... ERROR
+test_clipboard_copy_never_raises (test_advisor_reports.TestRenderers.test_clipboard_copy_never_raises) ... ok
+test_png_reports_created_when_pillow_available (test_advisor_reports.TestRenderers.test_png_reports_created_when_pillow_available) ... ok
+test_png_reports_degrade_gracefully_without_pillow (test_advisor_reports.TestRenderers.test_png_reports_degrade_gracefully_without_pillow) ... skipped 'Pillow installed; graceful-degradation path not applicable'
+test_html_report_is_sanitized_and_self_contained (test_advisor_reports.TestSanitization.test_html_report_is_sanitized_and_self_contained) ... ok
+test_sanitize_redacts_paths_users_hashes_urls (test_advisor_reports.TestSanitization.test_sanitize_redacts_paths_users_hashes_urls) ... ok
+test_text_report_excludes_filenames_by_default (test_advisor_reports.TestSanitization.test_text_report_excludes_filenames_by_default) ... ok
+[1/1] Extract: report.pdf
+[1/1] Extract: report.pdf
+test_batch_preserves_registry_id_and_resumes_by_hash (test_extract_text.TextExtractionTests.test_batch_preserves_registry_id_and_resumes_by_hash) ... ok
+[1/2] Extract: a-bad.pdf
+[2/2] Extract: z-good.pdf
+test_corrupt_pdf_is_reported_and_does_not_stop_batch (test_extract_text.TextExtractionTests.test_corrupt_pdf_is_reported_and_does_not_stop_batch) ... ok
+test_extracts_page_mapped_text_sections_and_explicit_printed_page (test_extract_text.TextExtractionTests.test_extracts_page_mapped_text_sections_and_explicit_printed_page) ... ok
+[1/2] Extract: copy-a.pdf
+[2/2] Extract: nested/copy-b.pdf
+test_identical_pdf_copies_get_separate_page_records (test_extract_text.TextExtractionTests.test_identical_pdf_copies_get_separate_page_records) ... ok
+test_image_only_blank_page_is_candidate_not_verified_ocr (test_extract_text.TextExtractionTests.test_image_only_blank_page_is_candidate_not_verified_ocr) ... ok
+[1/1] Extract: report.pdf
+test_input_pdf_is_never_modified (test_extract_text.TextExtractionTests.test_input_pdf_is_never_modified) ... ok
+test_refuses_output_inside_source_and_nonempty_without_resume (test_extract_text.TextExtractionTests.test_refuses_output_inside_source_and_nonempty_without_resume) ... ok
+test_candidate_parsing_is_conservative (test_inventory.InventoryTests.test_candidate_parsing_is_conservative) ... ok
+test_corrupt_pdf_is_reported_without_stopping (test_inventory.InventoryTests.test_corrupt_pdf_is_reported_without_stopping) ... ok
+test_encrypted_pdf_is_flagged (test_inventory.InventoryTests.test_encrypted_pdf_is_flagged) ... ok
+[1/1] Inventory: CBE Annual Report 2023-24.pdf
+test_manifest_requires_explicit_filename_and_matches_exact_basename (test_inventory.InventoryTests.test_manifest_requires_explicit_filename_and_matches_exact_basename) ... ok
+[1/3] Inventory: copy.pdf
+[2/3] Inventory: nested\CBE 2023-24 report.pdf
+[3/3] Inventory: notes.txt
+test_non_pdf_and_duplicate_files_are_inventoried (test_inventory.InventoryTests.test_non_pdf_and_duplicate_files_are_inventoried) ... ok
+test_output_inside_source_is_rejected (test_inventory.InventoryTests.test_output_inside_source_is_rejected) ... ok
+[1/1] Inventory: CBE 2023-24.pdf
+[1/1] Inventory: CBE 2023-24.pdf
+test_rerun_is_idempotent_for_registry_rows (test_inventory.InventoryTests.test_rerun_is_idempotent_for_registry_rows) ... ok
+test_unicode_filename_is_retained_and_candidate_is_not_verified (test_inventory.InventoryTests.test_unicode_filename_is_retained_and_candidate_is_not_verified) ... ok
+test_valid_pdf_metadata_and_ocr_estimate (test_inventory.InventoryTests.test_valid_pdf_metadata_and_ocr_estimate) ... ok
+test_zero_byte_and_html_error_page_are_invalid_pdfs (test_inventory.InventoryTests.test_zero_byte_and_html_error_page_are_invalid_pdfs) ... ok
+test_changed_file (test_reconcile_registry.ReconcileRegistryTests.test_changed_file) ... ok
+test_matched_file (test_reconcile_registry.ReconcileRegistryTests.test_matched_file) ... ok
+test_missing_file (test_reconcile_registry.ReconcileRegistryTests.test_missing_file) ... ok
+test_missing_required_column (test_reconcile_registry.ReconcileRegistryTests.test_missing_required_column) ... ok
+test_nested_path (test_reconcile_registry.ReconcileRegistryTests.test_nested_path) ... ok
+test_official_inventory_match_checks_path_and_hash (test_reconcile_registry.ReconcileRegistryTests.test_official_inventory_match_checks_path_and_hash) ... ok
+test_output_files_created (test_reconcile_registry.ReconcileRegistryTests.test_output_files_created) ... ok
+test_path_traversal_blocked (test_reconcile_registry.ReconcileRegistryTests.test_path_traversal_blocked) ... ok
+test_rejects_output_inside_document_tree (test_reconcile_registry.ReconcileRegistryTests.test_rejects_output_inside_document_tree) ... ok
+test_windows_style_path (test_reconcile_registry.ReconcileRegistryTests.test_windows_style_path) ... ok
+test_apostrophe_thousands_separator (test_table_extract.TestAmountParsing.test_apostrophe_thousands_separator) ... ok
+test_dash_is_missing_not_zero (test_table_extract.TestAmountParsing.test_dash_is_missing_not_zero) ... ok
+test_nil_word_is_missing (test_table_extract.TestAmountParsing.test_nil_word_is_missing) ... ok
+test_parentheses_negative (test_table_extract.TestAmountParsing.test_parentheses_negative) ... ok
+test_plain_amount (test_table_extract.TestAmountParsing.test_plain_amount) ... ok
+test_trailing_minus_is_negative (test_table_extract.TestAmountParsing.test_trailing_minus_is_negative) ... ok
+test_unrecognized_token_keeps_raw (test_table_extract.TestAmountParsing.test_unrecognized_token_keeps_raw) ... ok
+test_zero_is_a_genuine_zero (test_table_extract.TestAmountParsing.test_zero_is_a_genuine_zero) ... ok
+test_empty_gold_produces_zeroed_metrics (test_table_extract.TestGoldPageEvaluation.test_empty_gold_produces_zeroed_metrics) ... ok
+test_evaluation_metrics (test_table_extract.TestGoldPageEvaluation.test_evaluation_metrics) ... ok
+test_clean_error_when_pdfplumber_missing (test_table_extract.TestPdfplumberGate.test_clean_error_when_pdfplumber_missing) ... ok
+test_currency_detection (test_table_extract.TestUnitAndNotes.test_currency_detection) ... ok
+test_note_references (test_table_extract.TestUnitAndNotes.test_note_references) ... ok
+test_unit_detection (test_table_extract.TestUnitAndNotes.test_unit_detection) ... ok
+
+======================================================================
+ERROR: test_cli_end_to_end (test_advisor_reports.TestRenderers.test_cli_end_to_end)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\a\finsight-ethiopia\finsight-ethiopia\data_factory\tests\test_advisor_reports.py", line 263, in test_cli_end_to_end
+    "--inventory", str(self.make_inventory()),
+                       ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\finsight-ethiopia\finsight-ethiopia\data_factory\tests\test_advisor_reports.py", line 36, in make_inventory
+    folder.mkdir()
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileExistsError: [WinError 183] Cannot create a file when that file already exists: 'C:\\Users\\runneradmin\\AppData\\Local\\Temp\\tmpyk5rtk1_\\inventory'
+
+----------------------------------------------------------------------
+Ran 51 tests in 0.551s
+
+FAILED (errors=1, skipped=1)
