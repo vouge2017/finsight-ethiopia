@@ -9,10 +9,12 @@ import csv
 import hashlib
 import json
 import os
+import sys
 import unittest
 from pathlib import Path
 
-import advisor_reports as ar
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import advisor_reports as ar  # noqa: E402
 
 
 def sha(text: str) -> str:
