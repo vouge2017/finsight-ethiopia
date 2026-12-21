@@ -33,7 +33,8 @@ class AdvisorReportTestBase(unittest.TestCase):
 
     def make_inventory(self) -> Path:
         folder = self.base / "inventory"
-        folder.mkdir()
+        # exist_ok: setUp may already have built this fixture for the same test
+        folder.mkdir(exist_ok=True)
         rows = [
             {"relative_path": "a.pdf", "sha256": sha("a"), "pdf_status": "valid", "encrypted": "False",
              "page_count": "10", "pages_with_text": "10", "ocr_assessment": "native_text_available"},
@@ -85,7 +86,7 @@ class AdvisorReportTestBase(unittest.TestCase):
 
     def make_extraction(self) -> Path:
         folder = self.base / "extraction"
-        folder.mkdir()
+        folder.mkdir(exist_ok=True)
         (folder / "extraction_summary.json").write_text(json.dumps({
             "pdf_files_found": 5, "documents_extracted_this_run": 5,
             "documents_skipped_on_resume": 0,
