@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Task Board
 
-Updated: 2026-12-21 UTC. Founder reports a prepared D:\FinSight workspace, 18 folders, an approximately 200-report collection and preliminary inventory/copy CSVs. These local inputs are not accessible here; actual counts and PDF quality remain unknown. Status labels reflect observed progress, not aspiration.
+Updated: 2026-12-19 UTC. Founder reports a prepared D:\FinSight workspace, 18 folders, an approximately 200-report collection and preliminary inventory/copy CSVs. These local inputs are not accessible here; actual counts and PDF quality remain unknown. Status labels reflect observed progress, not aspiration.
 
 **Status vocabulary:** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTED` · `REVIEW_REQUIRED` · `ACCEPTED` · `RELEASED` · `DEFERRED`. Existing historic rows may retain legacy labels pending reconciliation.
 
@@ -101,7 +101,7 @@ Updated: 2026-12-21 UTC. Founder reports a prepared D:\FinSight workspace, 18 fo
 - **Merge corruption repair (this session):** Fixed git merge artifacts (branch names embedded as literal text) in `js/app.js`, `index.html`, `PROJECT_STATUS.md`, `TASK_BOARD.md`, `data_factory/README.md`, `FOUNDER_OPERATING_GUIDE.md`, and both `.bat` launchers. Restored correct function placement for `renderCampaignCase()`.
 - **Verification:** 66 JS test groups pass; 25 Python DF-01/02/reconcile tests pass (pypdf in venv); dataset regression check passes (262 observations, 30 sources, 10 institutions). All synthetic/fixture-based — no real PDFs processed, no native-Windows testing performed.
 
-## Update — 2026-12-21
+## Update — 2026-12-19
 
 PRs #9–#15 are merged. `origin/main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; no PR was open at latest check. PR #12 merged despite failed Tests checks; PR #11 Tests (two jobs) and GitGuardian passed. PR #14 and #15 both delivered the unified launcher/reconciliation work; their duplicate implementation was subsequently in main.
 

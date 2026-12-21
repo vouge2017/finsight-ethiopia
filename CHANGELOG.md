@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-21 — Data Factory pilot hardening (working branch)
+## 2026-12-19 — Data Factory pilot hardening (working branch)
 
 - Improved read-only preliminary registry reconciliation with GUI folder/file selection, DF-01 SHA-256/path comparison, traversal safeguards, and source/output separation.
 - Added synthetic tests for official hash mismatch and output-under-source rejection.

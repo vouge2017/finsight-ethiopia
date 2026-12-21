@@ -1,6 +1,6 @@
 # PDF table extraction evaluation — EXT-002 / EXT-007
 
-**Status:** candidate assessment only; no table library adopted. Updated 2026-12-21.
+**Status:** candidate assessment only; no table library adopted. Updated 2026-12-19.
 
 ## Candidate: pdfplumber
 

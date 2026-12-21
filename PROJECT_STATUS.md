@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-21 UTC · `main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; PRs #9–#15 are merged. The unified Windows Data Factory launcher and preliminary-registry adapter are now in main. Local Data Factory test improvements were made on the Arena branch after that main commit; native Windows and founder-PDF runs remain unverified.
+Last verified: 2026-12-19 UTC · `main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; PRs #9–#15 are merged. The unified Windows Data Factory launcher and preliminary-registry adapter are now in main. Local Data Factory test improvements were made on the Arena branch after that main commit; native Windows and founder-PDF runs remain unverified.
 
 ## Executive status
 
@@ -89,7 +89,7 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 Update after each substantial accepted task. Record factual state, dated commit, test output, limitations, and next executable task. Do not infer completion from a previous conversation or a placeholder file.
 
 
-## Update — 2026-12-21 local Data Factory hardening
+## Update — 2026-12-19 local Data Factory hardening
 
 - Updated preliminary registry reconciliation: interactive picker mode, official DF-01 path/hash cross-check, absolute/traversal path blocking, and rejection of report output inside the source collection. Added two synthetic regression tests.
 - DF-01 and DF-02 now show sequential per-file console progress; extraction isolates file failures and uses atomic temp files beside the selected outputs.

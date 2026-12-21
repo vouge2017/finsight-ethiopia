@@ -1,7 +1,7 @@
 # FinSight Ethiopia — Founder Operating Guide
 
 **Audience:** founder/advisor using Windows 10/11
-**Last checked:** 2026-12-21 UTC · repository main `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`
+**Last checked:** 2026-12-19 UTC · repository main `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`
 **Important:** the founder reports a local workspace, 18 folders, an approximately 200-report collection and preliminary acquisition CSVs. Those files are not accessible to this repository session; counts, readability and processing remain unverified. Outputs are not a financial audit/review.
 
 ## 1. Download a project version
