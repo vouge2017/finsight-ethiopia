@@ -1,0 +1,10 @@
+# EXT-002 optional table-extraction candidate dependency.
+#
+# License note (assessed 2026-12, see docs/architecture/PDF_TABLE_EXTRACTION_EVALUATION.md):
+#   - pdfplumber is MIT-licensed (PyPI license classifier; GitHub license API for
+#     jsvine/pdfplumber and pdfminer/pdfminer.six).
+#   - Deliberately NOT added to the default requirements.txt. Install only when
+#     running the EXT-002 prototype:  pip install -r data_factory/requirements-table.txt
+#   - Pinned versions and full transitive-dependency license review are required
+#     before any production adoption. No accuracy claims are made.
+pdfplumber>=0.11,<0.12

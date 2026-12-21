@@ -21,3 +21,31 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r data_factory/requirements.txt
       - run: python -m unittest discover -s data_factory/tests -v
+
+  # Native Windows verification of the Python Data Factory tools and their
+  # dependency set, on the founder's Python line (3.12). This exercises the
+  # real Python modules and the launcher's declared dependencies on Windows.
+  # It does NOT click through the interactive .bat menu; that remains a
+  # founder-side pilot step and is never claimed as verified here.
+  windows-python-tools:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install declared Data Factory dependencies
+        run: python -m pip install -r data_factory/requirements.txt
+      - name: Byte-compile all Data Factory modules
+        run: python -m py_compile data_factory/inventory.py data_factory/extract_text.py data_factory/reconcile_registry.py data_factory/advisor_reports.py data_factory/table_extract.py data_factory/evaluate_gold_pages.py
+      - name: Run the Python test suite on Windows
+        run: python -m unittest discover -s data_factory/tests -v
+      - name: Launcher static checks (PowerShell)
+        shell: pwsh
+        run: |
+          $bat = Get-Content data_factory/START_FINSIGHT_DATA_FACTORY.bat -Raw
+          if ($bat -notmatch 'where py') { Write-Error 'launcher lost py detection'; exit 1 }
+          if ($bat -notmatch 'where python') { Write-Error 'launcher lost python fallback'; exit 1 }
+          if ($bat -notmatch 'advisor_reports\.py') { Write-Error 'launcher lost advisor reports entry'; exit 1 }
+          if ($bat -notmatch 'reconcile_registry\.py') { Write-Error 'launcher lost reconciliation entry'; exit 1 }
+          Write-Host 'Launcher static checks passed (menu behavior itself remains a founder pilot step).'
