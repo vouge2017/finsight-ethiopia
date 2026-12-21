@@ -138,6 +138,17 @@ Share the repository URL and ask the agent to read, in order: `AGENTS.md`, `MAST
 - **Resume output:** use `--resume` only with the original output folder and same source. Use a new dated output folder for a separate run.
 - **App not showing changes:** hard refresh (Ctrl+F5), confirm correct extracted project folder, or use the local server command above.
 
-## 11. Not yet available
+## 11. Share sanitized summaries with your AI advisor
+
+Your advisory platform accepts pasted text and PNG/JPG images but not CSV/JSON/TXT uploads. The unified launcher now includes **option 6 — Advisor Reports**, built exactly for this:
+
+1. After running inventory/extraction/reconciliation, open the launcher and choose **6**.
+2. Pick what to generate: clipboard text, terminal text, PNG summary, paginated PNG coverage reports, paginated PNG error summaries, a local HTML page, or everything at once.
+3. The default output folder is `D:\FinSight\18_Advisor_Reports`.
+4. Paste the clipboard text into your advisor, or attach the generated PNG files. For long reports, open the HTML file in your browser and capture screenshots.
+
+The summaries are sanitized by design: no paths, no user names, no file names, no hashes, no URLs, no document text — only counts of documents, pages, errors, and coverage. Reports say `NOT_AVAILABLE` for anything not yet measured rather than guessing. They never contain financial figures, and successful processing is never presented as financial verification.
+
+## 12. Not yet available
 
 Native Windows acceptance of DF-01/02; processing of the founder's reported collection; table extraction, OCR, narrative search index, financial review queue, approved canonical publishing; local AI; professional PPTX/XLSX generation; research publication center; customer research request intake; user accounts; commercial APIs/subscriptions; public GitHub Pages deployment. No founder PDF collection has been accessed or processed by this session.

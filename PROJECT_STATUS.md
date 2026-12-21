@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · `main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; PRs #9–#15 are merged. The unified Windows Data Factory launcher and preliminary-registry adapter are now in main. Local Data Factory test improvements were made on the Arena branch after that main commit; native Windows and founder-PDF runs remain unverified.
+Last verified: 2026-12-21 UTC · `main` is `b04de770` (PR #16 merge). PR #17 is open and CI-green (ubuntu Python 3.11 and native windows-latest Python 3.12; 51 Python tests, 1 expected skip) with DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, and the native Windows CI job. PR #14 and #15 were verified as duplicate identical merges (both closed, nothing lost). Founder-PDF processing and the launcher's interactive menu remain unverified (founder pilot steps).
 
 ## Executive status
 
@@ -21,7 +21,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Current implementation test results | 66 JavaScript groups; 27 Python Data Factory tests; dataset regression passes. Synthetic fixtures; no real PDFs. |
+| Current implementation test results | 66 JavaScript groups; 51 Python Data Factory tests (27 prior + 24 new DF-REPORT-001/EXT-002 synthetic tests, run in CI); dataset regression passes. Synthetic fixtures; no real PDFs. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -76,6 +76,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | DF-WIN-001 Data Factory Windows launcher | IMPLEMENTED / SYNTHETIC-TESTED / WINDOWS-REVIEW-PENDING | Unified menu supports inventory, native text, preliminary reconciliation, folder opening, tests; Python fallback and project venv. Native Windows/Python 3.12.10 remains untested.
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | READY FOR FOUNDER PILOT / REVIEW_REQUIRED | Founder reports a local collection and workspace; pick five representative reports into `03_Pilot_Documents`; real run and gold references remain pending |
+| DF-REPORT-001 advisor and developer reports | IMPLEMENTED / SYNTHETIC-TESTED / REVIEW_REQUIRED | Sanitized clipboard/terminal/PNG/HTML summaries from existing Data Factory outputs; unified-launcher option 6; aggregate-only sharing contract; default output `D:\FinSight\18_Advisor_Reports` | Founder review of the sanitization contract; first real pilot run; PNG rendering requires the newly declared Pillow dependency |
+| EXT-002 financial table extraction | PROTOTYPE / SYNTHETIC-TESTED / REVIEW_REQUIRED | `table_extract.py` candidate extractor (optional pdfplumber, MIT, isolated in requirements-table.txt) plus `evaluate_gold_pages.py` metric workflow; dash-vs-zero, negatives, units, note references tested on synthetic fixtures | Founder-run extraction on the five pilot reports; reviewed gold-page annotations; measured metrics before any accuracy statement; no canonical writes |
 
 ## Immediate blockers
 

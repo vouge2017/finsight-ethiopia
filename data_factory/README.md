@@ -155,3 +155,39 @@ python -m unittest discover -s data_factory\tests -v
 ```
 
 (Use `py -3` instead of `python` if the Python launcher is installed and `python` is not on PATH.)
+
+## 14. DF-REPORT-001 advisor and developer reports
+
+The unified launcher's **option 6** creates sanitized summaries of your Data Factory outputs for your AI advisor platform (which accepts pasted text and PNG/JPG images, but not CSV/JSON/TXT files).
+
+What it can produce:
+
+1. Sanitized summary copied to the clipboard (works even if PNG generation is unavailable).
+2. Sanitized summary shown in the terminal.
+3. PNG summary report.
+4. Paginated PNG coverage reports.
+5. Paginated PNG processing-error summaries.
+6. A self-contained local HTML report (open in a browser and capture screenshots).
+7. All of the above plus opening the output folder.
+
+Command-line form:
+
+```bat
+data_factory\advisor_reports.py --inventory "D:\FinSight\04_Document_Inventory\pilot-YYYYMMDD" --extraction "D:\FinSight\05_Extracted_Text\pilot-YYYYMMDD" --output "D:\FinSight\18_Advisor_Reports"
+```
+
+Any combination of `--inventory`, `--extraction`, `--reconciliation`, and `--preliminary` is accepted; sources you have not produced yet are reported as `NOT_AVAILABLE`, never guessed.
+
+**Sanitization contract (always applied):** no absolute paths, no Windows user names, no file names, no SHA-256 hashes, no URLs, no secrets, no raw document text. Error details become sanitized category codes and counts. Institution/period detail is aggregate-only and requires the explicit `--include-reviewed-summaries` flag. The reports contain counts of documents, pages, errors, and coverage — never financial figures. Successful processing is never presented as financial verification.
+
+**PNG dependency:** PNG rendering uses Pillow, now declared in `requirements.txt` (permissive HPND license; justification in the file). Without Pillow the clipboard, terminal, and HTML outputs remain fully available and the launcher explains what to do.
+
+## 15. EXT-002 financial table candidates (prototype)
+
+`table_extract.py` produces structured financial-table **candidates** (never canonical data, never approved values) from born-digital PDFs:
+
+- Handles parentheses and trailing minus as negative amounts; distinguishes genuine zeros from dashes/blanks (missing, never zero).
+- Detects ETB / ETB thousands / ETB millions unit statements and explicit note references.
+- Preserves source document ID, PDF page, row label, column heading, raw token, raw numeric value, unit, normalized value where justified, and warnings — as JSON and CSV.
+
+pdfplumber is an **optional** dependency (MIT-licensed) isolated in `requirements-table.txt`; it is deliberately not installed by default. After extraction, `evaluate_gold_pages.py` compares candidates against reviewer-annotated gold pages (`gold_pages/annotation_template.csv` format) and reports measured metrics: table detection, row identification, period-column association, numeric transcription, unit recognition, page correctness, missing values, false extractions, and a human-correction-effort proxy. **No accuracy claim may be made for real reports until founder-supplied real-document gold pages have been evaluated.**
