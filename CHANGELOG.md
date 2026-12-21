@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 — DF-REPORT-001 advisor reports and EXT-002 candidate prototype (PR #16)
+
+- Added DF-REPORT-001: sanitized advisor/developer summaries (clipboard independent of PNG, terminal, PNG summary, paginated PNG coverage and error reports, self-contained HTML, open-folder) integrated as unified-launcher menu option 6. Default output D:\FinSight\18_Advisor_Reports. Aggregate-only sanitization; NOT_AVAILABLE for unmeasured metrics; processing is never presented as financial verification.
+- Declared Pillow for PNG rendering (permissive HPND license, justified in requirements.txt); clipboard/terminal/HTML degrade gracefully without it.
+- Added EXT-002 lightweight financial-table candidate prototype (optional, MIT-licensed pdfplumber via requirements-table.txt): parentheses/trailing-minus negatives, dash-vs-zero distinction, ETB unit detection, note references; JSON/CSV candidates with page/row/column evidence; candidates are never promoted to canonical data.
+- Added gold-page evaluation workflow computing detection, row, period-association, transcription, unit, missing/false-extraction and correction-effort metrics against reviewer-annotated pages only.
+- Added a native windows-latest CI job (Python 3.12, matching the founder's line): byte-compiles all Data Factory modules, runs the Python suite on Windows, and statically checks the launcher's Python fallback and menu entries. The interactive .bat menu itself remains a founder pilot step and is not claimed as verified.
+- 24 new synthetic-fixture tests (advisor aggregation/sanitization/renderers/CLI; amount/unit/note parsing; gold evaluation; pdfplumber gate). No real PDFs were accessed, processed, or claimed.
+
 ## 2026-12-19 — Data Factory pilot hardening (working branch)
 
 - Improved read-only preliminary registry reconciliation with GUI folder/file selection, DF-01 SHA-256/path comparison, traversal safeguards, and source/output separation.

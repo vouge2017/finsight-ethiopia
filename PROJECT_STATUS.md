@@ -21,7 +21,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Current implementation test results | 66 JavaScript groups; 27 Python Data Factory tests; dataset regression passes. Synthetic fixtures; no real PDFs. |
+| Current implementation test results | 66 JavaScript groups; 51 Python Data Factory tests (27 prior + 24 new DF-REPORT-001/EXT-002 synthetic tests, run in CI); dataset regression passes. Synthetic fixtures; no real PDFs. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -76,6 +76,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 | DF-WIN-001 Data Factory Windows launcher | IMPLEMENTED / SYNTHETIC-TESTED / WINDOWS-REVIEW-PENDING | Unified menu supports inventory, native text, preliminary reconciliation, folder opening, tests; Python fallback and project venv. Native Windows/Python 3.12.10 remains untested.
 | OSS-001 Hire-Your-McK assessment | REVIEW_REQUIRED | Report committed/pushed at `db573e1`; founder/advisor review before any code adoption |
 | EXT-007 five-document extraction pilot | READY FOR FOUNDER PILOT / REVIEW_REQUIRED | Founder reports a local collection and workspace; pick five representative reports into `03_Pilot_Documents`; real run and gold references remain pending |
+| DF-REPORT-001 advisor and developer reports | IMPLEMENTED / SYNTHETIC-TESTED / REVIEW_REQUIRED | Sanitized clipboard/terminal/PNG/HTML summaries from existing Data Factory outputs; unified-launcher option 6; aggregate-only sharing contract; default output `D:\FinSight\18_Advisor_Reports` | Founder review of the sanitization contract; first real pilot run; PNG rendering requires the newly declared Pillow dependency |
+| EXT-002 financial table extraction | PROTOTYPE / SYNTHETIC-TESTED / REVIEW_REQUIRED | `table_extract.py` candidate extractor (optional pdfplumber, MIT, isolated in requirements-table.txt) plus `evaluate_gold_pages.py` metric workflow; dash-vs-zero, negatives, units, note references tested on synthetic fixtures | Founder-run extraction on the five pilot reports; reviewed gold-page annotations; measured metrics before any accuracy statement; no canonical writes |
 
 ## Immediate blockers
 

@@ -28,6 +28,7 @@ Updated: 2026-12-19 UTC. Founder reports a prepared D:\FinSight workspace, 18 fo
 | EXT-003 | Selective OCR | TODO | Only image pages processed; confidence and review warnings retained. |
 | VAL-001 | Financial standardization and validation | IN_PROGRESS / existing validator | Preserve raw/normalized values, nulls, statement basis, restatements, and warnings. |
 | VAL-008 | Human review workflow | TODO | Side-by-side source/evidence review and auditable approve/correct/reject history. |
+| DF-REPORT-001 | Advisor/developer report generator (clipboard, terminal, PNG, HTML) | IMPLEMENTED / SYNTHETIC-TESTED / REVIEW_REQUIRED | DF-01/DF-02/reconciliation outputs | Sanitized aggregate-only summaries; clipboard independent of PNG; NOT_AVAILABLE for unmeasured metrics; launcher option 6; PNG needs declared Pillow. | Founder reviews sanitization contract; run after the five-report pilot; never presents processing as financial verification |
 | EXT-007 | Five-document evaluation pilot | READY FOR LOCAL PILOT / REVIEW_REQUIRED | Founder reports local reports and workspace prepared; select five representative reports. Need reviewed gold references and measured accuracy/review effort; no real PDFs processed by repository session. |
 
 ## P1 — AI and customer validation
@@ -108,6 +109,10 @@ PRs #9–#15 are merged. `origin/main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560
 This working branch adds reconciliation hardening and founder guidance: official inventory SHA-256 comparison; path traversal and output-under-source safeguards; picker mode; install consent; synthetic regressions. Validation: 66 JS test groups, 27 Python tests, dataset regression PASS, Python compile and whitespace checks PASS. No Windows or real PDF tests.
 
 Founder reports D:\\FinSight preparation, 18 folders, approximately 200 reports and preliminary CSV/JSON artifacts. This is founder-reported state only; exact counts, document identities and readability are unknown until the local pilot results are reviewed.
+
+## Update — 2026-12-21
+
+PR #14 and PR #15 were both merged to main within 25 seconds of each other with identical implementations (same file set and diff counts); both are closed, no unique changes were lost, and nothing needs closing. PR #16 remains open and now also carries: DF-REPORT-001 advisor reports (launcher option 6), the EXT-002 table-candidate prototype with the gold-page evaluation workflow, 24 new synthetic-fixture Python tests, a declared Pillow dependency for PNG rendering (license justified in-file), an optional pdfplumber extra (requirements-table.txt), and a native windows-latest CI job for the Python tools. PR #14 was previously misreported as an unmerged draft; verification shows it merged. No real PDFs were accessed; no canonical data changed.
 
 ## Task completion record
 

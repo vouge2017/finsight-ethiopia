@@ -109,17 +109,19 @@ echo   2. Native Text Extraction (extract page text from PDFs)
 echo   3. Reconcile Preliminary Registry (compare CSV with inventory)
 echo   4. Open Output Folder
 echo   5. Run Tests (verify installation)
+echo   6. Advisor Reports (sanitized summaries for your AI advisor)
 echo   0. Exit
 echo.
-set /p "FS_CHOICE=Enter your choice [0-5]: "
+set /p "FS_CHOICE=Enter your choice [0-6]: "
 
 if "%FS_CHOICE%"=="1" goto inventory
 if "%FS_CHOICE%"=="2" goto extract
 if "%FS_CHOICE%"=="3" goto reconcile
 if "%FS_CHOICE%"=="4" goto openfolder
 if "%FS_CHOICE%"=="5" goto runtests
+if "%FS_CHOICE%"=="6" goto advisor
 if "%FS_CHOICE%"=="0" goto exit
-echo [Invalid choice. Please enter 0-5.]
+echo [Invalid choice. Please enter 0-6.]
 pause
 goto menu
 
@@ -226,6 +228,53 @@ echo.
 echo [OK] All tests passed.
 pause
 goto menu
+
+
+:advisor
+cls
+echo ============================================================
+echo   Advisor and Developer Reports (DF-REPORT-001)
+echo ============================================================
+echo.
+echo Creates sanitized summaries of your Data Factory results that you
+echo can paste or attach to your AI advisor (which accepts text and PNG
+echo images, but not CSV/JSON/TXT files).
+echo.
+echo Nothing leaves your computer. Summaries contain no paths, no user
+echo names, no file names, no hashes and no URLs. Counts of documents,
+echo pages, errors and coverage only - never financial figures.
+echo.
+echo   1. Copy sanitized summary to clipboard
+echo   2. Show sanitized summary in this window
+echo   3. Generate PNG summary report
+echo   4. Generate paginated PNG coverage reports
+echo   5. Generate paginated PNG processing-error summaries
+echo   6. Generate local HTML report
+echo   7. Generate everything, copy to clipboard, open the folder
+echo   8. Open the advisor reports output folder
+echo   0. Back to main menu
+echo.
+echo You will be asked which outputs to include (inventory,
+echo extraction, reconciliation, preliminary registry). Skip any you
+echo have not produced yet - they are reported as NOT_AVAILABLE.
+echo.
+set /p "FS_A=Enter your choice [0-8]: "
+if "%FS_A%"=="" goto advisor
+if "%FS_A%"=="0" goto menu
+if "%FS_A%"=="8" (
+  "%FS_PY%" "data_factory\advisor_reports.py" --open-folder
+  pause
+  goto advisor
+)
+"%FS_PY%" "data_factory\advisor_reports.py" --menu-action %FS_A% --pick
+if errorlevel 1 (
+  echo.
+  echo [NOTE] The report finished with warnings - read the messages above.
+)
+echo.
+echo Reports are saved to D:\FinSight\18_Advisor_Reports by default
+pause
+goto advisor
 
 :exit
 echo.
