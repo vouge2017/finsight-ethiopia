@@ -521,6 +521,12 @@ def render_png_reports(
         return out
 
     def draw_pages(file_prefix: str, title: str, blocks: list[tuple[str, list[str]]]) -> list[Path]:
+
+        def png_safe(value: str) -> str:
+            # The bitmap fallback font cannot render typographic dashes; keep
+            # PNG text renderable on every platform.
+            return value.replace("\u2014", "-").replace("\u2013", "-")
+
         pages_blocks: list[list[tuple[str, list[str]]]] = [[]]
         used = 0
         max_lines = 34
@@ -538,19 +544,19 @@ def render_png_reports(
             image = Image.new("RGB", (width, max(height, 320)), "#f4f6fa")
             draw = ImageDraw.Draw(image)
             draw.rectangle([0, 0, width, 56], fill="#0e5fd8")
-            draw.text((margin_x, 12), "FinSight Ethiopia — Data Factory", font=head_font, fill="#ffffff")
-            draw.text((margin_x, 32), title, font=body_font, fill="#dbe7ff")
+            draw.text((margin_x, 12), png_safe("FinSight Ethiopia — Data Factory"), font=head_font, fill="#ffffff")
+            draw.text((margin_x, 32), png_safe(title), font=body_font, fill="#dbe7ff")
             draw.text((width - 150, 32), f"Page {index} of {total}", font=body_font, fill="#dbe7ff")
             y = top
             for block_title_, lines in page:
-                draw.text((margin_x, y), block_title_, font=head_font, fill="#0e5fd8")
+                draw.text((margin_x, y), png_safe(block_title_), font=head_font, fill="#0e5fd8")
                 draw.line([margin_x, y + 18, width - margin_x, y + 18], fill="#c9d4e4", width=1)
                 y += line_h + 4
                 for line in lines:
-                    draw.text((margin_x, y), sanitize_text(line), font=body_font, fill="#0f1b2d")
+                    draw.text((margin_x, y), png_safe(sanitize_text(line)), font=body_font, fill="#0f1b2d")
                     y += line_h
                 y += 8
-            draw.text((margin_x, height - 28), DISCLAIMER[:120], font=body_font, fill="#7a8699")
+            draw.text((margin_x, height - 28), png_safe(DISCLAIMER[:120]), font=body_font, fill="#7a8699")
             target = out_dir / f"{file_prefix}_p{index}.png" if total > 1 else out_dir / f"{file_prefix}.png"
             image.save(target, "PNG")
             files.append(target)
@@ -570,20 +576,22 @@ def render_png_reports(
         if "coverage" in title.casefold() or "Pages and native-text" in title
     ]
     if "coverage" in kinds:
+        coverage_fallback = [("Coverage", ["  " + NOT_AVAILABLE + " (no coverage inputs provided)"])]
         files += draw_pages(
             "advisor_coverage",
             "Coverage reports — documents, pages, institutions, periods",
-            coverage_blocks or [("Coverage", ["  " + NOT_AVAILABLE + " (no coverage inputs provided)")]),
+            coverage_blocks or coverage_fallback,
         )
     error_blocks = [
         (title, flatten(rows)) for title, rows in sections
         if "error" in title.casefold() or "reconciliation" in title.casefold()
     ]
     if "errors" in kinds:
+        error_fallback = [("Processing errors", ["  " + NOT_AVAILABLE + " (no error inputs provided)"])]
         files += draw_pages(
             "advisor_errors",
             "Processing error summary — sanitized categories",
-            error_blocks or [("Processing errors", ["  " + NOT_AVAILABLE + " (no error inputs provided)")]),
+            error_blocks or error_fallback,
         )
     return files, []
 
