@@ -245,7 +245,11 @@ def build_outputs(input_dir: Path, output_dir: Path, alias_path: Path | None = N
     aliases = load_aliases(alias_path)
     manifest = read_manifest(manifest_path)
     paths = sorted((p for p in root.rglob("*") if p.is_file()), key=lambda p: p.relative_to(root).as_posix().casefold())
-    rows = [inspect_file(p, root, aliases, manifest) for p in paths]
+    rows = []
+    total_files = len(paths)
+    for index, path in enumerate(paths, start=1):
+        print(f"[{index}/{total_files}] Inventory: {path.relative_to(root)}", flush=True)
+        rows.append(inspect_file(path, root, aliases, manifest))
     hash_paths: dict[str, list[str]] = defaultdict(list)
     for row in rows:
         if row["sha256"]:

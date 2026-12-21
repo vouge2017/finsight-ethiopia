@@ -53,7 +53,7 @@ The `.bat` launcher cannot install Python. It will display an error if neither s
 6. A second chooser asks you to select a **separate output folder**. Do not choose the source folder or a folder inside it. This avoids scanning generated reports on the next run.
 7. The command window displays a summary and the output location. Keep it open until the inventory completes.
 
-Folders and paths with spaces are supported. The scanner reads files locally. It does not upload them to FinSight, GitHub, or an AI provider.
+Folders and paths with spaces are supported. DF-01 and DF-02 print sequential per-file progress; individual PDF failures are recorded without stopping the remaining extraction queue. Atomic extraction temp files are placed beside generated output files, so select the output on your D: workspace if C: space is limited. The scanner reads files locally. It does not upload them to FinSight, GitHub, or an AI provider.
 
 ## 4. Optional command-line workflow
 

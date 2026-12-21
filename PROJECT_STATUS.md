@@ -92,6 +92,7 @@ Update after each substantial accepted task. Record factual state, dated commit,
 ## Update — 2026-12-21 local Data Factory hardening
 
 - Updated preliminary registry reconciliation: interactive picker mode, official DF-01 path/hash cross-check, absolute/traversal path blocking, and rejection of report output inside the source collection. Added two synthetic regression tests.
+- DF-01 and DF-02 now show sequential per-file console progress; extraction isolates file failures and uses atomic temp files beside the selected outputs.
 - Unified launcher now asks before dependency installation and launches reconciliation in picker mode.
 - Founder guide documents the `D:\FinSight` pilot workflow, expected outputs, optional registry reconciliation, resume limitations and sanitization.
 - Validated in this environment: 66 JS groups, 27 Python tests, dataset regression pass, `py_compile` and `git diff --check`. No native Windows or real-PDF run.
