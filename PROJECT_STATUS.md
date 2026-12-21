@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · `main` is `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`; PRs #9–#15 are merged. The unified Windows Data Factory launcher and preliminary-registry adapter are now in main. Local Data Factory test improvements were made on the Arena branch after that main commit; native Windows and founder-PDF runs remain unverified.
+Last verified: 2026-12-21 UTC · `main` is `b04de770` (PR #16 merge). PR #17 is open with DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, and a native Windows CI job. PR #14 and #15 were verified as duplicate identical merges (both closed, nothing lost). Native Windows and founder-PDF runs remain unverified.
 
 ## Executive status
 
