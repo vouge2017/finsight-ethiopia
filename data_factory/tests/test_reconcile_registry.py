@@ -151,6 +151,34 @@ class ReconcileRegistryTests(unittest.TestCase):
         summary = reconcile_registry.reconcile(csv_path, self.docs, self.output)
         self.assertEqual(summary["matched"], 1)
 
+    def test_official_inventory_match_checks_path_and_hash(self):
+        import hashlib
+        content = b"official matched bytes"
+        self.make_file("report.pdf", content)
+        csv_path = self.make_preliminary_csv([{
+            "Document_Number": "PRELIM-7", "File_Name": "report.pdf",
+            "Relative_Path": "report.pdf", "Size_Bytes": str(len(content)),
+            "SHA256": hashlib.sha256(content).hexdigest(),
+            "Copy_Status": "Copied", "Preliminary_Status": "Registered",
+        }])
+        inv = self.base / "official"
+        inv.mkdir()
+        with (inv / "document_registry.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=["relative_path", "sha256"])
+            writer.writeheader()
+            writer.writerow({"relative_path": "report.pdf", "sha256": "0" * 64})
+        summary = reconcile_registry.reconcile(csv_path, self.docs, self.output, inv)
+        report = Path(summary["report_path"]).read_text(encoding="utf-8")
+        self.assertEqual(summary["official_inventory_not_found"], 0)
+        self.assertEqual(summary["official_inventory_matches"], 0)
+        self.assertEqual(summary["official_inventory_hash_mismatches"], 1)
+        self.assertIn("HASH_MISMATCH", report)
+
+    def test_rejects_output_inside_document_tree(self):
+        csv_path = self.make_preliminary_csv([])
+        with self.assertRaisesRegex(ValueError, "outside the document source tree"):
+            reconcile_registry.reconcile(csv_path, self.docs, self.docs / "reports")
+
     def test_output_files_created(self):
         content = b"test"
         self.make_file("test.pdf", content)

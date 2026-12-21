@@ -1,15 +1,16 @@
 # FinSight Ethiopia — Founder Operating Guide
 
 **Audience:** founder/advisor using Windows 10/11
-**Last checked:** 2026-12-19 UTC
-**Important:** this guide describes currently existing local features. It does not imply the 212 reported document candidates have been acquired or processed, or that any output is a financial audit/review.
+**Last checked:** 2026-12-21 UTC · repository main `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e`
+**Important:** the founder reports a local workspace, 18 folders, an approximately 200-report collection and preliminary acquisition CSVs. Those files are not accessible to this repository session; counts, readability and processing remain unverified. Outputs are not a financial audit/review.
 
 ## 1. Download a project version
 
 1. Open <https://github.com/vouge2017/finsight-ethiopia> in a browser.
-2. For the latest approved version, use **main** after the relevant pull request is merged. Open the repository's **Pull requests** page to confirm the PR is merged; do not assume a coding branch is approved.
-3. Choose **Code → Download ZIP**, save it, and extract to a normal user-controlled folder such as `Documents\FinSight`.
-4. Do not extract the project into your PDF source folder. Keep original source documents and private extraction outputs outside public GitHub.
+2. Use **main** after confirming the relevant PRs are merged. The current main version includes the unified Data Factory launcher and preliminary registry reconciliation adapter.
+3. Download **Code → Download ZIP** (direct archive: <https://github.com/vouge2017/finsight-ethiopia/archive/refs/heads/main.zip>), then extract the archive.
+4. Place the extracted software folder at `D:\FinSight\01_Software\finsight-ethiopia-main` if desired (or another user-controlled folder such as `D:\FinSight\Project`). The archive's actual extracted folder may have a GitHub-generated suffix; rename it locally if you prefer. The tools use their own location and separately selected document/output folders; the names need not match.
+5. Do not extract the project into your PDF source folder. Keep original source documents and private extraction outputs outside public GitHub.
 5. The current repository has no GitHub Pages deployment. The site runs locally from the downloaded files; no public production application URL is confirmed.
 
 ## 2. Start the browser application
@@ -37,10 +38,10 @@ To explore the decision-case slice, open **Scenario Simulator** in the left navi
 
 **Recommended: use the unified launcher**
 
-1. Open `data_factory` and double-click **`START_FINSIGHT_DATA_FACTORY.bat`**.
-2. Select **option 1 (Document Inventory)** from the menu.
-3. Choose the root folder containing reports when prompted.
-4. Choose a **separate output folder** (for example `D:\FinSight\04_Document_Inventory`). Never select the source folder or a subfolder as output.
+1. For the pilot, copy five representative report PDFs (not the only originals) into `D:\FinSight\03_Pilot_Documents`. Do not rename or edit the originals just to satisfy the tool.
+2. Open the extracted software folder's `data_factory` subfolder and double-click **`START_FINSIGHT_DATA_FACTORY.bat`**. It detects `py -3` or `python`, creates its `.venv` beside the software, and asks before installing the declared `pypdf` dependency. A per-user Python install is sufficient; administrator access is not requested.
+3. Select **option 1 (Document Inventory)**. The tool opens source/output folder pickers. Select `D:\FinSight\03_Pilot_Documents`, then a new output folder such as `D:\FinSight\04_Document_Inventory\pilot-YYYYMMDD`. Folder names and paths may contain spaces/parentheses. Do not choose the source folder or a subfolder as output.
+4. Processing is sequential. Review the on-screen summary and generated registry/errors before moving to the full collection. The software folder can be elsewhere; no matching folder names are required.
 
 **Alternative: use the individual launcher**
 
@@ -63,8 +64,8 @@ Review `inventory_summary.json` first for totals. `document_registry.csv` lists 
 
 This initial workflow extracts native/selectable text page by page. It does not OCR scans, identify financial tables/values, verify sources, or add anything to the canonical dataset.
 
-1. Open `data_factory` and double-click `run_extract_text.bat`.
-2. Choose the same report folder and then a **new separate output folder**. On first run, you may be asked to approve installation of the already-declared `pypdf` dependency.
+1. After inventory review, open the software folder's `data_factory` subfolder and double-click `START_FINSIGHT_DATA_FACTORY.bat`; choose **option 2 (Native Text Extraction)**. (The individual `run_extract_text.bat` remains available.)
+2. Choose the same five-report pilot source folder and a new, separate output folder such as `D:\FinSight\05_Extracted_Text\pilot-YYYYMMDD`. Use the same inventory's `document_registry.json` with the command-line form below if you need stable registry IDs. The unified launcher creates the project `.venv` and asks before installing `pypdf` if needed.
 3. Optional command-line form, preserving document IDs from DF-01:
 
 ```bat
@@ -75,6 +76,12 @@ data_factory\run_extract_text.bat --input "D:\FinSight\Annual Reports" --output 
 5. Printed page numbers and section labels are candidates only. `no_native_text_ocr_candidate` means review the page; it does not prove a scan needs OCR.
 6. If interrupted, rerun with `--resume` using the same source/output paths. Completed file outputs are skipped only when the hash and relative filename still match. Without `--resume`, a non-empty output directory is refused.
 7. Text outputs may contain complete report content and should be protected like the originals. Do not put PDFs, extracted full text, credentials or sensitive registries into public GitHub or send them to an AI provider without an approved data-handling decision.
+
+The full collection can follow only after reviewing the five-file pilot outputs: inventory the collection into a new dated output folder, review unreadable/encrypted/duplicate/provisional-name cases, then run text extraction into a separate dated folder. Extraction can resume with `--resume` using the same input and output. Do not rerun inventory into a populated output unless explicitly using its documented overwrite option. The extractor is sequential; it isolates PDF errors and does native selectable text only. Temp/atomic files are created beside extracted outputs, so choose an output under the workspace on D: to keep those files there. It does not let you route scratch files to a separate `15_Temporary_Files` folder yet.
+
+### Optional: reconcile the preliminary registration CSV
+
+From the unified menu choose **option 3**, then use the file/folder pickers for `FinSight_Document_List.csv`, the folder containing those registered copies, (optionally) the official DF-01 output folder, and a separate report folder (for example `D:\FinSight\14_Processing_Logs\reconciliation-YYYYMMDD`). This checks expected columns, safely resolves paths under the selected root, recalculates file size/SHA-256 and compares path/hash with official DF-01 when supplied. The report is diagnostic only: preliminary document numbers and copy aliases remain as-is, no canonical IDs are assigned, and no duplicates are deleted. Keep full reports private; the report includes file names/paths and hashes.
 
 Table extraction, OCR, financial candidate extraction, reviewer approval, and canonical publishing are not yet available.
 
@@ -133,4 +140,4 @@ Share the repository URL and ask the agent to read, in order: `AGENTS.md`, `MAST
 
 ## 11. Not yet available
 
-Native Windows acceptance of DF-01/02; processing of the founder's reported 212 candidates; table extraction, OCR, narrative search index, financial review queue, approved canonical publishing; local AI; professional PPTX/XLSX generation; research publication center; customer research request intake; user accounts; commercial APIs/subscriptions; public GitHub Pages deployment. No founder PDF collection has been accessed or processed by this session.
+Native Windows acceptance of DF-01/02; processing of the founder's reported collection; table extraction, OCR, narrative search index, financial review queue, approved canonical publishing; local AI; professional PPTX/XLSX generation; research publication center; customer research request intake; user accounts; commercial APIs/subscriptions; public GitHub Pages deployment. No founder PDF collection has been accessed or processed by this session.
