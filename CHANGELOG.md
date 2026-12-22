@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — Windows launcher startup syntax repair
+
+- Reworked `START_FINSIGHT_DATA_FACTORY.bat` startup/menu routing to avoid nested multi-line `IF (...)` blocks and use labels plus `CHOICE` for selection, preventing cmd.exe parse failures after Python detection.
+- Added static regression tests in Node and the Windows CI PowerShell check for fragile IF blocks and expected CHOICE menu routing.
+- Verified JavaScript tests and dataset regression locally. Native interactive `.bat` execution still requires Windows CI/founder verification.
+
 ## 2026-12-21 — DF-REPORT-001 advisor reports and EXT-002 candidate prototype (PR #17)
 
 - Added DF-REPORT-001: sanitized advisor/developer summaries (clipboard independent of PNG, terminal, PNG summary, paginated PNG coverage and error reports, self-contained HTML, open-folder) integrated as unified-launcher menu option 6. Default output D:\FinSight\18_Advisor_Reports. Aggregate-only sanitization; NOT_AVAILABLE for unmeasured metrics; processing is never presented as financial verification.

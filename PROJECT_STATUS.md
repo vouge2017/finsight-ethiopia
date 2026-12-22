@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-21 UTC · `main` is `b04de770` (PR #16 merge). PR #17 is open and CI-green (ubuntu Python 3.11 and native windows-latest Python 3.12; 51 Python tests, 1 expected skip) with DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, and the native Windows CI job. PR #14 and #15 were verified as duplicate identical merges (both closed, nothing lost). Founder-PDF processing and the launcher's interactive menu remain unverified (founder pilot steps).
+Last verified: 2026-12-19 UTC · `main` is `50ca6a336f56a75784a47e9f14eb755ee3614df5` (PR #17 merge). PR #17's Ubuntu and Windows Python 3.12 jobs and GitGuardian passed. The interactive batch menu itself is only statically tested; the reported cmd.exe parse failure is being repaired on this branch. Founder-PDF processing remains unverified.
 
 ## Executive status
 
@@ -11,17 +11,16 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Item | Verified value |
 |---|---|
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
-| Session branch | arena/e1a3b4c0-finsight-ethiopia |
-| Session branch HEAD at audit | `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e` before local working changes |
-| Latest remote main | `3395b3ca029b74a4e28f8b985c3de7ba1f560b0e` (PR #14 merge; PR #15 also merged immediately before it) |
-| PRs #9–#15 | Merged; #12 Tests checks failed at merge, while #11, #13, #14 and #15 checks passed |
-| Open PRs | None at audit time |
+| Session branch | `arena/e1a3b4c0-finsight-ethiopia` (current task branch; prior HEAD `2d5ad60`) |
+| Latest remote main | `50ca6a336f56a75784a47e9f14eb755ee3614df5` (PR #17 merge) |
+| PRs #9–#17 | Merged; PR #12 Tests checks failed at merge; PR #17 Ubuntu/Windows tests and GitGuardian passed |
+| Open PRs before this fix | None |
 | PR #11 final checks | Tests (two jobs) and GitGuardian passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Current implementation test results | 66 JavaScript groups; 51 Python Data Factory tests (27 prior + 24 new DF-REPORT-001/EXT-002 synthetic tests, run in CI); dataset regression passes. Synthetic fixtures; no real PDFs. |
+| Current implementation test results | 67 JavaScript groups; 51 Python Data Factory tests (one expected skip); dataset regression passes. Synthetic fixtures; no real PDFs. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -90,6 +89,12 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 
 Update after each substantial accepted task. Record factual state, dated commit, test output, limitations, and next executable task. Do not infer completion from a previous conversation or a placeholder file.
 
+
+## Update — 2026-12-19 Windows launcher parse repair
+
+- Replaced nested multi-line batch `IF (...)` blocks with label-based control flow and `CHOICE` menu routing in `START_FINSIGHT_DATA_FACTORY.bat`; this prevents cmd.exe from parsing Python's inline conditional-expression parentheses as batch block syntax.
+- Added a JS static regression check requiring no multi-line IF blocks, block-closing parentheses, valid startup labels, and choice routing.
+- Local tests: 67 JS groups pass; dataset regression passes. Windows workflow will byte-compile/test Python and statically inspect the launcher; no interactive cmd.exe session is available in this workspace.
 
 ## Update — 2026-12-19 local Data Factory hardening
 

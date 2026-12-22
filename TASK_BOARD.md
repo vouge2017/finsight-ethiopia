@@ -110,9 +110,15 @@ This working branch adds reconciliation hardening and founder guidance: official
 
 Founder reports D:\\FinSight preparation, 18 folders, approximately 200 reports and preliminary CSV/JSON artifacts. This is founder-reported state only; exact counts, document identities and readability are unknown until the local pilot results are reviewed.
 
-## Update — 2026-12-21
+## Update — 2026-12-19 — Windows launcher bug report
 
-PR #14 and PR #15 were both merged to main within 25 seconds of each other with identical implementations (same file set and diff counts); both are closed, no unique changes were lost, and nothing needs closing. PR #17 (open; checks green on ubuntu 3.11 and native windows-latest 3.12) carries: DF-REPORT-001 advisor reports (launcher option 6), the EXT-002 table-candidate prototype with the gold-page evaluation workflow, 24 new synthetic-fixture Python tests, a declared Pillow dependency for PNG rendering (license justified in-file), an optional pdfplumber extra (requirements-table.txt), and a native windows-latest CI job for the Python tools. Two CI-found defects were fixed on the branch: an import-breaking bracket-order SyntaxError in the advisor_reports.py PNG fallbacks and non-idempotent test fixtures. The temporary `ci/test-diagnostics` branch holds raw failure output used for diagnosis and can be deleted. PR #14 was previously misreported as an unmerged draft; verification shows it merged. No real PDFs were accessed; no canonical data changed.
+- User reported cmd.exe message `is was unexpected at this time.` immediately after Python detection.
+- Rewriting startup/menu branching to avoid parenthesized multi-line IF blocks, which can misparse parentheses in inline Python expressions; uses labels and CHOICE.
+- Added Node and Windows CI static regression checks. Linux tests pass; Windows job checks Python modules and launcher text patterns but does not execute the interactive batch menu. Native batch execution still needs founder verification.
+
+## Update — current audit, 2026-12-19
+
+PRs #14–#17 are merged; latest main is `50ca6a336f56a75784a47e9f14eb755ee3614df5`. PR #17 adds DF-REPORT-001 advisor reports, the EXT-002 candidate prototype, synthetic evaluation tests and a Windows Python 3.12 CI job; all reported CI and GitGuardian checks passed. The current launcher bug fix is on the authorized branch and will be submitted for review. No real PDFs were accessed and no canonical data changed.
 
 ## Task completion record
 
