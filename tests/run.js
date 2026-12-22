@@ -577,6 +577,16 @@ test('DF-WIN-001: Windows launchers support python fallback and docs keep output
   assert.ok(guide.includes('D:\\FinSight\\Project'));
 });
 
+test('DF-WIN-002: unified batch launcher avoids fragile parenthesized IF blocks and routes choices with CHOICE', () => {
+  const bat = fs.readFileSync(path.join(__dirname, '..', 'data_factory', 'START_FINSIGHT_DATA_FACTORY.bat'), 'utf8');
+  assert.ok(!/^\s*if\b.*\(\s*$/im.test(bat), 'no multi-line IF parenthesis blocks that cmd.exe can misparse');
+  assert.ok(!/^\s*\)\s*$/m.test(bat), 'no detached block-closing parentheses remain');
+  assert.ok(bat.includes('if exist "data_factory\\.venv\\Scripts\\python.exe" goto :venv_ready'));
+  assert.ok(bat.includes('choice /c 1234560'));
+  assert.ok(bat.includes('if errorlevel 7 goto :exit'));
+  assert.ok(bat.includes(':python_ready') && bat.includes(':menu'));
+});
+
 test('M2: buildRowsFromDataset derives nonii correctly and keeps components', () => {
   const rows = buildRowsFromDataset(verifiedData);
   const d = rows.find(r => r.name === 'Dashen Bank' && r.year === '2025/26');

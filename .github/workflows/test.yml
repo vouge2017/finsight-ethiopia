@@ -48,4 +48,7 @@ jobs:
           if ($bat -notmatch 'where python') { Write-Error 'launcher lost python fallback'; exit 1 }
           if ($bat -notmatch 'advisor_reports\.py') { Write-Error 'launcher lost advisor reports entry'; exit 1 }
           if ($bat -notmatch 'reconcile_registry\.py') { Write-Error 'launcher lost reconciliation entry'; exit 1 }
+          if ($bat -match '(?im)^\s*if\b[^\r\n]*\(\s*$') { Write-Error 'launcher contains fragile multi-line IF block'; exit 1 }
+          if ($bat -match '(?m)^\s*\)\s*$') { Write-Error 'launcher contains a detached block closer'; exit 1 }
+          if ($bat -notmatch 'choice /c 1234560') { Write-Error 'launcher menu choice routing is missing'; exit 1 }
           Write-Host 'Launcher static checks passed (menu behavior itself remains a founder pilot step).'
