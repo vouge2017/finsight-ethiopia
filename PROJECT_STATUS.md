@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · PR #18 merged; latest `main` observed at `e85b029721439fc9ce70cd2122cd1c73f7a87159`. Founder reports a 5-PDF Windows pilot: 5 valid, 5 native-text extracted, 0 errors; each has some likely-OCR pages and all 5 need classification review. Full 198-PDF run is underway (not yet verified here). PR #19 implements requested text-quality triage, selected-page EXT-002 batch and CLI flag aliases. No real PDF data is available in this repository session.
+Last verified: 2026-12-19 UTC. Founder reports completion of a 198-PDF (2.639 GB) inventory/native extraction: 193 full native-text extractions, 2 encrypted files quarantined, and 3 documents with minor page errors; DF-02 text-quality/candidate-page indexing remains in progress. These are founder-reported production statistics, not independently inspected here. PR #19 was reported merged. Current sprint adds strict FIN-002 null/diagnostic behavior, DEC-001 funding-mix/scenario/impact advisory builders, and DF-03 isolation; current implementation is in review, not yet independently tested at session start.
 
 ## Executive status
 

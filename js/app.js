@@ -1891,14 +1891,14 @@ renderSimulator();
 // annual average; the policy for such gaps remains subject to reviewer approval.
 function annualAverageBalance(currentValue, previousValue, currentYear, previousYear, hasPreviousRecord) {
   const current = nOrNull(currentValue);
-  if (!hasPreviousRecord) return { value: current, warnings: ['No prior institution-year record; closing-balance proxy used, not an average. Review the first-year ROA/ROE policy.'] };
+  if (!hasPreviousRecord) return { value: null, diagnostic_code: 'MISSING_ADJACENT_OPENING_BALANCE', warnings: ['MISSING_ADJACENT_OPENING_BALANCE: no verified adjacent opening balance; ROA/ROE suppressed (null, not zero).'] };
   const previous = nOrNull(previousValue);
   const A = analytics();
   const currentStart = A && A.yearStart ? A.yearStart(currentYear) : null;
   const previousStart = A && A.yearStart ? A.yearStart(previousYear) : null;
   if (currentStart === null || previousStart === null || currentStart - previousStart !== 1) {
-    return { value: null, warnings: [`Non-adjacent fiscal years (${previousYear} -> ${currentYear}); ROA/ROE average-balance denominator suppressed pending methodology review.`] };
+    return { value: null, diagnostic_code: 'MISSING_ADJACENT_OPENING_BALANCE', warnings: [`MISSING_ADJACENT_OPENING_BALANCE: fiscal years are not adjacent (${previousYear} -> ${currentYear}); ROA/ROE suppressed.`] };
   }
-  if (current === null || previous === null) return { value: null, warnings: ['Opening or closing balance missing; average-balance ratio suppressed (null, not zero).'] };
+  if (current === null || previous === null) return { value: null, diagnostic_code: 'MISSING_ADJACENT_OPENING_BALANCE', warnings: ['MISSING_ADJACENT_OPENING_BALANCE: opening or closing balance missing; ROA/ROE suppressed (null, not zero).'] };
   return { value: (current + previous) / 2, warnings: [] };
 }

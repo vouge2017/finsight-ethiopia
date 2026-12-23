@@ -86,7 +86,49 @@
     return { ok: Object.values(cases).every(result => result.ok), errors: Object.values(cases).flatMap(result => result.errors || []), scenarios: cases };
   }
 
-  const api = { FIELDS, validateInputs, calculateScenario, calculateCampaignCase };
+  function buildCampaignStructure(input) {
+    const casa = Number(input.casa_mix_pct), term = Number(input.term_mix_pct);
+    const casaCost = Number(input.casa_cost_pct), termCost = Number(input.term_cost_pct);
+    const errors = [];
+    if (![casa, term, casaCost, termCost].every(Number.isFinite)) errors.push('Mix and funding costs must be finite numbers');
+    if (Number.isFinite(casa) && Number.isFinite(term) && Math.abs(casa + term - 100) > 0.001) errors.push('CASA and term mix must sum to 100%');
+    if (errors.length) return { ok: false, errors };
+    return { ok: true, mix: { casa_pct: casa, term_pct: term }, blended_cost_of_funds_pct: casa * casaCost / 100 + term * termCost / 100,
+      channel_targets: { branch_pct: Number(input.branch_target_pct), digital_pct: Number(input.digital_target_pct) },
+      channel_mix_valid: Number(input.branch_target_pct) + Number(input.digital_target_pct) === 100 };
+  }
+
+  function evaluateImpact(data) {
+    const out = { method: data && data.method || 'pre_post', estimate: null, diagnostics: [], interpretation: 'Descriptive; not causal without a valid comparison design.' };
+    if (!data) return out;
+    if (data.method === 'difference_in_differences') {
+      const vals = [data.treatment_before, data.treatment_after, data.comparison_before, data.comparison_after].map(Number);
+      if (vals.some(v => !Number.isFinite(v))) out.diagnostics.push('Four finite group-period observations are required.');
+      else out.estimate = (vals[1] - vals[0]) - (vals[3] - vals[2]);
+    } else {
+      const before = Number(data.before), after = Number(data.after);
+      if (Number.isFinite(before) && Number.isFinite(after)) out.estimate = after - before;
+      else out.diagnostics.push('Finite before and after values are required.');
+    }
+    return out;
+  }
+
+  function buildExecutiveDashboard(caseData) {
+    return { schema_version: '1.0', title: 'Retail Deposit Mobilization Decision Dashboard',
+      panels: ['problem_diagnosis', 'hypothesis_evaluation', 'campaign_structure', 'scenario_comparison', 'impact_evaluation'],
+      data_status: 'user_entered_estimates_unverified', campaign: caseData || null,
+      guardrails: ['CASA and term mix explicitly shown', 'Branch and digital targets explicitly shown', 'Scenario values are estimates, not commitments', 'Impact estimates require reviewed baseline and comparison design'] };
+  }
+
+  function buildExecutiveAdvisory(data) {
+    const scenarios = data && data.scenarios || {};
+    return { audience: 'retail_banking_executive', status: 'decision_support_not_approval', diagnosis: data && data.diagnosis || null,
+      hypotheses: data && data.hypotheses || [], recommended_next_steps: data && data.next_steps || [],
+      scenario_summary: Object.fromEntries(Object.entries(scenarios).map(([key, value]) => [key, value && value.ok ? { net_contribution_etb: value.net_contribution_etb, roi_pct: value.roi_pct } : null])),
+      impact: evaluateImpact(data && data.impact), caveat: 'Validate assumptions, funding costs, eligibility, safeguards, and evaluation design before authorizing a campaign.' };
+  }
+
+  const api = { FIELDS, validateInputs, calculateScenario, calculateCampaignCase, buildCampaignStructure, evaluateImpact, buildExecutiveDashboard, buildExecutiveAdvisory };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FinSightDepositCampaign = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

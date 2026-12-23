@@ -38,3 +38,11 @@
 
 - Added menu-driven Windows launcher, preliminary registry adapter, and repaired merge-corrupted launcher/docs/application files.
 - See `data_factory/README.md` and `FOUNDER_OPERATING_GUIDE.md` for supported behavior and limits.
+
+## 2026-12-23 — FIN-002 strict adjacent balances, DEC-001 campaign modeling, DF-03 isolation
+
+- FIN-002 now suppresses ROA/ROE when no verified adjacent opening balance exists, including first available year, and emits `MISSING_ADJACENT_OPENING_BALANCE`; verified consecutive-year means remain valid. Existing operating-income/opex/CTI null handling is unchanged and regression-tested.
+- Extended deterministic DEC-001 helpers for CASA/term deposit mix and blended funding cost, branch/digital targets, DiD and pre/post estimates, executive dashboard schema, and advisory output with assumptions and non-causal caveats.
+- Added DF-03 to isolate encrypted PDFs and page-level extraction errors from saved DF-02 outputs into manual-review JSON/CSV; malformed outputs do not interrupt the scan. Does not attempt passwords/OCR or modify PDFs.
+- Founder reports the full 198-PDF run: 193 fully extracted, 2 encrypted/quarantined, 3 with minor page errors; quality/page indexing in progress. This report is not independently verified here.
+- Verification: 68 JS groups, 61 Python tests (1 expected skip), dataset regression PASS (262 observations, 30 source documents, 10 institution records), compilation and diff checks PASS. Synthetic fixtures only; real PDFs unavailable in this workspace.
