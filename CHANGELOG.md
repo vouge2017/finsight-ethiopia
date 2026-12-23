@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 — DF-02 quality reporting and selected-page EXT-002
+
+- Added a per-document text-quality report from existing DF-02 JSON (good/little/no-text page indices, likely balance sheet/income statement candidates, OCR-review candidates) and a short copyable aggregate summary.
+- Added selected-page and quality-report-driven batch mode to EXT-002. It scans only indicated pages, isolates per-document failures, and writes explicitly unreviewed candidates plus a batch summary; no canonical data writes.
+- Added common `--input` flags to table extraction, reconciliation, gold evaluation, advisor reports, and quality reporting while retaining prior option names; `--output` remains consistent.
+- Verification: 67 JS groups, 60 Python tests (one expected skip), dataset regression PASS. Synthetic fixtures only; founder's ongoing full-collection outputs not accessible here.
+
 ## 2026-12-19 — Windows launcher startup syntax repair
 
 - Reworked `START_FINSIGHT_DATA_FACTORY.bat` startup/menu routing to avoid nested multi-line `IF (...)` blocks and use labels plus `CHOICE` for selection, preventing cmd.exe parse failures after Python detection.

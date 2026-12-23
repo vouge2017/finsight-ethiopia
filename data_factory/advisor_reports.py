@@ -702,7 +702,8 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("--inventory", type=Path, help="DF-01 inventory output folder")
-    parser.add_argument("--extraction", type=Path, help="DF-02 extraction output folder")
+    parser.add_argument("--input", "--extraction", dest="extraction", type=Path,
+                        help="DF-02 extraction output folder; --extraction remains a backwards-compatible alias")
     parser.add_argument("--reconciliation", type=Path, help="Reconciliation output folder")
     parser.add_argument("--preliminary", type=Path, help="Preliminary registry CSV (aggregates only)")
     parser.add_argument("--output", type=Path, help=f"Output folder (default: {DEFAULT_OUTPUT_WINDOWS} on Windows)")

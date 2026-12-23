@@ -277,5 +277,15 @@ class TestRenderers(AdvisorReportTestBase):
             self.assertTrue(list(out.glob("advisor_*.png")))
 
 
+class TestInputFlagAlias(unittest.TestCase):
+    def test_input_aliases_extraction_and_output_keeps_name(self):
+        parser = ar.build_parser()
+        common = ["--output", "out"]
+        modern = parser.parse_args(["--input", "extract", *common])
+        legacy = parser.parse_args(["--extraction", "extract", *common])
+        self.assertEqual(modern.extraction, legacy.extraction)
+        self.assertEqual(modern.output, legacy.output)
+
+
 if __name__ == "__main__":
     unittest.main()

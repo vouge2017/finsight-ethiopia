@@ -1,7 +1,9 @@
 import csv
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import sys
@@ -178,6 +180,18 @@ class ReconcileRegistryTests(unittest.TestCase):
         csv_path = self.make_preliminary_csv([])
         with self.assertRaisesRegex(ValueError, "outside the document source tree"):
             reconcile_registry.reconcile(csv_path, self.docs, self.docs / "reports")
+
+    def test_input_flag_is_alias_for_legacy_documents_flag(self):
+        self.make_file("report.pdf", b"alias test")
+        csv_path = self.make_preliminary_csv([{
+            "Document_Number": "DOC-CLI", "File_Name": "report.pdf", "Relative_Path": "report.pdf",
+            "Size_Bytes": "10", "SHA256": "", "Copy_Status": "Copied", "Preliminary_Status": "Registered",
+        }])
+        output = self.base / "cli-output"
+        with redirect_stdout(io.StringIO()):
+            code = reconcile_registry.main(["--preliminary", str(csv_path), "--input", str(self.docs), "--output", str(output)])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(list(output.glob("reconciliation_report_*.csv"))), 1)
 
     def test_output_files_created(self):
         content = b"test"

@@ -149,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
         description="Evaluate table candidates against reviewed gold-page annotations."
     )
     parser.add_argument("--gold", type=Path, required=True, help="Filled annotation CSV (gold pages)")
-    parser.add_argument("--candidates", type=Path, required=True, help="table_candidates_*.json from table_extract.py")
+    parser.add_argument("--input", "--candidates", dest="candidates", type=Path, required=True,
+                        help="table_candidates_*.json from table_extract.py; --candidates remains a backwards-compatible alias")
     parser.add_argument("--output", type=Path, required=True, help="Output folder for the evaluation report")
     args = parser.parse_args(argv)
 

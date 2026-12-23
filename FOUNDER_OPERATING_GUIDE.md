@@ -83,7 +83,24 @@ The full collection can follow only after reviewing the five-file pilot outputs:
 
 From the unified menu choose **option 3**, then use the file/folder pickers for `FinSight_Document_List.csv`, the folder containing those registered copies, (optionally) the official DF-01 output folder, and a separate report folder (for example `D:\FinSight\14_Processing_Logs\reconciliation-YYYYMMDD`). This checks expected columns, safely resolves paths under the selected root, recalculates file size/SHA-256 and compares path/hash with official DF-01 when supplied. The report is diagnostic only: preliminary document numbers and copy aliases remain as-is, no canonical IDs are assigned, and no duplicates are deleted. Keep full reports private; the report includes file names/paths and hashes.
 
-Table extraction, OCR, financial candidate extraction, reviewer approval, and canonical publishing are not yet available.
+### Text-quality report and selected-page EXT-002 prototype
+
+After DF-02 completes, set `APP` to the extracted software folder and `WS` to the workspace. This reads the extraction JSON and creates per-document CSV/JSON page-quality results plus a short copyable console summary. Good/little/no-text thresholds and likely statement page labels are heuristic; no OCR is run.
+
+```bat
+set "APP=D:\FinSight\01_Software\finsight-ethiopia-main"
+set "WS=D:\FinSight"
+"%APP%\data_factory\.venv\Scripts\python.exe" "%APP%\data_factory\text_quality_report.py" --input "%WS%\05_Extracted_Text\full-RUN" --output "%WS%\14_Processing_Logs\text-quality-RUN"
+```
+
+For optional EXT-002 table candidates, install the optional dependency in the project venv once, then give the tool the **same source root** used for text extraction and the quality-report CSV. It will scan only the reported likely balance-sheet/income-statement pages. Replace `RUN` and source locations with the actual run folder names; create new output folders rather than overwriting earlier candidates.
+
+```bat
+"%APP%\data_factory\.venv\Scripts\python.exe" -m pip install -r "%APP%\data_factory\requirements-table.txt"
+"%APP%\data_factory\.venv\Scripts\python.exe" "%APP%\data_factory\table_extract.py" --input "%WS%\02_Original_Documents" --quality-report "%WS%\14_Processing_Logs\text-quality-RUN\text_quality_by_document.csv" --output "%WS%\06_Extracted_Tables\full-RUN"
+```
+
+Table values remain `candidate_not_verified` in CSV/JSON outputs. This prototype does not edit `verified_dataset.json`; reviewer approval and a controlled reversible import are still future work. OCR, reviewed gold annotations from real reports, and real-document accuracy evaluation remain incomplete.
 
 ## 5. Understand the canonical financial information
 
@@ -151,4 +168,4 @@ The summaries are sanitized by design: no paths, no user names, no file names, n
 
 ## 12. Not yet available
 
-Native Windows acceptance of DF-01/02; processing of the founder's reported collection; table extraction, OCR, narrative search index, financial review queue, approved canonical publishing; local AI; professional PPTX/XLSX generation; research publication center; customer research request intake; user accounts; commercial APIs/subscriptions; public GitHub Pages deployment. No founder PDF collection has been accessed or processed by this session.
+Independent review of the founder's reported full 198-document run; real-page accuracy evaluation for the optional table-candidate prototype; OCR; narrative search index; financial review queue; approved canonical publishing; local AI; professional PPTX/XLSX generation; research publication center; customer research request intake; user accounts; commercial APIs/subscriptions; public GitHub Pages deployment. The five-report results and ongoing 198-file run are founder-reported and were not accessed by this repository session.

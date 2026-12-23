@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC · `main` is `50ca6a336f56a75784a47e9f14eb755ee3614df5` (PR #17 merge). PR #17's Ubuntu and Windows Python 3.12 jobs and GitGuardian passed. The interactive batch menu itself is only statically tested; the reported cmd.exe parse failure is being repaired on this branch. Founder-PDF processing remains unverified.
+Last verified: 2026-12-19 UTC · PR #18 merged; latest `main` observed at `e85b029721439fc9ce70cd2122cd1c73f7a87159`. Founder reports a 5-PDF Windows pilot: 5 valid, 5 native-text extracted, 0 errors; each has some likely-OCR pages and all 5 need classification review. Full 198-PDF run is underway (not yet verified here). PR #19 implements requested text-quality triage, selected-page EXT-002 batch and CLI flag aliases. No real PDF data is available in this repository session.
 
 ## Executive status
 
@@ -11,16 +11,16 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Item | Verified value |
 |---|---|
 | Repository | https://github.com/vouge2017/finsight-ethiopia |
-| Session branch | `arena/e1a3b4c0-finsight-ethiopia` (current task branch; prior HEAD `2d5ad60`) |
-| Latest remote main | `50ca6a336f56a75784a47e9f14eb755ee3614df5` (PR #17 merge) |
-| PRs #9–#17 | Merged; PR #12 Tests checks failed at merge; PR #17 Ubuntu/Windows tests and GitGuardian passed |
-| Open PRs before this fix | None |
+| Session branch | `arena/e1a3b4c0-finsight-ethiopia` (PR #18 merged; this task is being prepared for PR #19) |
+| Latest remote main | `e85b029721439fc9ce70cd2122cd1c73f7a87159` (PR #18 merge) |
+| PRs #9–#18 | Merged; PR #12 Tests checks failed at merge; PR #17 Ubuntu/Windows tests and PR #18 checks passed |
+| Open PRs before this task | None |
 | PR #11 final checks | Tests (two jobs) and GitGuardian passed |
 | Canonical observations / source documents | 262 / 30 |
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Current implementation test results | 67 JavaScript groups; 51 Python Data Factory tests (one expected skip); dataset regression passes. Synthetic fixtures; no real PDFs. |
+| Current test results before PR #19 CI | 67 JS groups; 60 Python DF tests (1 expected skip); dataset regression passes. Synthetic fixtures; no founder PDFs processed by this environment. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 
@@ -41,7 +41,8 @@ The branch/HEAD values are a dated snapshot; verify them at each session start. 
 - Validator and calculations are implemented; validator surfaces six conflicting metric cases across CBO 2023/24 and Zemen 2024/25, plus three duplicate-document candidate groups. They remain unresolved warnings. Current app calculations/rankings and AI retrieval now suppress conflicting metric keys and show the compared source records in detail; human financial review is still required.
 - Operational observations for CBE/CBO/Zemen/NIB are not in the structured dataset; NBE industry aggregate values remain null.
 - Only three institutions have some populated operational fields (Dashen, Wegagen, BOA; coverage is incomplete/varies by year).
-- DF-01 inventory and DF-02 native page-text candidate extraction are implemented/tested against synthetic fixtures. DF-02 does not extract financial values, OCR, review, or publish. No founder PDFs are in the workspace or Git history.
+- DF-01 and DF-02 are implemented/tested against synthetic fixtures. Founder reports a real five-report pilot with 5/5 valid PDFs, 5/5 extracted, 0 errors; some pages in each are OCR-review candidates and all five need institution/period classification review. The 198-document run is in progress. These real-run counts are founder-reported, not independently inspected here.
+- `data_factory/text_quality_report.py` summarizes per-document good/little/no-text pages and heuristic balance-sheet/income-statement page candidates from DF-02 JSON. `table_extract.py` can run in directory mode using this CSV to extract only indicated pages; outputs remain candidates. Canonical dataset is not written.
 - OSS-001 Hire-Your-McK report exists at `docs/architecture/OPEN_SOURCE_EVALUATION.md`; repo pinned code/license inspected, no adoption approved. EXT-002 candidate note at `docs/architecture/PDF_TABLE_EXTRACTION_EVALUATION.md` preliminarily reviews pdfplumber's MIT status/dependency footprint; it is not installed or adopted. An empty gold annotation template exists at `data_factory/gold_pages/annotation_template.csv`; no real-report gold pages or accuracy results exist.
 - REP-003 regression gate now snapshots stable institution/source/observation fingerprints, dataset metadata, and institution-year/metric coverage. CI rejects removals or silent edits; additions are allowed. Initial baseline remains `initial_measured_snapshot_review_required` pending owner acceptance.
 - ADV-001/002 local evidence adapter emits a deterministic, source-cited candidate JSON packet by fiscal year; unresolved conflicts stay null with alternatives preserved, pending/synthetic observations are not selected, estimated values are explicitly labeled, and publication approval is required. No PPTX/XLSX generation or financial-data changes.
