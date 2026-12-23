@@ -132,6 +132,20 @@ class TestSelectedPages(unittest.TestCase):
             self.assertEqual(result["documents_without_statement_page_candidates"], 1)
             self.assertEqual(len(list((base / "out").glob("table_candidates_*.json"))), 2)
 
+    def test_json_quality_report_includes_cash_flow_and_resume_skips_existing(self) -> None:
+        with _tmpdir() as base:
+            source=base/'src'; source.mkdir(); (source/'annual.pdf').write_bytes(b'fake')
+            quality=base/'quality.json'
+            quality.write_text(__import__('json').dumps({'documents':[{'document_id':'doc','relative_path':'annual.pdf','likely_balance_sheet_pages':[1], 'likely_income_statement_pages':[2], 'likely_cash_flow_pages':[3]}]}))
+            out=base/'out'; seen=[]
+            def fake(path, document_id, max_pages=None, page_numbers=None):
+                seen.append(page_numbers); return {'source_document_id':document_id,'candidates':[], 'candidate_count':0,'pages_scanned':len(page_numbers),'source_pdf_pages_scanned':page_numbers}
+            with patch.object(te,'pdfplumber',object()), patch.object(te,'extract_financial_candidates',side_effect=fake):
+                te.extract_selected_report_pages(source,out,quality)
+                again=te.extract_selected_report_pages(source,out,quality,resume=True)
+            self.assertEqual(seen,[[1,2,3]])
+            self.assertEqual(again['results'][0]['status'],'skipped_existing')
+
     def test_selected_page_outside_pdf_fails_clearly(self) -> None:
         class Pdf:
             pages = [object(), object()]

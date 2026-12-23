@@ -46,3 +46,10 @@
 - Added DF-03 to isolate encrypted PDFs and page-level extraction errors from saved DF-02 outputs into manual-review JSON/CSV; malformed outputs do not interrupt the scan. Does not attempt passwords/OCR or modify PDFs.
 - Founder reports the full 198-PDF run: 193 fully extracted, 2 encrypted/quarantined, 3 with minor page errors; quality/page indexing in progress. This report is not independently verified here.
 - Verification: 68 JS groups, 61 Python tests (1 expected skip), dataset regression PASS (262 observations, 30 source documents, 10 institution records), compilation and diff checks PASS. Synthetic fixtures only; real PDFs unavailable in this workspace.
+
+## 2026-12-23 — EXT-002 directory batch/resume, normalizer, and DEC-001 demo runner
+
+- Extended selected-page table extraction to consume DF-02 quality JSON or CSV, include balance-sheet/income-statement/cash-flow candidate pages, and resume by skipping already-written per-document JSONs. Single-PDF mode remains.
+- Added review-only `normalize_tables.py` for heuristic statement classification, fiscal date/restatement header normalization, and ETB unit-scale hints; writes normalized JSON and an isolated error summary to an operator-selected directory.
+- Added a Python CLI demonstration runner with explicit synthetic defaults for CASA/term mix, blended cost-of-funds, branch/digital mix, and three deterministic scenarios.
+- Added synthetic Python tests; no real PDF data was accessed. Founder-reported 198-document triage counts are recorded as unverified context only.

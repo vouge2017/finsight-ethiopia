@@ -287,10 +287,10 @@ def write_candidates(payload: dict[str, Any], output_dir: Path, overwrite: bool 
     return json_path, csv_path
 
 
-def _page_list(value: str) -> list[int]:
+def _page_list(value: Any) -> list[int]:
     if not value:
         return []
-    parsed = json.loads(value)
+    parsed = value if isinstance(value, list) else json.loads(value)
     if not isinstance(parsed, list):
         raise ValueError("Selected page list in quality report must be a JSON array")
     pages = sorted({int(page) for page in parsed})
@@ -299,9 +299,21 @@ def _page_list(value: str) -> list[int]:
     return pages
 
 
+def _quality_records(report: Path) -> list[dict[str, Any]]:
+    if report.suffix.casefold() == ".json":
+        payload = json.loads(report.read_text(encoding="utf-8-sig"))
+        records = payload.get("documents", []) if isinstance(payload, dict) else payload
+        if not isinstance(records, list):
+            raise ValueError("Quality JSON must contain a documents array")
+        return [row for row in records if isinstance(row, dict)]
+    with report.open("r", encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
 def extract_selected_report_pages(input_dir: Path, output_dir: Path, quality_csv: Path,
-                                  max_pages: int | None = None, overwrite: bool = False) -> dict[str, Any]:
-    """Batch table-extract only the BS/income page candidates from text triage."""
+                                  max_pages: int | None = None, overwrite: bool = False,
+                                  resume: bool = False) -> dict[str, Any]:
+    """Batch extract only statement pages explicitly selected by a DF-02 report."""
     root = input_dir.expanduser().resolve()
     out = output_dir.expanduser().resolve()
     report = quality_csv.expanduser().resolve()
@@ -311,15 +323,14 @@ def extract_selected_report_pages(input_dir: Path, output_dir: Path, quality_csv
         raise ValueError("Choose a table-candidate output folder outside the source PDF collection")
     summary_path = out / "table_extraction_batch_summary.json"
     errors_path = out / "table_extraction_batch_errors.csv"
-    if not overwrite and (summary_path.exists() or errors_path.exists()):
-        raise FileExistsError("Batch output already exists; choose a new folder or pass --overwrite")
+    if not overwrite and not resume and (summary_path.exists() or errors_path.exists()):
+        raise FileExistsError("Batch output already exists; choose a new folder or pass --resume or --overwrite")
     if pdfplumber is None:
         raise RuntimeError("Install the optional dependency with: python -m pip install -r data_factory/requirements-table.txt")
     out.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
-    with report.open("r", encoding="utf-8-sig", newline="") as stream:
-        report_rows = list(csv.DictReader(stream))
+    report_rows = _quality_records(report)
     for index, record in enumerate(report_rows, start=1):
         print(f"[{index}/{len(report_rows)}] EXT-002 selected-page scan: {record.get('relative_path', '')}", flush=True)
         relative = record.get("relative_path", "").strip()
@@ -332,14 +343,24 @@ def extract_selected_report_pages(input_dir: Path, output_dir: Path, quality_csv
             errors.append({"relative_path": relative, "error": "path_outside_input_root_rejected"})
             continue
         try:
-            pages = sorted(set(_page_list(record.get("likely_balance_sheet_pages", "")) +
-                               _page_list(record.get("likely_income_statement_pages", ""))))
+            pages = sorted(set(
+                _page_list(record.get("likely_balance_sheet_pages", "")) +
+                _page_list(record.get("likely_income_statement_pages", "")) +
+                _page_list(record.get("likely_cash_flow_pages", ""))
+            ))
             if not pages:
                 results.append({"relative_path": relative, "status": "no_statement_page_candidates", "pages_selected": 0, "candidate_count": 0})
                 continue
             if not pdf_path.is_file() or pdf_path.suffix.casefold() != ".pdf":
                 errors.append({"relative_path": relative, "error": "source_pdf_missing_or_not_pdf"})
                 continue
+            if resume:
+                doc_stem = str(record.get("document_id") or "NOT_ASSIGNED").replace(":", "_")[:48] or "document"
+                path_suffix = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:10]
+                expected = out / f"table_candidates_{doc_stem}_{path_suffix}.json"
+                if expected.is_file():
+                    results.append({"relative_path": relative, "status": "skipped_existing", "pages_selected": 0, "candidate_count": 0, "json_path": str(expected)})
+                    continue
             payload = extract_financial_candidates(
                 pdf_path, record.get("document_id") or None, max_pages=max_pages, page_numbers=pages
             )
@@ -389,7 +410,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pages", type=str, default=None,
                         help="For one PDF: process 1-based pages, e.g. '4,7-9'; omitted means all pages")
     parser.add_argument("--quality-report", type=Path, default=None,
-                        help="For a directory input: DF-02 text_quality_by_document.csv; runs only likely balance-sheet/income-statement pages")
+                        help="For a directory input: DF-02 quality JSON or CSV; runs only listed statement pages")
+    parser.add_argument("--resume", action="store_true", help="Skip documents with existing per-document JSON outputs (directory mode)")
     parser.add_argument("--overwrite", action="store_true", help="Replace existing candidate outputs after checking the target folder")
     return parser
 
@@ -409,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
             print("[ERROR] Directory input requires --quality-report from text_quality_report.py.", file=sys.stderr)
             return 2
         try:
-            summary = extract_selected_report_pages(args.pdf, args.output, args.quality_report, args.max_pages, args.overwrite)
+            summary = extract_selected_report_pages(args.pdf, args.output, args.quality_report, args.max_pages, args.overwrite, args.resume)
             return 1 if summary["documents_with_errors"] else 0
         except Exception as exc:
             print(f"[ERROR] Selected-page batch failed: {type(exc).__name__}: {exc}", file=sys.stderr)

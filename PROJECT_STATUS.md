@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC. Founder reports completion of a 198-PDF (2.639 GB) inventory/native extraction: 193 full native-text extractions, 2 encrypted files quarantined, and 3 documents with minor page errors; DF-02 text-quality/candidate-page indexing remains in progress. These are founder-reported production statistics, not independently inspected here. PR #19 was reported merged. Current sprint adds strict FIN-002 null/diagnostic behavior, DEC-001 funding-mix/scenario/impact advisory builders, and DF-03 isolation; current implementation is in review, not yet independently tested at session start.
+Last verified: 2026-12-19 UTC. Founder reports 198 real PDF extractions on Windows: 18,839 good-text pages across 198 documents; 1,940 balance-sheet candidate pages across 172 documents; 1,141 income-statement candidate pages across 133 documents; 5 files isolated (2 encrypted, 3 page-error documents). Quality outputs reportedly saved under D:\\FinSight\\04_Document_Inventory\\Text_Quality_001. These production statistics and private local outputs are founder-reported, not independently inspected here. PR #19 and PR #20 are merged. Current PR #21 sprint adds directory-mode EXT-002 JSON/CSV quality-report support and resume, candidate normalization, and a synthetic DEC-001 CLI runner; local tests passed before PR creation.
 
 ## Executive status
 
