@@ -12,6 +12,7 @@ import csv
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from typing import Iterator
 
@@ -68,6 +69,80 @@ class TestAmountParsing(unittest.TestCase):
         self.assertIsNone(value)
         self.assertIn("unrecognized_numeric_token", warnings)
         self.assertEqual(raw, "12,34.5.6")
+
+
+class TestSelectedPages(unittest.TestCase):
+    def test_input_and_legacy_pdf_flags_share_destination_and_output_is_consistent(self) -> None:
+        modern = te.build_parser().parse_args(["--input", "source.pdf", "--output", "new-output"])
+        legacy = te.build_parser().parse_args(["--pdf", "source.pdf", "--output", "new-output"])
+        self.assertEqual(modern.pdf, legacy.pdf)
+        self.assertEqual(modern.output, legacy.output)
+
+    def test_parse_page_list_and_ranges(self) -> None:
+        self.assertEqual(te.parse_page_selection("2,5-7,2"), [2, 5, 6, 7])
+        self.assertIsNone(te.parse_page_selection(None))
+        for invalid in ("0", "4-2", "x", "1,,2"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                te.parse_page_selection(invalid)
+
+    def test_extractor_only_visits_selected_pages_and_keeps_original_page_numbers(self) -> None:
+        class Page:
+            def __init__(self, number: int):
+                self.number = number
+            def extract_text(self):
+                return f"Page {self.number}"
+            def extract_tables(self):
+                return []
+        class Pdf:
+            pages = [Page(1), Page(2), Page(3), Page(4)]
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+        class FakePdfplumber:
+            @staticmethod
+            def open(_path): return Pdf()
+        with patch.object(te, "pdfplumber", FakePdfplumber):
+            result = te.extract_financial_candidates(Path("fixture.pdf"), page_numbers=[2, 4])
+        self.assertEqual(result["pages_scanned"], 2)
+        self.assertEqual(result["source_pdf_pages_scanned"], [2, 4])
+        self.assertEqual(result["selected_page_numbers"], [2, 4])
+
+    def test_batch_uses_only_pages_listed_as_likely_statements(self) -> None:
+        with _tmpdir() as base:
+            source = base / "source"
+            source.mkdir()
+            (source / "report.pdf").write_bytes(b"fixture")
+            (source / "copy.pdf").write_bytes(b"fixture")
+            (source / "other.pdf").write_bytes(b"fixture")
+            quality = base / "text_quality_by_document.csv"
+            with quality.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=["document_id", "relative_path", "likely_balance_sheet_pages", "likely_income_statement_pages"])
+                writer.writeheader()
+                writer.writerow({"document_id": "doc-1", "relative_path": "report.pdf", "likely_balance_sheet_pages": "[2, 4]", "likely_income_statement_pages": "[4, 6]"})
+                writer.writerow({"document_id": "doc-1", "relative_path": "copy.pdf", "likely_balance_sheet_pages": "[2]", "likely_income_statement_pages": "[]"})
+                writer.writerow({"document_id": "doc-2", "relative_path": "other.pdf", "likely_balance_sheet_pages": "[]", "likely_income_statement_pages": "[]"})
+            seen = []
+            def fake_extract(path, document_id, max_pages=None, page_numbers=None):
+                seen.append((path.name, document_id, page_numbers))
+                return {"source_document_id": document_id, "candidates": [], "candidate_count": 0,
+                        "pages_scanned": len(page_numbers), "source_pdf_pages_scanned": page_numbers}
+            with patch.object(te, "pdfplumber", object()), patch.object(te, "extract_financial_candidates", side_effect=fake_extract):
+                result = te.extract_selected_report_pages(source, base / "out", quality)
+            self.assertEqual(seen, [("report.pdf", "doc-1", [2, 4, 6]), ("copy.pdf", "doc-1", [2])])
+            self.assertEqual(result["documents_processed"], 2)
+            self.assertEqual(result["documents_without_statement_page_candidates"], 1)
+            self.assertEqual(len(list((base / "out").glob("table_candidates_*.json"))), 2)
+
+    def test_selected_page_outside_pdf_fails_clearly(self) -> None:
+        class Pdf:
+            pages = [object(), object()]
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+        class FakePdfplumber:
+            @staticmethod
+            def open(_path): return Pdf()
+        with patch.object(te, "pdfplumber", FakePdfplumber):
+            with self.assertRaisesRegex(ValueError, "outside PDF page range"):
+                te.extract_financial_candidates(Path("fixture.pdf"), page_numbers=[3])
 
 
 class TestUnitAndNotes(unittest.TestCase):

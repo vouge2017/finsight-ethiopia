@@ -84,11 +84,11 @@ Acceptance gate for DF-01:
 
 ### DF-02 initial slice (implemented, synthetic fixtures tested; real-document review pending)
 
-`data_factory/extract_text.py` extracts native/selectable text with `pypdf` into per-document JSON, one page record per PDF page, retaining SHA-256/document ID and PDF-page index. It records only explicit printed-page footer candidates and keyword-based statement-section candidates; both are unverified. It reports native-text quality labels, isolates file/page failures, logs runs, and resumes completed outputs only when source hash and relative path still match. Outputs are private candidate text and must remain outside public Git. The Windows launcher asks before dependency installation. No OCR, financial data capture, table reconstruction, source validation, or canonical publication occurs. Six new synthetic extraction tests pass; Windows and actual report checks remain open.
+`data_factory/extract_text.py` extracts native/selectable text with `pypdf` into per-document JSON, one page record per PDF page, retaining SHA-256/document ID and PDF-page index. It records only explicit printed-page footer candidates and keyword-based statement-section candidates; both are unverified. It reports native-text quality labels, isolates file/page failures, logs runs, and resumes completed outputs only when source hash and relative path still match. `text_quality_report.py` now reports per-document good/little/no-text page indices plus heuristic balance-sheet/income-statement pages and a concise aggregate summary. `table_extract.py` supports explicit 1-based page lists or a batch mode driven by that quality CSV; outputs remain unreviewed candidates. No OCR or canonical publication occurs. Founder reports a five-report pilot with 5/5 valid, 5/5 text-extracted and 0 errors; full collection processing and the actual quality/table outputs have not been inspected here.
 
 ### Remaining releases
 
-- DF-02 follow-on: compare table-preserving parsers only after obtaining representative report pages and reviewer-annotated gold tables; assess printed-page accuracy and five-document output quality.
+- DF-02/EXT-002 follow-on: founder reviews the 5-report text-quality/table candidate outputs, then annotates representative gold tables. Compare candidate metrics and correction effort; these tools do not establish real-report accuracy or approve values.
 - DF-03: candidate financial, operational, and narrative extraction, reviewed against a gold set of five reports.
 - DF-04: human review and approval interface, correction history, conflict handling, publication gate.
 - DF-05: export approved observations to FinSight's canonical dataset with regression checks.

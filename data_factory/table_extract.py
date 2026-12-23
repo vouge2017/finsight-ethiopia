@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -132,10 +133,38 @@ def _clean_cell(value: str | None) -> str:
     return (value or "").replace("\n", " ").strip()
 
 
+def parse_page_selection(selection: str | None) -> list[int] | None:
+    """Parse a comma/range list of 1-based PDF page numbers, e.g. '3,5-7'."""
+    if selection is None or not selection.strip():
+        return None
+    selected: set[int] = set()
+    parts = selection.split(",")
+    if any(not part.strip() for part in parts):
+        raise ValueError("Page selection contains an empty item")
+    for part in parts:
+        token = part.strip()
+        if "-" in token:
+            bits = token.split("-", 1)
+            if not all(bit.strip().isdigit() for bit in bits):
+                raise ValueError(f"Invalid page range: {token}")
+            start, end = (int(bit.strip()) for bit in bits)
+            if start < 1 or end < start:
+                raise ValueError(f"Invalid 1-based page range: {token}")
+            selected.update(range(start, end + 1))
+        else:
+            if not token.isdigit() or int(token) < 1:
+                raise ValueError(f"Invalid 1-based page number: {token}")
+            selected.add(int(token))
+    if not selected:
+        raise ValueError("No page numbers selected")
+    return sorted(selected)
+
+
 def extract_financial_candidates(
     pdf_path: Path,
     document_id: str | None = None,
     max_pages: int | None = None,
+    page_numbers: list[int] | None = None,
 ) -> dict[str, Any]:
     """Extract table candidates from one PDF. Read-only; writes nothing."""
     if pdfplumber is None:
@@ -146,10 +175,20 @@ def extract_financial_candidates(
         )
     candidates: list[dict[str, Any]] = []
     pages_scanned = 0
+    scanned_page_numbers: list[int] = []
     with pdfplumber.open(str(pdf_path)) as pdf:
-        pages = pdf.pages if max_pages is None else pdf.pages[:max_pages]
-        for page_number, page in enumerate(pages, start=1):
+        if page_numbers is None:
+            selected_pages = list(enumerate(pdf.pages, start=1))
+        else:
+            invalid = [number for number in page_numbers if number < 1 or number > len(pdf.pages)]
+            if invalid:
+                raise ValueError(f"Selected page(s) outside PDF page range 1-{len(pdf.pages)}: {invalid}")
+            selected_pages = [(number, pdf.pages[number - 1]) for number in sorted(set(page_numbers))]
+        if max_pages is not None:
+            selected_pages = selected_pages[:max_pages]
+        for page_number, page in selected_pages:
             pages_scanned += 1
+            scanned_page_numbers.append(page_number)
             try:
                 header_text = page.extract_text() or ""
             except Exception:  # noqa: BLE001 - page-level failure must not stop the run
@@ -208,6 +247,8 @@ def extract_financial_candidates(
         "source_document_id": document_id or "NOT_ASSIGNED",
         "source_pdf_name": pdf_path.name,
         "pages_scanned": pages_scanned,
+        "source_pdf_pages_scanned": scanned_page_numbers,
+        "selected_page_numbers": sorted(set(page_numbers)) if page_numbers is not None else None,
         "candidate_count": len(candidates),
         "candidates": candidates,
         "important_note": (
@@ -219,12 +260,17 @@ def extract_financial_candidates(
     }
 
 
-def write_candidates(payload: dict[str, Any], output_dir: Path) -> tuple[Path, Path]:
+def write_candidates(payload: dict[str, Any], output_dir: Path, overwrite: bool = False) -> tuple[Path, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
-    stem = payload["source_document_id"].replace(":", "_")[:60] or "document"
+    stem = payload["source_document_id"].replace(":", "_")[:48] or "document"
+    if payload.get("source_relative_path"):
+        path_suffix = hashlib.sha256(str(payload["source_relative_path"]).encode("utf-8")).hexdigest()[:10]
+        stem = f"{stem}_{path_suffix}"
     json_path = output_dir / f"table_candidates_{stem}.json"
-    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     csv_path = output_dir / f"table_candidates_{stem}.csv"
+    if not overwrite and (json_path.exists() or csv_path.exists()):
+        raise FileExistsError(f"Candidate output already exists for {stem}; choose a new folder or pass --overwrite")
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     fields = [
         "source_document_id", "source_pdf_page", "table_index", "row_index",
         "row_label_verbatim", "note_reference", "column_heading_verbatim",
@@ -241,15 +287,115 @@ def write_candidates(payload: dict[str, Any], output_dir: Path) -> tuple[Path, P
     return json_path, csv_path
 
 
-def main(argv: list[str] | None = None) -> int:
+def _page_list(value: str) -> list[int]:
+    if not value:
+        return []
+    parsed = json.loads(value)
+    if not isinstance(parsed, list):
+        raise ValueError("Selected page list in quality report must be a JSON array")
+    pages = sorted({int(page) for page in parsed})
+    if any(page < 1 for page in pages):
+        raise ValueError("Quality report contains a page number below 1")
+    return pages
+
+
+def extract_selected_report_pages(input_dir: Path, output_dir: Path, quality_csv: Path,
+                                  max_pages: int | None = None, overwrite: bool = False) -> dict[str, Any]:
+    """Batch table-extract only the BS/income page candidates from text triage."""
+    root = input_dir.expanduser().resolve()
+    out = output_dir.expanduser().resolve()
+    report = quality_csv.expanduser().resolve()
+    if not root.is_dir():
+        raise ValueError(f"Input directory not found: {root}")
+    if out == root or root in out.parents:
+        raise ValueError("Choose a table-candidate output folder outside the source PDF collection")
+    summary_path = out / "table_extraction_batch_summary.json"
+    errors_path = out / "table_extraction_batch_errors.csv"
+    if not overwrite and (summary_path.exists() or errors_path.exists()):
+        raise FileExistsError("Batch output already exists; choose a new folder or pass --overwrite")
+    if pdfplumber is None:
+        raise RuntimeError("Install the optional dependency with: python -m pip install -r data_factory/requirements-table.txt")
+    out.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    with report.open("r", encoding="utf-8-sig", newline="") as stream:
+        report_rows = list(csv.DictReader(stream))
+    for index, record in enumerate(report_rows, start=1):
+        print(f"[{index}/{len(report_rows)}] EXT-002 selected-page scan: {record.get('relative_path', '')}", flush=True)
+        relative = record.get("relative_path", "").strip()
+        if not relative:
+            continue
+        pdf_path = (root / Path(relative)).resolve()
+        try:
+            pdf_path.relative_to(root)
+        except ValueError:
+            errors.append({"relative_path": relative, "error": "path_outside_input_root_rejected"})
+            continue
+        try:
+            pages = sorted(set(_page_list(record.get("likely_balance_sheet_pages", "")) +
+                               _page_list(record.get("likely_income_statement_pages", ""))))
+            if not pages:
+                results.append({"relative_path": relative, "status": "no_statement_page_candidates", "pages_selected": 0, "candidate_count": 0})
+                continue
+            if not pdf_path.is_file() or pdf_path.suffix.casefold() != ".pdf":
+                errors.append({"relative_path": relative, "error": "source_pdf_missing_or_not_pdf"})
+                continue
+            payload = extract_financial_candidates(
+                pdf_path, record.get("document_id") or None, max_pages=max_pages, page_numbers=pages
+            )
+            payload["source_relative_path"] = relative
+            json_path, csv_path = write_candidates(payload, out, overwrite=overwrite)
+            results.append({
+                "relative_path": relative, "status": STATUS,
+                "pages_selected": payload["pages_scanned"],
+                "selected_pages": payload["source_pdf_pages_scanned"],
+                "candidate_count": payload["candidate_count"],
+                "json_path": str(json_path), "csv_path": str(csv_path),
+            })
+        except Exception as exc:  # isolate one document failure from the batch
+            errors.append({"relative_path": relative, "error": f"{type(exc).__name__}: {exc}"})
+    summary = {
+        "tool": "EXT-002 selected-page table candidate batch",
+        "documents_in_quality_report": len(results) + len(errors),
+        "documents_processed": sum(row.get("status") == STATUS for row in results),
+        "documents_without_statement_page_candidates": sum(row.get("status") == "no_statement_page_candidates" for row in results),
+        "documents_with_errors": len(errors),
+        "candidate_cells": sum(int(row.get("candidate_count", 0)) for row in results),
+        "results": results,
+        "errors": errors,
+        "important_note": "Only pages listed as likely balance-sheet/income-statement pages in the DF-02 quality report were passed to EXT-002. These remain unreviewed candidates; no canonical dataset was read or changed.",
+    }
+    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    with errors_path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["relative_path", "error"])
+        writer.writeheader()
+        writer.writerows(errors)
+    print(f"Selected-page EXT-002: {summary['documents_processed']} processed; "
+          f"{summary['documents_without_statement_page_candidates']} without likely statement pages; "
+          f"{summary['documents_with_errors']} errors; {summary['candidate_cells']} candidate cell(s).")
+    print(f"Batch summary: {summary_path}")
+    return summary
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="EXT-002 prototype: extract financial table candidates (never canonical data)."
     )
-    parser.add_argument("--pdf", type=Path, required=True, help="One PDF file to process (read-only)")
+    parser.add_argument("--input", "--pdf", dest="pdf", type=Path, required=True,
+                        help="One PDF file or source directory; --pdf remains a backwards-compatible alias")
     parser.add_argument("--document-id", default=None, help="Stable document ID from DF-01 (recommended)")
     parser.add_argument("--output", type=Path, required=True, help="Output folder for candidate JSON/CSV")
     parser.add_argument("--max-pages", type=int, default=None, help="Optional page limit for trials")
-    args = parser.parse_args(argv)
+    parser.add_argument("--pages", type=str, default=None,
+                        help="For one PDF: process 1-based pages, e.g. '4,7-9'; omitted means all pages")
+    parser.add_argument("--quality-report", type=Path, default=None,
+                        help="For a directory input: DF-02 text_quality_by_document.csv; runs only likely balance-sheet/income-statement pages")
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing candidate outputs after checking the target folder")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     if pdfplumber is None:
         print(
             "Missing optional dependency: pdfplumber.\n"
@@ -258,12 +404,31 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+    if args.pdf.is_dir():
+        if args.quality_report is None:
+            print("[ERROR] Directory input requires --quality-report from text_quality_report.py.", file=sys.stderr)
+            return 2
+        try:
+            summary = extract_selected_report_pages(args.pdf, args.output, args.quality_report, args.max_pages, args.overwrite)
+            return 1 if summary["documents_with_errors"] else 0
+        except Exception as exc:
+            print(f"[ERROR] Selected-page batch failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 1
     if not args.pdf.is_file():
         print(f"[ERROR] PDF not found: {args.pdf}", file=sys.stderr)
         return 2
+    if args.quality_report is not None:
+        print("[ERROR] --quality-report is only used with a source directory; use --pages for one PDF.", file=sys.stderr)
+        return 2
+    source_parent = args.pdf.expanduser().resolve().parent
+    output_path = args.output.expanduser().resolve()
+    if output_path == source_parent or source_parent in output_path.parents:
+        print("[ERROR] Choose a candidate output folder outside the source PDF folder.", file=sys.stderr)
+        return 2
     try:
-        payload = extract_financial_candidates(args.pdf, args.document_id, args.max_pages)
-        json_path, csv_path = write_candidates(payload, args.output)
+        selected_pages = parse_page_selection(args.pages)
+        payload = extract_financial_candidates(args.pdf, args.document_id, args.max_pages, selected_pages)
+        json_path, csv_path = write_candidates(payload, args.output, overwrite=args.overwrite)
         print(f"[OK] {payload['candidate_count']} candidate cell(s) from {payload['pages_scanned']} page(s).")
         print(f"[OK] JSON: {json_path}")
         print(f"[OK] CSV:  {csv_path}")

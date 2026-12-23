@@ -291,20 +291,20 @@ def reconcile(
     return summary
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Reconcile a preliminary document registry CSV against files on disk."
     )
     parser.add_argument("--pick", action="store_true", help="Open Windows file/folder pickers for required paths")
     parser.add_argument("--preliminary", type=Path,
                         help="Path to the preliminary registry CSV (e.g. FinSight_Document_List.csv)")
-    parser.add_argument("--documents", type=Path,
-                        help="Root folder containing the actual PDF documents")
+    parser.add_argument("--input", "--documents", dest="documents", type=Path,
+                        help="Root folder containing the actual PDF documents; --documents remains a backwards-compatible alias")
     parser.add_argument("--output", type=Path,
                         help="Output folder for reconciliation reports (must be separate from documents)")
     parser.add_argument("--inventory", type=Path, default=None,
                         help="Optional: official DF-01 inventory output folder to cross-reference")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
         preliminary, documents, output, inventory = args.preliminary, args.documents, args.output, args.inventory

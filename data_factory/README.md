@@ -191,3 +191,35 @@ Any combination of `--inventory`, `--extraction`, `--reconciliation`, and `--pre
 - Preserves source document ID, PDF page, row label, column heading, raw token, raw numeric value, unit, normalized value where justified, and warnings — as JSON and CSV.
 
 pdfplumber is an **optional** dependency (MIT-licensed) isolated in `requirements-table.txt`; it is deliberately not installed by default. After extraction, `evaluate_gold_pages.py` compares candidates against reviewer-annotated gold pages (`gold_pages/annotation_template.csv` format) and reports measured metrics: table detection, row identification, period-column association, numeric transcription, unit recognition, page correctness, missing values, false extractions, and a human-correction-effort proxy. **No accuracy claim may be made for real reports until founder-supplied real-document gold pages have been evaluated.**
+
+## 13. Text-quality triage from DF-02 outputs
+
+Run after native text extraction. This reads DF-02 JSON only; it does not re-open PDFs or run OCR. It writes one row per document with page numbers/counts for good text (100+ extracted characters by default), little text, no text, likely balance sheet pages and likely income-statement pages. Statement-page detection uses DF-02 section candidates and visible text keywords. These are review leads, not verified statement labels or a guarantee that text is complete.
+
+```bat
+"%APP%\data_factory\.venv\Scripts\python.exe" "%APP%\data_factory\text_quality_report.py" --input "%WS%\05_Extracted_Text\full-RUN" --output "%WS%\14_Processing_Logs\text-quality-RUN"
+```
+
+Set `APP` to the extracted software folder and `WS` to the data workspace in the same Command Prompt window first. The tool prints a short aggregate sentence for copy/paste. Full details are `text_quality_by_document.csv` and `text_quality_report.json`. `--extraction` remains a backward-compatible alias for `--input`; `--overwrite` is required to replace existing report files.
+
+## 14. EXT-002 selected-page table candidates
+
+First install the optional table-extraction dependencies in the project environment (once, after reviewing `docs/architecture/PDF_TABLE_EXTRACTION_EVALUATION.md`):
+
+```bat
+"%APP%\data_factory\.venv\Scripts\python.exe" -m pip install -r "%APP%\data_factory\requirements-table.txt"
+```
+
+Then pass the same source directory used for DF-02 plus the text-quality CSV. Directory mode reads only the union of likely balance-sheet/income-statement page numbers from that report; documents with no statement-page candidates are skipped. Errors are isolated per document. Use a new output folder for each run:
+
+```bat
+"%APP%\data_factory\.venv\Scripts\python.exe" "%APP%\data_factory\table_extract.py" --input "%WS%\03_Pilot_Documents" --quality-report "%WS%\14_Processing_Logs\text-quality-pilot\text_quality_by_document.csv" --output "%WS%\06_Extracted_Tables\pilot-RUN"
+```
+
+For one PDF only, use `--input "path\report.pdf" --pages "12,14-16" --output "path\candidates"`. Page numbers are **1-based PDF page indexes**, not printed page labels. `--pdf` remains an alias for `--input`. In batch mode, `--pdf` also remains accepted as the input option and `--quality-report` selects pages. `--max-pages` optionally caps selected pages for trials.
+
+Output includes per-document `table_candidates_*.json/.csv`, `table_extraction_batch_summary.json`, and `table_extraction_batch_errors.csv`. Every extracted cell remains `candidate_not_verified`; the tool does not import or modify `data/verified_dataset.json`. Re-run into a new output folder, or use `--overwrite` only after reviewing existing outputs. Real annual-report accuracy has not been established by synthetic tests.
+
+## 15. CLI naming compatibility
+
+`inventory.py` and `extract_text.py` use `--input` / `--output`. Other tools now accept those common names while retaining their previous options: table extraction `--pdf` (alias of `--input`), reconciliation `--documents` (alias of `--input`), evaluation `--candidates` (alias of `--input`), and advisor reports `--extraction` (alias of `--input`). Existing scripts and commands using the old option names remain supported.
