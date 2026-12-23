@@ -183,7 +183,9 @@ test('ratio engine computes ROA/ROE/CTI/LDR and growth correctly', () => {
   near(r.cust_growth, 100);
   assert.strictEqual(r.prev_deposits, 800);
   const b = globalThis.__base;
-  near(b.roa, 5);
+  assert.strictEqual(b.roa, null);
+  assert.strictEqual(b.roe, null);
+  assert.ok(b.roa_roe_warnings[0].includes('MISSING_ADJACENT_OPENING_BALANCE'));
   assert.strictEqual(b.dep_growth, null);
   assert.strictEqual(b.prev_deposits, null);
   delete globalThis.__enriched;
@@ -328,19 +330,19 @@ test('FIN-002: suppresses ROA/ROE when previous available balance is non-adjacen
   `);
   assert.strictEqual(globalThis.__gapRatio.roa, null);
   assert.strictEqual(globalThis.__gapRatio.roe, null);
-  assert.ok(globalThis.__gapRatio.roa_roe_warnings[0].includes('Non-adjacent fiscal years'));
+  assert.ok(globalThis.__gapRatio.roa_roe_warnings[0].includes('MISSING_ADJACENT_OPENING_BALANCE'));
   delete globalThis.__gapRatio;
 });
 
-test('FIN-002: labels first-year closing-balance proxies and suppresses missing openings', () => {
+test('FIN-002: suppresses first-year and missing adjacent openings with diagnostic code', () => {
   eval(code + `
     globalThis.__firstYearBalance = annualAverageBalance(100, null, '2024/25', null, false);
     globalThis.__missingOpeningBalance = annualAverageBalance(100, null, '2024/25', '2023/24', true);
   `);
-  assert.strictEqual(globalThis.__firstYearBalance.value, 100);
-  assert.ok(globalThis.__firstYearBalance.warnings[0].includes('closing-balance proxy'));
+  assert.strictEqual(globalThis.__firstYearBalance.value, null);
+  assert.strictEqual(globalThis.__firstYearBalance.diagnostic_code, 'MISSING_ADJACENT_OPENING_BALANCE');
   assert.strictEqual(globalThis.__missingOpeningBalance.value, null);
-  assert.ok(globalThis.__missingOpeningBalance.warnings[0].includes('missing'));
+  assert.strictEqual(globalThis.__missingOpeningBalance.diagnostic_code, 'MISSING_ADJACENT_OPENING_BALANCE');
   delete globalThis.__firstYearBalance;
   delete globalThis.__missingOpeningBalance;
 });
@@ -517,6 +519,16 @@ test('DEC-001: campaign model separates deposit balance from contribution and re
   assert.strictEqual(r.roi_pct, 150);
   assert.strictEqual(r.break_even_margin_pct, 4);
   assert.strictEqual(r.break_even_funded_customers, 10);
+});
+
+test('DEC-001 sprint: builds funding mix, executive dashboard and evaluates DiD', () => {
+  const structure = DepositCampaignModel.buildCampaignStructure({ casa_mix_pct: 70, term_mix_pct: 30, casa_cost_pct: 2, term_cost_pct: 8, branch_target_pct: 60, digital_target_pct: 40 });
+  assert.strictEqual(structure.blended_cost_of_funds_pct, 3.8);
+  assert.strictEqual(structure.channel_mix_valid, true);
+  assert.strictEqual(DepositCampaignModel.evaluateImpact({ method: 'difference_in_differences', treatment_before: 10, treatment_after: 18, comparison_before: 8, comparison_after: 11 }).estimate, 5);
+  const dashboard = DepositCampaignModel.buildExecutiveDashboard({ diagnosis: 'gap' });
+  assert.ok(dashboard.panels.includes('scenario_comparison'));
+  assert.strictEqual(DepositCampaignModel.buildExecutiveAdvisory({ impact: { method: 'pre_post', before: 10, after: 15 } }).impact.estimate, 5);
 });
 
 test('DEC-001: campaign model validates inputs, caps horizon and handles zero cost safely', () => {

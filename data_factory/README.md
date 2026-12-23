@@ -223,3 +223,13 @@ Output includes per-document `table_candidates_*.json/.csv`, `table_extraction_b
 ## 15. CLI naming compatibility
 
 `inventory.py` and `extract_text.py` use `--input` / `--output`. Other tools now accept those common names while retaining their previous options: table extraction `--pdf` (alias of `--input`), reconciliation `--documents` (alias of `--input`), evaluation `--candidates` (alias of `--input`), and advisor reports `--extraction` (alias of `--input`). Existing scripts and commands using the old option names remain supported.
+
+## DF-03: isolate encrypted and page-error documents
+
+After native extraction, inspect existing per-document JSON outputs without rerunning extraction or blocking a batch:
+
+```bat
+python data_factory/isolate_errors.py --input D:\finsight\extraction --output D:\finsight\manual_review
+```
+
+Writes `isolated_error_summary.json` and `isolated_error_review.csv`. It reports encrypted files and documents with page-level errors separately; malformed JSON outputs are isolated in the summary. Password attempts and OCR are deliberately not performed. All findings require manual review.
