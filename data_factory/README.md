@@ -233,3 +233,24 @@ python data_factory/isolate_errors.py --input D:\finsight\extraction --output D:
 ```
 
 Writes `isolated_error_summary.json` and `isolated_error_review.csv`. It reports encrypted files and documents with page-level errors separately; malformed JSON outputs are isolated in the summary. Password attempts and OCR are deliberately not performed. All findings require manual review.
+
+## EXT-002 batch resume, candidate normalization, and DEC-001 demo
+
+Directory-mode `table_extract.py --input` accepts the source PDF folder and a DF-02 quality JSON (`text_quality_report.json`) or CSV (`text_quality_by_document.csv`). It extracts only the union of listed likely balance-sheet, income-statement, and cash-flow page indices. Use `--resume` to skip existing per-document JSON outputs after an interrupted run; `--overwrite` reprocesses and replaces files. Single-PDF `--input report.pdf --pages "12,14-16"` remains supported.
+
+Normalize raw table candidate JSONs into structured review-only candidates with period-header and unit-scale hints:
+
+```bat
+python data_factory\normalize_tables.py --input "D:\FinSight\06_Extracted_Tables\pilot-RUN" --output "D:\FinSight\07_Financial_Candidates"
+```
+
+The output path is supplied by the operator. Keyword statement classification, fiscal-header parsing and unit scale are candidates for review, not approved facts; malformed inputs are isolated in `normalization_summary.json`. No output is promoted into the canonical dataset.
+
+Run the deterministic synthetic DEC-001 campaign illustration from the repository root:
+
+```bat
+python scripts\run_deposit_campaign_simulation.py
+python scripts\run_deposit_campaign_simulation.py --output "D:\FinSight\07_Financial_Candidates\campaign_demo.json"
+```
+
+It shows Conservative/Base/Optimistic results and CASA/term blended funding-cost assumptions. Defaults are demonstration assumptions, not measured bank/customer data, a prediction, or an approved recommendation.

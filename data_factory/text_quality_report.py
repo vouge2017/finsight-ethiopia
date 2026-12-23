@@ -21,6 +21,7 @@ BALANCE_SHEET_TERMS = re.compile(
 INCOME_TERMS = re.compile(
     r"statement of profit or loss|statement of comprehensive income|income statement|profit for the year", re.I
 )
+CASH_FLOW_TERMS = re.compile(r"statement of cash flows|cash flow statement|cash flows from operating activities", re.I)
 
 
 def _page_text(page: dict[str, Any]) -> str:
@@ -34,6 +35,7 @@ def summarize_document(payload: dict[str, Any], good_chars: int = 100) -> dict[s
     no_text: list[int] = []
     balance: list[int] = []
     income: list[int] = []
+    cash_flow: list[int] = []
     for position, page in enumerate(pages, start=1):
         page_no = int(page.get("pdf_page") or position)
         text = _page_text(page)
@@ -49,6 +51,8 @@ def summarize_document(payload: dict[str, Any], good_chars: int = 100) -> dict[s
             balance.append(page_no)
         if "statement_of_profit_or_loss" in sections or INCOME_TERMS.search(text):
             income.append(page_no)
+        if "statement_of_cash_flows" in sections or CASH_FLOW_TERMS.search(text):
+            cash_flow.append(page_no)
     return {
         "document_id": payload.get("document_id", ""),
         "relative_path": payload.get("relative_path", ""),
@@ -63,6 +67,7 @@ def summarize_document(payload: dict[str, Any], good_chars: int = 100) -> dict[s
         "no_text_page_count": len(no_text),
         "likely_balance_sheet_pages": sorted(set(balance)),
         "likely_income_statement_pages": sorted(set(income)),
+        "likely_cash_flow_pages": sorted(set(cash_flow)),
         "ocr_review_candidate_pages": no_text,
         "classification_note": "Keyword/character-count triage only; human page classification required.",
     }
@@ -85,7 +90,7 @@ def load_reports(input_dir: Path, good_chars: int = 100) -> list[dict[str, Any]]
                 "pdf_pages": 0, "good_text_pages": [], "little_text_pages": [],
                 "no_text_pages": [], "good_text_page_count": 0, "little_text_page_count": 0,
                 "no_text_page_count": 0, "likely_balance_sheet_pages": [],
-                "likely_income_statement_pages": [], "ocr_review_candidate_pages": [],
+                "likely_income_statement_pages": [], "likely_cash_flow_pages": [], "ocr_review_candidate_pages": [],
                 "classification_note": f"Could not read extraction record: {type(exc).__name__}",
             })
     return records
@@ -122,7 +127,7 @@ def write_reports(records: list[dict[str, Any]], output_dir: Path, overwrite: bo
         "document_id", "relative_path", "original_filename", "extraction_status", "pdf_pages",
         "good_text_page_count", "good_text_pages", "little_text_page_count", "little_text_pages",
         "no_text_page_count", "no_text_pages", "likely_balance_sheet_pages",
-        "likely_income_statement_pages", "ocr_review_candidate_pages", "classification_note",
+        "likely_income_statement_pages", "likely_cash_flow_pages", "ocr_review_candidate_pages", "classification_note",
     ]
     with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
