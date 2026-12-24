@@ -174,6 +174,14 @@ def extract_financial_candidates(
             "license note in docs/architecture/PDF_TABLE_EXTRACTION_EVALUATION.md)."
         )
     candidates: list[dict[str, Any]] = []
+    digest = hashlib.sha256()
+    try:
+        with pdf_path.open("rb") as source_stream:
+            for chunk in iter(lambda: source_stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        source_sha256 = digest.hexdigest()
+    except OSError:
+        source_sha256 = None
     pages_scanned = 0
     scanned_page_numbers: list[int] = []
     with pdfplumber.open(str(pdf_path)) as pdf:
@@ -193,6 +201,7 @@ def extract_financial_candidates(
                 header_text = page.extract_text() or ""
             except Exception:  # noqa: BLE001 - page-level failure must not stop the run
                 header_text = ""
+            title_candidate = next((line.strip() for line in header_text.splitlines() if line.strip()), "")[:200] or None
             unit = detect_unit_multiplier(header_text[:400])
             currency = detect_currency(header_text[:400])
             try:
@@ -224,6 +233,8 @@ def extract_financial_candidates(
                             "extraction_method": "pdfplumber_table_candidate",
                             "status": STATUS,
                             "source_document_id": document_id or "NOT_ASSIGNED",
+                            "source_sha256": source_sha256,
+                            "table_title_candidate": title_candidate,
                             "source_pdf_page": page_number,
                             "table_index": table_index,
                             "row_index": row_index,
@@ -245,7 +256,9 @@ def extract_financial_candidates(
         "tool_version": TOOL_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_document_id": document_id or "NOT_ASSIGNED",
+        "source_sha256": source_sha256,
         "source_pdf_name": pdf_path.name,
+        "source_relative_path": pdf_path.name,
         "pages_scanned": pages_scanned,
         "source_pdf_pages_scanned": scanned_page_numbers,
         "selected_page_numbers": sorted(set(page_numbers)) if page_numbers is not None else None,
@@ -272,7 +285,7 @@ def write_candidates(payload: dict[str, Any], output_dir: Path, overwrite: bool 
         raise FileExistsError(f"Candidate output already exists for {stem}; choose a new folder or pass --overwrite")
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     fields = [
-        "source_document_id", "source_pdf_page", "table_index", "row_index",
+        "source_document_id", "source_sha256", "table_title_candidate", "source_pdf_page", "table_index", "row_index",
         "row_label_verbatim", "note_reference", "column_heading_verbatim",
         "raw_value_token", "currency", "unit_multiplier", "normalized_value",
         "warnings", "status", "extraction_method", "schema_version",

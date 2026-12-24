@@ -53,3 +53,10 @@
 - Added review-only `normalize_tables.py` for heuristic statement classification, fiscal date/restatement header normalization, and ETB unit-scale hints; writes normalized JSON and an isolated error summary to an operator-selected directory.
 - Added a Python CLI demonstration runner with explicit synthetic defaults for CASA/term mix, blended cost-of-funds, branch/digital mix, and three deterministic scenarios.
 - Added synthetic Python tests; no real PDF data was accessed. Founder-reported 198-document triage counts are recorded as unverified context only.
+
+## 2026-12-23 — HUMAN-001 verification gate and campaign exports
+
+- Added human candidate-verification CLI with report-only batch validation and explicit per-row interactive approval, reviewer ID/timestamp, PDF SHA-256 recomputation under a provided root, citation requirements, scale cross-check, balance-sheet identity, and adjacent-opening diagnostics.
+- Added additive-only canonical ingestion, dry-run default, existing-value conflict rejection, registered source/institution requirement, and regression checks before and after apply; canonical writes require explicit `--apply`; targets are checked against the historical baseline, with generated app exports rebuilt for the repository canonical file.
+- Added CSV, standalone HTML, and Pillow PNG export support for the deterministic DEC-001 CLI, directed to an operator-selected `18_Advisor_Reports` folder.
+- Local review outputs/PDFs were not available. No canonical data was ingested or modified during implementation.

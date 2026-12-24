@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Human verification gate for normalized financial candidate CSVs.
+
+Batch mode audits and reports; it never approves. Interactive mode requires an
+explicit per-row approval after validations. Raw PDFs and canonical data are read-only.
+"""
+from __future__ import annotations
+import argparse, csv, hashlib, json, re, sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+HASH = re.compile(r"^[0-9a-f]{64}$", re.I)
+
+
+def _num(row: dict[str, Any], *keys: str) -> float | None:
+    for key in keys:
+        value = row.get(key)
+        if value not in (None, ""):
+            try: return float(value)
+            except (TypeError, ValueError):
+                token=str(value).strip().replace(",","")
+                negative=token.startswith("(") and token.endswith(")")
+                if negative: token=token[1:-1]
+                if token.endswith("-"): token=token[:-1]; negative=True
+                try: return -float(token) if negative else float(token)
+                except (TypeError, ValueError): return None
+    return None
+
+
+def _metric(row: dict[str, Any]) -> str:
+    explicit = str(row.get("metric") or "").strip().casefold()
+    if explicit: return explicit
+    label = str(row.get("row_label_verbatim") or "").casefold()
+    for key, terms in {"assets": ("total assets",), "liabilities": ("total liabilities",), "equity": ("total equity", "total shareholders' equity", "shareholders’ equity")}.items():
+        if any(term in label for term in terms): return key
+    return ""
+
+
+def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root: Path | None = None) -> list[dict[str, Any]]:
+    results=[]
+    grouped: dict[tuple[str,str,str],dict[str,float]]={}
+    for row in rows:
+        metric=_metric(row)
+        value=_num(row,"normalized_etb_millions","value")
+        if metric in {"assets","liabilities","equity"} and value is not None:
+            key=(str(row.get("institution_id") or ""),str(row.get("fiscal_year") or row.get("period_normalized") or ""),str(row.get("source_document_id") or ""))
+            grouped.setdefault(key,{})[metric]=value
+    balance_errors={}
+    for key, values in grouped.items():
+        if all(k in values for k in ("assets","liabilities","equity")):
+            delta=values["assets"]-(values["liabilities"]+values["equity"])
+            allowed=max(abs(values["assets"])*tolerance, 1e-9)
+            if abs(delta)>allowed: balance_errors[key]=delta
+    for i,row in enumerate(rows, start=1):
+        issues=[]; warnings=[]; metric=_metric(row)
+        key=(str(row.get("institution_id") or ""),str(row.get("fiscal_year") or row.get("period_normalized") or ""),str(row.get("source_document_id") or ""))
+        page=_num(row,"source_pdf_page","pdf_page")
+        sha=str(row.get("source_sha256") or row.get("sha256") or "").strip()
+        title=str(row.get("table_title") or row.get("table_title_candidate") or row.get("statement_or_section") or "").strip()
+        if not row.get("institution_id"): issues.append("missing_institution_id")
+        if not row.get("source_document_id"): issues.append("missing_source_document_id")
+        if not (row.get("fiscal_year") or row.get("period_normalized")): issues.append("missing_fiscal_year")
+        if not metric: issues.append("missing_or_unmapped_metric")
+        value=_num(row,"normalized_etb_millions","value")
+        if value is None: issues.append("missing_or_invalid_normalized_value")
+        if _num(row,"raw_value","raw_value_token") is None: issues.append("missing_original_raw_value")
+        if not (row.get("raw_unit") or row.get("unit_scale_candidate")): issues.append("missing_original_unit")
+        if page is None or page < 1 or int(page) != page: issues.append("invalid_or_missing_source_page")
+        if not row.get("printed_page"): issues.append("missing_printed_page_review")
+        if not title: issues.append("missing_table_title")
+        if not HASH.fullmatch(sha): issues.append("invalid_or_missing_document_sha256")
+        relative=str(row.get("source_relative_path") or "").strip()
+        if pdf_root is None:
+            issues.append("source_pdf_root_required_for_hash_verification")
+        elif not relative:
+            issues.append("missing_source_relative_path")
+        else:
+            source=(pdf_root/relative).resolve()
+            try: source.relative_to(pdf_root.resolve())
+            except ValueError: issues.append("source_path_outside_pdf_root")
+            else:
+                if not source.is_file(): issues.append("source_pdf_not_found")
+                else:
+                    digest=hashlib.sha256()
+                    with source.open('rb') as stream:
+                        for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
+                    if digest.hexdigest().casefold()!=sha.casefold(): issues.append("source_sha256_mismatch")
+        raw=_num(row,"raw_value"); multiplier=_num(row,"unit_multiplier")
+        stated=_num(row,"normalized_value")
+        if raw is not None and multiplier is not None and stated is not None:
+            expected=raw*multiplier
+            if abs(stated-expected)>max(abs(expected)*tolerance,1e-8): issues.append("scale_consistency_mismatch")
+        elif row.get("unit_scale_candidate") and stated is not None:
+            # Review CSV's value is ETB before conversion; the explicit unit label
+            # distinguishes scale claims, while approval still requires analyst review.
+            warnings.append("unit_scale_candidate_reviewer_confirmation_required")
+        if metric in {"assets","liabilities","equity"}:
+            if key in balance_errors: issues.append("balance_sheet_integrity_failed")
+            elif key in grouped and not all(k in grouped[key] for k in ("assets","liabilities","equity")):
+                issues.append("balance_sheet_integrity_incomplete_group")
+        opening=_num(row,"opening_balance_value"); prior_close=_num(row,"adjacent_year_closing_value")
+        if opening is not None or prior_close is not None:
+            if opening is None or prior_close is None:
+                issues.append("MISSING_ADJACENT_OPENING_BALANCE")
+            elif abs(opening-prior_close)>max(abs(prior_close)*tolerance,1e-9):
+                issues.append("adjacent_opening_balance_mismatch")
+        result={"row_number":i,"metric":metric or None,"checks":{"balance_sheet_integrity":"fail" if "balance_sheet_integrity_failed" in issues else "pass_or_not_applicable","scale_consistency":"fail" if "scale_consistency_mismatch" in issues else "pass_or_unverified","adjacent_year_opening_balance":"fail" if any(x in issues for x in ("MISSING_ADJACENT_OPENING_BALANCE","adjacent_opening_balance_mismatch")) else "pass_or_not_applicable","source_citation":"fail" if any(x in issues for x in ("invalid_or_missing_source_page","missing_printed_page_review","missing_table_title","invalid_or_missing_document_sha256")) else "pass"},"issues":issues,"warnings":warnings,"valid_for_human_approval":not issues}
+        results.append(result)
+    return results
+
+
+def canonical_candidate(row: dict[str, Any], auditor: str, timestamp: str) -> dict[str, Any]:
+    metric=_metric(row)
+    value=_num(row,"normalized_etb_millions","value")
+    raw=_num(row,"raw_value","raw_value_token")
+    unit=str(row.get("raw_unit") or row.get("unit_scale_candidate") or "")
+    unit_map={"ETB":"Birr","ETB Thousands":"Birr'000","ETB in Thousands":"Birr'000","ETB Millions":"ETB millions","ETB in Millions":"ETB millions"}
+    return {"institution_id":row["institution_id"],"source_document_id":row["source_document_id"],
+      "fiscal_year":row.get("fiscal_year") or row.get("period_normalized"),"period_end_date":row.get("period_end_date") or None,
+      "metric":metric,"value":value,"raw_value":raw,"raw_unit":unit_map.get(unit,unit),
+      "pdf_page":str(row.get("source_pdf_page") or row.get("pdf_page")),"printed_page":row.get("printed_page") or None,
+      "statement_or_section":row.get("table_title") or row.get("table_title_candidate") or row.get("statement_or_section"),"verbatim_line_item":row.get("row_label_verbatim") or row.get("verbatim_line_item"),
+      "verification_status":"verified_narrative","review":{"auditor":auditor,"approved_at_utc":timestamp,"source_sha256":row.get("source_sha256") or row.get("sha256"),"human_approved":True}}
+
+
+def run(input_csv: Path, output_dir: Path, mode: str, auditor: str | None = None, input_fn=input, pdf_root: Path | None = None, source_registry: Path | None = None) -> dict[str, Any]:
+    with input_csv.open("r",newline="",encoding="utf-8-sig") as stream: rows=list(csv.DictReader(stream))
+    checks=validate_rows(rows,pdf_root=pdf_root)
+    approved=[]; decisions=[]
+    if mode == "interactive":
+        if not auditor or not auditor.strip(): raise ValueError("Interactive approval requires --auditor")
+        for row,check in zip(rows,checks):
+            decision="n"
+            if check["valid_for_human_approval"]:
+                decision=input_fn(f"Row {check['row_number']} review payload={json.dumps(row,ensure_ascii=False)} checks={json.dumps(check['checks'])} warnings={json.dumps(check['warnings'])}. Approve? [y/N] ").strip().casefold()
+                if decision=="y": approved.append(canonical_candidate(row,auditor.strip(),datetime.now(timezone.utc).isoformat()))
+            decisions.append({**check,"decision":"approved" if decision=="y" and check["valid_for_human_approval"] else "not_approved"})
+    else: decisions=checks
+    output_dir.mkdir(parents=True,exist_ok=True)
+    report={"source_file":input_csv.name,"mode":mode,"rows_reviewed":len(rows),"rows_valid":sum(r["valid_for_human_approval"] for r in checks),"rows_approved":len(approved),"results":decisions,"approved_records_require_explicit_human_action":True}
+    (output_dir/"candidate_verification_report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    if approved:
+        target=output_dir/"approved_observations.json"
+        prior=[]
+        source_docs=[]
+        if source_registry:
+            registry_data=json.loads(source_registry.read_text(encoding='utf-8'))
+            source_docs=registry_data.get('source_documents',[]) if isinstance(registry_data,dict) else registry_data
+            if not isinstance(source_docs,list): raise ValueError('Source registry JSON must be an array or contain source_documents array')
+        if target.exists():
+            prior_payload=json.loads(target.read_text(encoding="utf-8")); prior=prior_payload.get("observations",[]); source_docs=prior_payload.get('source_documents',[])+source_docs
+        (output_dir/"approved_observations.json").write_text(json.dumps({"schema_version":"1.0","observations":prior+approved,"source_documents":source_docs},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    return report
+
+
+def main() -> int:
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("--input",type=Path,required=True); p.add_argument("--output",type=Path,required=True); p.add_argument("--mode",choices=("batch","interactive"),default="batch"); p.add_argument("--auditor",help="Required for interactive mode"); p.add_argument("--pdf-root",type=Path,required=True,help="Local PDF root used to recompute and verify each source SHA-256"); p.add_argument("--source-registry",type=Path,help="Optional reviewed JSON source_documents list to carry into approved_observations.json"); a=p.parse_args()
+    try:
+        result=run(a.input.expanduser().resolve(),a.output.expanduser().resolve(),a.mode,a.auditor,pdf_root=a.pdf_root.expanduser().resolve(),source_registry=a.source_registry.expanduser().resolve() if a.source_registry else None)
+        print(f"Reviewed {result['rows_reviewed']} row(s); {result['rows_valid']} pass validation; {result['rows_approved']} explicitly approved.")
+        return 0
+    except Exception as exc: print(f"[ERROR] {type(exc).__name__}: {exc}",file=sys.stderr); return 1
+
+if __name__=="__main__": raise SystemExit(main())
