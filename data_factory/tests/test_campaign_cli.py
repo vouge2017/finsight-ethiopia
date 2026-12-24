@@ -1,4 +1,5 @@
-import importlib.util, unittest
+import importlib.util, tempfile, unittest
+from pathlib import Path
 from pathlib import Path
 p=Path(__file__).resolve().parents[2]/'scripts'/'run_deposit_campaign_simulation.py'
 spec=importlib.util.spec_from_file_location('campaign_cli',p); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
@@ -10,5 +11,21 @@ class CampaignCliTests(unittest.TestCase):
         self.assertEqual(set(result['scenarios']),{'Conservative','Base','Optimistic'})
         self.assertEqual(result['blended_cost_of_funds_pct'],3.8)
         self.assertTrue(result['channel_mix_valid'])
+
+    def test_csv_and_html_exports(self):
+        with tempfile.TemporaryDirectory() as t:
+            result=module.simulate()
+            csv_path=module.export_csv(result,Path(t)/'18_Advisor_Reports'/'demo.csv')
+            html_path=module.export_html(result,Path(t)/'18_Advisor_Reports'/'demo.html')
+            self.assertIn('Conservative',csv_path.read_text(encoding='utf-8-sig'))
+            self.assertIn('synthetic',html_path.read_text(encoding='utf-8').casefold())
+            try:
+                import PIL  # noqa: F401
+            except ImportError:
+                with self.assertRaisesRegex(RuntimeError,'Pillow'):
+                    module.export_png(result,Path(t)/'18_Advisor_Reports'/'demo.png')
+            else:
+                png_path=module.export_png(result,Path(t)/'18_Advisor_Reports'/'demo.png')
+                self.assertGreater(png_path.stat().st_size,0)
 
 if __name__=='__main__': unittest.main()

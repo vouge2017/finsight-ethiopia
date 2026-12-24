@@ -254,3 +254,33 @@ python scripts\run_deposit_campaign_simulation.py --output "D:\FinSight\07_Finan
 ```
 
 It shows Conservative/Base/Optimistic results and CASA/term blended funding-cost assumptions. Defaults are demonstration assumptions, not measured bank/customer data, a prediction, or an approved recommendation.
+
+## HUMAN-001: candidate review and guarded ingestion
+
+`verify_candidates.py` recomputes each PDF SHA-256 under `--pdf-root`, checks source page/table citation fields, compares raw/unit/normalized scale, checks Balance Sheet totals when all three mapped totals are present, and reports adjacent-opening mismatches or missing opening-balance inputs when supplied. Batch mode is validation only and never approves. Interactive mode requires an auditor identity and a separate explicit yes/no decision for each row that passes blocking checks:
+
+```bat
+python data_factory\verify_candidates.py --input "D:\FinSight\07_Financial_Candidates\Full_001\financial_review_candidates.csv" --pdf-root "D:\FinSight\03_Pilot_Documents" --output "D:\FinSight\08_Reviewed_Data" --mode batch
+python data_factory\verify_candidates.py --input "D:\FinSight\07_Financial_Candidates\Full_001\financial_review_candidates.csv" --pdf-root "D:\FinSight\03_Pilot_Documents" --output "D:\FinSight\08_Reviewed_Data" --mode interactive --auditor "Analyst Name"
+```
+
+The CSV must carry/receive institution, canonical source-document ID, period, metric mapping, canonical ETB-million value, original value/unit, PDF and printed-page citation (or an explicitly reviewed `not printed` value), table title, source-relative path, and source hash. Missing provenance/check inputs block approval; tables and line items still require analyst judgment. Reconcile source IDs to the canonical registry before ingestion.
+
+`ingest_verified_data.py` is dry-run by default. It is additive only, refuses unapproved/missing/unregistered/conflicting records, and will not update or remove any existing observation. A real write requires `--apply` and runs the full repository-baseline regression gate against the selected dataset before and after the write. For repository `data/verified_dataset.json`, it also rebuilds generated app exports and gates again. A supplied D: database path is accepted only when it matches the existing historical baseline; only repository-local targets trigger generated JS/CSV rebuilding:
+
+```bat
+python data_factory\ingest_verified_data.py --approved "D:\FinSight\08_Reviewed_Data\approved_observations.json"
+python data_factory\ingest_verified_data.py --approved "D:\FinSight\08_Reviewed_Data\approved_observations.json" --dataset "D:\FinSight\09_Verified_Database\verified_dataset.json" --apply
+```
+
+Only run `--apply` after confirming each analyst approval and source registration. This tool does not ingest new institution records, resolve source conflicts, or change prior observations. A new source document must be supplied as an explicitly human-approved `source_documents` list in a source-registry JSON via `verify_candidates.py --source-registry`; each record requires canonical source metadata and review identity/timestamp. Keep private review outputs local; never commit them.
+
+DEC-001 demo export options (run from repository root; defaults remain synthetic):
+
+```bat
+python scripts\run_deposit_campaign_simulation.py --csv --html --png --output-dir "D:\FinSight\18_Advisor_Reports\DEC001_Full_001"
+```
+
+The CSV/HTML/PNG summaries clearly label scenario numbers as synthetic illustrations. PNG output uses the declared Pillow dependency. No campaign plan is treated as a decision or recommendation.
+
+For raw EXT-002 files generated before hash embedding was added, pass `--pdf-root "D:\FinSight\03_Pilot_Documents"` to `normalize_tables.py` to recompute the source PDF SHA-256 from each candidate's preserved relative path. If a relative path is absent or does not resolve under the selected root, the hash remains unavailable and HUMAN-001 will block approval.

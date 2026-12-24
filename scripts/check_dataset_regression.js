@@ -134,7 +134,9 @@ function main(argv = process.argv.slice(2)) {
   const write = args.includes('--write-baseline');
   const reasonArg = args.find(arg => arg.startsWith('--reason='));
   const reason = reasonArg ? reasonArg.slice('--reason='.length) : '';
-  const dataset = readJson(DATA_PATH);
+  const datasetArg = args.find(arg => arg.startsWith('--dataset='));
+  const datasetPath = datasetArg ? path.resolve(datasetArg.slice('--dataset='.length)) : DATA_PATH;
+  const dataset = readJson(datasetPath);
   if (write) {
     const baseline = createBaseline(dataset, reason);
     fs.writeFileSync(BASELINE_PATH, JSON.stringify(baseline, null, 2) + '\n');
