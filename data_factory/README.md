@@ -6,11 +6,16 @@ This local utility inventories PDF files without changing them. It does **not** 
 
 Double-click **`data_factory\START_FINSIGHT_DATA_FACTORY.bat`** for a menu-driven interface:
 
-1. **Document Inventory** — scan a PDF folder and create an inventory
-2. **Native Text Extraction** — extract page text from PDFs
-3. **Reconcile Preliminary Registry** — compare a preliminary CSV against actual files
-4. **Open Output Folder** — open a results folder in File Explorer
-5. **Run Tests** — verify the installation
+1. **Document Inventory** — scan a PDF folder
+2. **Native Text Extraction** — extract page text
+3. **Table Candidate Extraction** — run selected-page EXT-002 (optional pdfplumber)
+4. **Normalize** — produce structured review candidates
+5. **Verify** — batch checks or interactive human approval
+6. **Ingest** — dry-run first; apply is an explicit second confirmation and regression-gated
+7. **Cross-Bank Benchmarking** — ratios/rankings with availability and coverage warnings
+8. **DEC-001 Campaign** — export synthetic scenario summaries
+9. **Executive Brief** — write HTML/Markdown and benchmark JSON
+A. **Reconcile Preliminary Registry** · B. **Advisor Reports** · C. **Run Tests** · D. **Open Output Folder**
 
 The launcher detects Python (`py -3` or `python`), creates a private project virtual environment beside the software, and asks before installing the declared `pypdf` dependency. Inventory and extraction use file pickers; reconciliation also offers file/folder pickers. No administrator rights are required for a per-user Python installation. The command window remains visible for status and errors.
 
@@ -139,7 +144,7 @@ If you created a preliminary document list CSV (for example `FinSight_Document_L
 data_factory\\reconcile_registry.py --preliminary "path/to/FinSight_Document_List.csv" --documents "path/to/PDF/folder" --output "path/to/reconciliation/output"
 ```
 
-Or use the unified launcher: **START_FINSIGHT_DATA_FACTORY.bat → option 3**.
+Or use the unified launcher: **START_FINSIGHT_DATA_FACTORY.bat → option A**.
 
 The adapter validates `Document_Number`, `File_Name`, `Relative_Path`, `Size_Bytes`, and `SHA256` (column names are normalized); optional fields such as `Size_MB`, `Copy_Status`, `Preliminary_Status` and `Last_Modified` are retained conceptually but are not used to assign identity. It recalculates size and SHA-256, reports missing/changed/matched paths, blocks traversal/absolute paths and refuses an output folder under the document root. With `--inventory`, it also compares relative paths and actual hashes with official DF-01 records; the official inventory remains authoritative. Use `--pick` to open the interactive file/folder selectors. Reports are timestamped CSV/JSON and include local identifiers/paths, so keep them private.
 
@@ -158,7 +163,7 @@ python -m unittest discover -s data_factory\tests -v
 
 ## 14. DF-REPORT-001 advisor and developer reports
 
-The unified launcher's **option 6** creates sanitized summaries of your Data Factory outputs for your AI advisor platform (which accepts pasted text and PNG/JPG images, but not CSV/JSON/TXT files).
+The unified launcher's **option B** creates sanitized summaries of your Data Factory outputs for your AI advisor platform (which accepts pasted text and PNG/JPG images, but not CSV/JSON/TXT files).
 
 What it can produce:
 
@@ -284,3 +289,18 @@ python scripts\run_deposit_campaign_simulation.py --csv --html --png --output-di
 The CSV/HTML/PNG summaries clearly label scenario numbers as synthetic illustrations. PNG output uses the declared Pillow dependency. No campaign plan is treated as a decision or recommendation.
 
 For raw EXT-002 files generated before hash embedding was added, pass `--pdf-root "D:\FinSight\03_Pilot_Documents"` to `normalize_tables.py` to recompute the source PDF SHA-256 from each candidate's preserved relative path. If a relative path is absent or does not resolve under the selected root, the hash remains unavailable and HUMAN-001 will block approval.
+
+## DATA-003 line-item alignment and RESEARCH-001 benchmarks
+
+`line_item_matcher.py` suggests canonical metric IDs for common Ethiopian commercial-bank IFRS labels. It returns an exact/contained/fuzzy method and confidence. `normalize_tables.py` writes `metric`, match confidence, and method into the flattened candidate CSV; `verify_candidates.py` consumes those mappings, uses them in Balance Sheet grouping, and displays the suggested key/confidence during interactive review. Unmatched/low-confidence rows remain blocked for manual mapping. A batch pass is a validation result, never analyst approval.
+
+Benchmark and executive brief commands (run at the repository root):
+
+```bat
+python research\benchmarking_engine.py --input data\verified_dataset.json --output "D:\FinSight\18_Advisor_Reports\Full_001\benchmarking.json"
+python research\build_executive_brief.py --input data\verified_dataset.json --output-dir "D:\FinSight\18_Advisor_Reports\Full_001"
+```
+
+The benchmark excludes unverified/pending rows and ambiguous conflicting values. Deposit growth and ROA/ROE use consecutive fiscal years only; ROA/ROE may use an explicitly marked reviewer-verified adjacent comparative/restatement column. No first-year proxy or gap filling. Market share is explicitly among covered banks for that year, not full-market share. CASA/term mix, deposit cost of funds, and NIM remain null unless canonical source observations provide the needed product balances/pricing and interest-earning assets. Reports preserve coverage and missing-data diagnostics. The included campaign scenario table is synthetic and is not an institution-specific forecast or recommendation.
+
+The unified launcher now offers direct entries 1–9 for Inventory, Native Extraction, Table Extraction, Normalize, Verify, Ingest, Benchmark, Campaign Simulation, and Executive Brief; A–D provide Reconcile, Advisor Reports, Tests, and Open Folder. Ingest always runs a dry run first and asks separately before applying; regression failure stops the write.

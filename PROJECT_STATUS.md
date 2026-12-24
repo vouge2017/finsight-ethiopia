@@ -1,6 +1,6 @@
 # FinSight Ethiopia — Project Status
 
-Last verified: 2026-12-19 UTC. Founder reports 198 real PDF extractions on Windows: 18,839 good-text pages across 198 documents; 1,940 balance-sheet candidate pages across 172 documents; 1,141 income-statement candidate pages across 133 documents; 5 files isolated (2 encrypted, 3 page-error documents). Quality outputs reportedly saved under D:\\FinSight\\04_Document_Inventory\\Text_Quality_001. These production statistics and private local outputs are founder-reported, not independently inspected here. PR #19, #20, and #21 are merged. Current HUM-001 sprint implements a hash-checked candidate review gate, interactive approvals, additive canonical ingestion with regression gates, and DEC-001 CSV/HTML/PNG exports. No real candidate files were available; canonical data was not modified.
+Last verified: 2026-12-19 UTC. Founder reports 198 real PDF extractions on Windows: 18,839 good-text pages across 198 documents; 1,940 balance-sheet candidate pages across 172 documents; 1,141 income-statement candidate pages across 133 documents; 5 files isolated (2 encrypted, 3 page-error documents). Quality outputs reportedly saved under D:\\FinSight\\04_Document_Inventory\\Text_Quality_001. These production statistics and private local outputs are founder-reported, not independently inspected here. PR #19, #20, and #21 are merged. PR #22 is merged. Founder reports 12,653 extracted candidate rows across 173 documents and zero validation passes before alias mapping. The supplied Windows transcript pulled main at `9997e42` (PR #21 merge), before PR #22 merge `5f2c648`, explaining missing HUMAN-001 commands/options; table extraction also lacked optional pdfplumber. Current DATA-003/RESEARCH-001 work adds line-item aliases, strict source-aware peer benchmarks, executive briefs, and launcher integration. Local candidate files remain inaccessible; canonical data was not modified.
 
 ## Executive status
 
@@ -20,7 +20,7 @@ FinSight is an Ethiopian financial data, research/advisory, and AI decision-supp
 | Institution-year groups | 20 |
 | Institutional entries | 10 (including CBE, NBE, and directory entries without observations) |
 | AI engine | `js/ai_engine.js` present; optional client-side provider calls, not independently live-validated here |
-| Current local sprint verification | 68 JS groups; 73 Python DF tests (1 expected skip); Python compilation; dataset regression passes at 262 observations / 30 sources / 10 institutions. New HUMAN-001 and export coverage is synthetic; no real candidate files processed. |
+| Current local sprint verification | 68 JS groups; 81 Python DF/research tests (1 expected skip); Python compilation; dataset regression passes at 262 observations / 30 sources / 10 institutions. New alias, benchmarking, and report fixtures are synthetic; no real candidate rows were ingested. |
 | PDF files available in this workspace | 0; founder's local Windows collection not accessible here |
 | GitHub Pages | Not configured (Pages API returned 404 when checked); hosted application URL did not resolve |
 

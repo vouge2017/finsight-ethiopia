@@ -60,3 +60,12 @@
 - Added additive-only canonical ingestion, dry-run default, existing-value conflict rejection, registered source/institution requirement, and regression checks before and after apply; canonical writes require explicit `--apply`; targets are checked against the historical baseline, with generated app exports rebuilt for the repository canonical file.
 - Added CSV, standalone HTML, and Pillow PNG export support for the deterministic DEC-001 CLI, directed to an operator-selected `18_Advisor_Reports` folder.
 - Local review outputs/PDFs were not available. No canonical data was ingested or modified during implementation.
+
+## 2026-12-24 — DATA-003 line-item alignment, RESEARCH-001 benchmarking and launcher workflow
+
+- Added explainable Ethiopian-bank IFRS line-item aliases (canonical metric ID, match confidence, method); normalization exports suggestions and verification uses them. Batch validation can pass mapped rows only when citation, scale and applicable accounting gates pass; it never treats a batch pass as human approval. Interactive prompts show suggested key/confidence.
+- Added cross-bank benchmark engine for covered-bank deposit share/growth, strict-adjacent ROA/ROE and CTI; ambiguous/mixed-basis values are excluded. CASA/term funding mix/cost and NIM remain explicit nulls without canonical source inputs.
+- Added executive HTML/Markdown brief and JSON benchmarks with coverage/caveats plus synthetic DEC-001 scenario table.
+- Expanded Windows launcher direct entries for Table Extract, Normalize, Verify, Ingest, Benchmark, Campaign and Executive Brief, retaining inventory/extraction/reconciliation/advisor/tests. Ingest presents dry-run then requests explicit apply confirmation.
+- Founder reports 12,653 candidate rows across 173 documents with zero passes before aliases. Console transcript shows the local checkout had only PR #21 (missing PR #22 files/options) and pdfplumber was not installed; this was not a real-document accuracy finding.
+- Verification uses synthetic fixtures and canonical regression only; no local Windows PDFs were accessed. Canonical data remains unchanged.

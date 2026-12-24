@@ -18,6 +18,15 @@ class VerifyCandidatesTests(unittest.TestCase):
         self.assertTrue(all('balance_sheet_integrity_failed' in x['issues'] for x in validate_rows(rows,pdf_root=self.root)))
         rows[2]['normalized_etb_millions']=30; rows[0]['source_sha256']='a'*64
         self.assertIn('source_sha256_mismatch',validate_rows(rows,pdf_root=self.root)[0]['issues'])
+        rows[0]['source_sha256']=self.sha; rows[0]['normalized_value']=102_000_000
+        self.assertIn('scale_consistency_mismatch',validate_rows(rows,pdf_root=self.root)[0]['issues'])
+
+    def test_raw_labels_map_to_canonical_metrics_for_batch_validation(self):
+        candidates=[row('',100,'Total assets',self.sha),row('',70,'Total liabilities',self.sha),row('',30,'Total equity',self.sha)]
+        for item in candidates: item.pop('metric',None)
+        checks=validate_rows(candidates,pdf_root=self.root)
+        self.assertEqual([item['metric'] for item in checks],['assets','liabilities','equity'])
+        self.assertTrue(all(item['valid_for_human_approval'] for item in checks))
 
     def test_adjacent_balance_missing_is_diagnostic(self):
         r=row('assets',100,'Total assets',self.sha); r['opening_balance_value']=''; r['adjacent_year_closing_value']='90'
