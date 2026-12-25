@@ -134,3 +134,11 @@ PRs #14–#18 are merged; latest main is `e85b029721439fc9ce70cd2122cd1c73f7a871
 ## Task completion record
 
 For each task record: code/files, fixture/source inputs actually used, test command/results, limitations, reviewer/approval needs, and date. Scaffolding, empty schemas, or a plan alone never satisfies acceptance.
+
+## PR #24 — review pending
+
+| ID | Task | State | Evidence / remaining limitation |
+|---|---|---|---|
+| RESEARCH-002 | Institutional benchmark and campaign workspaces | IMPLEMENTED / REVIEW_REQUIRED | Self-contained HTML/CSS/inline JS; static generation, JS syntax, existing app tests pass. Browser interaction/accessibility and stakeholder design review remain needed. |
+| DATA-004 | Candidate label and validation diagnostics | IMPLEMENTED / REVIEW_REQUIRED | Alias matcher, grouped 1% balance identity, hash-cached PDF verification, read-only CSV diagnostics; synthetic fixtures only, real candidate data inaccessible. |
+| RESEARCH-003 | Benchmark CLI dataset alias | TESTED | `--dataset` accepted as alias for `--input`; CLI fixture uses canonical dataset. |

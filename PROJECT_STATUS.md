@@ -104,3 +104,10 @@ Update after each substantial accepted task. Record factual state, dated commit,
 - Unified launcher now asks before dependency installation and launches reconciliation in picker mode.
 - Founder guide documents the `D:\FinSight` pilot workflow, expected outputs, optional registry reconciliation, resume limitations and sanitization.
 - Validated in this environment: 66 JS groups, 27 Python tests, dataset regression pass, `py_compile` and `git diff --check`. No native Windows or real-PDF run.
+
+## Update — 2026-12-19 — PR #24 implementation status
+
+- The current worktree adds the executive benchmark terminal and interactive campaign-economics HTML exports, a candidate diagnostics CLI, broader IFRS aliases, grouped balance-sheet validation and the benchmarking `--dataset` alias.
+- Verification observed: 83 Data Factory tests pass (one expected Pillow skip), 68 JS groups pass, Python compilation and generated inline-JS syntax checks pass, and the canonical dataset regression gate passes at 262 observations / 30 sources / 10 institutions. Local real-document candidate files/PDFs were not available; no real rows were processed and no canonical data changed.
+- Interactive finance workspaces are synthetic/output interfaces over benchmark inputs; they do not infer uncovered financial observations, approve candidates, or establish causality. The campaign model carries explicit planning/DiD guardrails.
+- PR creation and CI review remain pending.

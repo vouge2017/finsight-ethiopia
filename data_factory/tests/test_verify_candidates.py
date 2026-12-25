@@ -14,6 +14,8 @@ class VerifyCandidatesTests(unittest.TestCase):
     def test_integrity_scale_and_citation_checks(self):
         rows=[row('assets',100,'Total assets',self.sha),row('liabilities',70,'Total liabilities',self.sha),row('equity',30,'Total equity',self.sha)]
         self.assertTrue(all(x['valid_for_human_approval'] for x in validate_rows(rows,pdf_root=self.root)))
+        rows[2]['normalized_etb_millions']=29; rows[2]['normalized_value']=29_000_000
+        self.assertTrue(all(x['checks']['balance_sheet_integrity']=='pass' for x in validate_rows(rows,pdf_root=self.root)))
         rows[2]['normalized_etb_millions']=28; rows[2]['normalized_value']=28_000_000
         self.assertTrue(all('balance_sheet_integrity_failed' in x['issues'] for x in validate_rows(rows,pdf_root=self.root)))
         rows[2]['normalized_etb_millions']=30; rows[0]['source_sha256']='a'*64

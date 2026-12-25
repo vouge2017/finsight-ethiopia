@@ -1,4 +1,4 @@
-import sys, unittest
+import sys, unittest, subprocess, tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from research.benchmarking_engine import build_benchmarks
@@ -43,9 +43,19 @@ class BenchmarkTests(unittest.TestCase):
         self.assertAlmostEqual(a['roa_pct'],6/88*100)
         self.assertTrue(any(e.get('comparative_verified') for e in a['ratio_evidence']['roa']['balances']))
 
+    def test_cli_accepts_dataset_alias(self):
+        root=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)/'benchmarks.json'
+            proc=subprocess.run([sys.executable,str(root/'research'/'benchmarking_engine.py'),'--dataset',str(root/'data'/'verified_dataset.json'),'--output',str(out)],capture_output=True,text=True)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertTrue(out.exists())
+
     def test_brief_calls_out_synthetic_scenarios_and_coverage(self):
         from scripts.run_deposit_campaign_simulation import simulate
         md,page=build_brief(build_benchmarks(self.dataset()),simulate())
         self.assertIn('synthetic',md.casefold()); self.assertIn('incomplete',page.casefold()); self.assertIn('not quantified',md.casefold()); self.assertIn('p.10',md)
+        for feature in ('id="year"','id="scale"','Print Board Pack','Strategic Positioning','Audit Provenance','@media print','id="coverage"'):
+            self.assertIn(feature,page)
 
 if __name__=='__main__': unittest.main()
