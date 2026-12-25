@@ -10,13 +10,16 @@ from difflib import SequenceMatcher
 from typing import Any
 
 ALIASES: dict[str, tuple[str, ...]] = {
-    "assets": ("total assets", "total asset"),
+    "assets": ("total assets", "total asset", "assets total"),
     "cash_and_bank_balances": ("cash and bank balances", "cash and balances with banks", "cash and balances with cbe", "cash and balances with national bank of ethiopia", "cash and balances with nbe", "cash and cash equivalents", "cash in hand and balances with banks"),
     "loans_and_advances_to_customers": ("loans and advances to customers", "loans and advances to customers net", "loans and advances", "customer loans and advances", "loans to customers"),
     "investment_securities": ("investment securities", "treasury bills", "nbe bills", "national bank bills", "securities at amortised cost", "investment in treasury bills"),
     "property_plant_equipment": ("property plant and equipment", "property, plant and equipment", "property and equipment", "fixed assets"),
     "liabilities": ("total liabilities", "total liability"),
-    "deposits": ("customer deposits", "customers deposits", "deposits from customers", "deposits", "total deposits"),
+    "deposits": ("customer deposits", "customers deposits", "deposits from customers", "due to customers", "deposits", "total deposits", "customer accounts and deposits"),
+    "savings_deposits": ("savings deposits", "savings accounts", "saving deposits"),
+    "demand_deposits": ("demand deposits", "current account deposits", "current deposits", "checking deposits"),
+    "term_deposits": ("fixed time deposits", "fixed deposits", "time deposits", "term deposits", "fixed term deposits"),
     "deposits_from_financial_institutions": ("deposits from financial institutions", "deposits from banks and other financial institutions", "due to banks and financial institutions"),
     "borrowings": ("borrowings", "borrowings from banks", "loans from financial institutions"),
     "equity": ("total equity", "total shareholders equity", "shareholders equity", "total owners equity", "owners equity", "shareholders funds"),

@@ -7,7 +7,7 @@ class LineItemMatcherTests(unittest.TestCase):
           'Cash and balances with CBE':'cash_and_bank_balances',
           'Loans and advances to customers':'loans_and_advances_to_customers',
           'Treasury Bills':'investment_securities','Property, plant and equipment':'property_plant_equipment',
-          'Total Assets':'assets','Customer deposits':'deposits','Deposits from financial institutions':'deposits_from_financial_institutions',
+          'Total Assets':'assets','Customer deposits':'deposits','Deposits from customers':'deposits','Due to customers':'deposits','Savings deposits':'savings_deposits','Demand deposits':'demand_deposits','Fixed time deposits':'term_deposits','Gross loans':'gross_loans','Deposits from financial institutions':'deposits_from_financial_institutions',
           'Borrowings':'borrowings','Total Liabilities':'liabilities','Paid up capital':'share_capital',
           'Legal reserve':'legal_reserve','Retained earnings':'retained_earnings','Total Equity':'equity',
           'Interest income':'interest_income','Interest expense':'interest_expense','Net interest income':'nii',

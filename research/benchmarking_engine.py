@@ -125,7 +125,7 @@ def load_dataset(path:Path)->dict[str,Any]: return json.loads(path.read_text(enc
 
 
 def main()->int:
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--input',type=Path,default=Path(__file__).resolve().parents[1]/'data'/'verified_dataset.json'); p.add_argument('--output',type=Path,required=True); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--input','--dataset',dest='input',type=Path,default=Path(__file__).resolve().parents[1]/'data'/'verified_dataset.json'); p.add_argument('--output',type=Path,required=True); a=p.parse_args()
     try:
         report=build_benchmarks(load_dataset(a.input)); a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); print(f"Benchmark report: {len(report['metrics'])} bank-year rows; {len(report['rankings'])} ranked values; unavailable inputs remain null. Output: {a.output}"); return 0
     except Exception as exc: print(f'[ERROR] {type(exc).__name__}: {exc}',file=__import__('sys').stderr); return 1

@@ -18,7 +18,10 @@ class CampaignCliTests(unittest.TestCase):
             csv_path=module.export_csv(result,Path(t)/'18_Advisor_Reports'/'demo.csv')
             html_path=module.export_html(result,Path(t)/'18_Advisor_Reports'/'demo.html')
             self.assertIn('Conservative',csv_path.read_text(encoding='utf-8-sig'))
-            self.assertIn('synthetic',html_path.read_text(encoding='utf-8').casefold())
+            html=html_path.read_text(encoding='utf-8').casefold()
+            self.assertIn('synthetic',html)
+            for feature in ('eligible segment size','asset yield %','id="matrix"','breakeven frontier','did readiness'):
+                self.assertIn(feature,html)
             try:
                 import PIL  # noqa: F401
             except ImportError:

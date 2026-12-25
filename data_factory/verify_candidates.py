@@ -48,6 +48,7 @@ def _metric(row: dict[str, Any]) -> str:
 
 def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root: Path | None = None) -> list[dict[str, Any]]:
     results=[]
+    hash_cache: dict[Path,str]={}
     grouped: dict[tuple[str,str,str],dict[str,list[float]]]={}
     for row in rows:
         metric=_metric(row)
@@ -97,10 +98,12 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
             else:
                 if not source.is_file(): issues.append("source_pdf_not_found")
                 else:
-                    digest=hashlib.sha256()
-                    with source.open('rb') as stream:
-                        for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
-                    if digest.hexdigest().casefold()!=sha.casefold(): issues.append("source_sha256_mismatch")
+                    if source not in hash_cache:
+                        digest=hashlib.sha256()
+                        with source.open('rb') as stream:
+                            for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
+                        hash_cache[source]=digest.hexdigest().casefold()
+                    if hash_cache[source]!=sha.casefold(): issues.append("source_sha256_mismatch")
         raw=_num(row,"raw_value","raw_value_token"); multiplier=_num(row,"unit_multiplier")
         stated=_num(row,"normalized_value")
         if raw is not None and multiplier is not None and stated is not None:
@@ -120,7 +123,9 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
                 issues.append("MISSING_ADJACENT_OPENING_BALANCE")
             elif abs(opening-prior_close)>max(abs(prior_close)*tolerance,1e-9):
                 issues.append("adjacent_opening_balance_mismatch")
-        result={"row_number":i,"metric":metric or None,"line_item_match":{"confidence":match.get('confidence'),"method":match.get('method'),"matched_alias":match.get('matched_alias')},"checks":{"balance_sheet_integrity":"fail" if "balance_sheet_integrity_failed" in issues else "pass_or_not_applicable","scale_consistency":"fail" if "scale_consistency_mismatch" in issues else "pass_or_unverified","adjacent_year_opening_balance":"fail" if any(x in issues for x in ("MISSING_ADJACENT_OPENING_BALANCE","adjacent_opening_balance_mismatch")) else "pass_or_not_applicable","source_citation":"fail" if any(x in issues for x in ("invalid_or_missing_source_page","missing_printed_page_review","missing_table_title","invalid_or_missing_document_sha256")) else "pass"},"issues":issues,"warnings":warnings,"valid_for_human_approval":not issues}
+        bs_applicable=metric in {"assets","liabilities","equity"}
+        bs_group_pass=not bs_applicable or (key in grouped and all(k in grouped[key] for k in ("assets","liabilities","equity")) and key not in balance_errors)
+        result={"row_number":i,"metric":metric or None,"line_item_match":{"confidence":match.get('confidence'),"method":match.get('method'),"matched_alias":match.get('matched_alias')},"checks":{"balance_sheet_integrity":"fail" if "balance_sheet_integrity_failed" in issues else ("pass" if bs_applicable and bs_group_pass else "pass_or_not_applicable"),"scale_consistency":"fail" if "scale_consistency_mismatch" in issues else "pass_or_unverified","adjacent_year_opening_balance":"fail" if any(x in issues for x in ("MISSING_ADJACENT_OPENING_BALANCE","adjacent_opening_balance_mismatch")) else "pass_or_not_applicable","source_citation":"fail" if any(x in issues for x in ("invalid_or_missing_source_page","missing_printed_page_review","missing_table_title","invalid_or_missing_document_sha256")) else "pass"},"issues":issues,"warnings":warnings,"valid_for_human_approval":not issues}
         results.append(result)
     return results
 

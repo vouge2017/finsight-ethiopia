@@ -69,3 +69,11 @@
 - Expanded Windows launcher direct entries for Table Extract, Normalize, Verify, Ingest, Benchmark, Campaign and Executive Brief, retaining inventory/extraction/reconciliation/advisor/tests. Ingest presents dry-run then requests explicit apply confirmation.
 - Founder reports 12,653 candidate rows across 173 documents with zero passes before aliases. Console transcript shows the local checkout had only PR #21 (missing PR #22 files/options) and pdfplumber was not installed; this was not a real-document accuracy finding.
 - Verification uses synthetic fixtures and canonical regression only; no local Windows PDFs were accessed. Canonical data remains unchanged.
+
+## 2026-12-19 — PR #24 institutional workspace and candidate triage
+
+- Replaced the static executive brief HTML with a self-contained embedded-data workspace: fiscal-year selection, ETB M/B scale, sorting, dark/light theme, print styles, coverage-aware league table, inline SVG sparkline/share bars, positioning chart, ratio range strips, bank detail/audit drawer, and null/coverage caveats. The Markdown output remains.
+- Reworked the campaign HTML export into an offline ALCO sensitivity workspace with live synthetic assumption controls, funding/spread/payback/cost metrics, two-way sensitivity matrix, scenario summary and explicit DiD readiness caveat. No inputs are presented as observed data or a recommendation.
+- Added read-only candidate diagnostics for exact unmapped-label frequencies, unit-scale detection and fiscal-year header parsing; expanded Ethiopian IFRS aliases and cached repeat PDF hashes during candidate validation; grouped balance-sheet equality check remains a validation gate.
+- Added `--dataset` as alias for `--input` to benchmarking CLI. Canonical dataset was not changed; real candidate PDFs/CSVs were not present.
+- Verification: 83 Data Factory tests pass (1 expected Pillow skip) in a temporary venv with pypdf; 68 JS test groups pass; Python compile passes; generated inline JS passes Node syntax checks; dataset regression passes at 262 observations / 30 sources / 10 institutions. This is fixture/software verification, not real-document extraction accuracy.
