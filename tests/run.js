@@ -594,8 +594,9 @@ test('DF-WIN-002: unified batch launcher avoids fragile parenthesized IF blocks 
   assert.ok(!/^\s*if\b.*\(\s*$/im.test(bat), 'no multi-line IF parenthesis blocks that cmd.exe can misparse');
   assert.ok(!/^\s*\)\s*$/m.test(bat), 'no detached block-closing parentheses remain');
   assert.ok(bat.includes('if exist "data_factory\\.venv\\Scripts\\python.exe" goto :venv_ready'));
-  assert.ok(bat.includes('choice /c 1234560'));
-  assert.ok(bat.includes('if errorlevel 7 goto :exit'));
+  assert.ok(bat.includes('choice /c 123456789ABCD0'));
+  assert.ok(bat.includes('if errorlevel 14 goto :exit'));
+  for (const tool of ['table_extract.py','normalize_tables.py','verify_candidates.py','ingest_verified_data.py','benchmarking_engine.py','run_deposit_campaign_simulation.py','build_executive_brief.py']) assert.ok(bat.includes(tool), `menu includes ${tool}`);
   assert.ok(bat.includes(':python_ready') && bat.includes(':menu'));
 });
 

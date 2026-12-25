@@ -14,6 +14,7 @@ class NormalizeTablesTests(unittest.TestCase):
         self.assertEqual(result['unit_scale']['label'],'ETB Thousands')
         self.assertEqual(result['review_status'],'candidate_not_verified')
         self.assertEqual(result['candidates'][0]['normalized_period']['fiscal_year'],2024)
+        self.assertEqual(result['candidates'][0]['canonical_metric_id'],'assets')
 
     def test_batch_outputs_summary_and_isolates_bad_input(self):
         with tempfile.TemporaryDirectory() as t:

@@ -37,7 +37,7 @@ jobs:
       - name: Install declared Data Factory dependencies
         run: python -m pip install -r data_factory/requirements.txt
       - name: Byte-compile all Data Factory modules
-        run: python -m py_compile data_factory/inventory.py data_factory/extract_text.py data_factory/reconcile_registry.py data_factory/advisor_reports.py data_factory/table_extract.py data_factory/evaluate_gold_pages.py data_factory/text_quality_report.py
+        run: python -m py_compile data_factory/inventory.py data_factory/extract_text.py data_factory/reconcile_registry.py data_factory/advisor_reports.py data_factory/table_extract.py data_factory/evaluate_gold_pages.py data_factory/text_quality_report.py data_factory/normalize_tables.py data_factory/verify_candidates.py data_factory/ingest_verified_data.py data_factory/line_item_matcher.py research/benchmarking_engine.py research/build_executive_brief.py scripts/run_deposit_campaign_simulation.py
       - name: Run the Python test suite on Windows
         run: python -m unittest discover -s data_factory/tests -v
       - name: Launcher static checks (PowerShell)
@@ -50,5 +50,6 @@ jobs:
           if ($bat -notmatch 'reconcile_registry\.py') { Write-Error 'launcher lost reconciliation entry'; exit 1 }
           if ($bat -match '(?im)^\s*if\b[^\r\n]*\(\s*$') { Write-Error 'launcher contains fragile multi-line IF block'; exit 1 }
           if ($bat -match '(?m)^\s*\)\s*$') { Write-Error 'launcher contains a detached block closer'; exit 1 }
-          if ($bat -notmatch 'choice /c 1234560') { Write-Error 'launcher menu choice routing is missing'; exit 1 }
+          if ($bat -notmatch 'choice /c 123456789ABCD0') { Write-Error 'launcher menu choice routing is missing'; exit 1 }
+          foreach ($tool in @('table_extract.py','normalize_tables.py','verify_candidates.py','ingest_verified_data.py','benchmarking_engine.py','run_deposit_campaign_simulation.py','build_executive_brief.py')) { if ($bat -notmatch [regex]::Escape($tool)) { Write-Error "launcher lost $tool entry"; exit 1 } }
           Write-Host 'Launcher static checks passed (menu behavior itself remains a founder pilot step).'
