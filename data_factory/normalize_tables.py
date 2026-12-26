@@ -18,6 +18,46 @@ DATE_MONTH_FIRST = re.compile(r"\b(?:as\s+at\s+)?(January|February|March|April|M
 UNIT_PATTERNS = ((re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s*['’]?\s*000\b|\b(?:ETB|Birr)\s+thousands?\b", re.I), 1000.0, "ETB Thousands"), (re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s+millions?\b", re.I), 1000000.0, "ETB Millions"), (re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s+billions?\b", re.I), 1000000000.0, "ETB Billions"))
 
 
+INSTITUTION_ALIASES = {
+    "wegagen": ("wegagen-bank", "wegagen"), "dashen": ("dashen-bank", "dashen"),
+    "cbe": ("commercial-bank-of-ethiopia", "commercial-bank-ethiopia", "cbe"),
+    "cbo": ("cooperative-bank-of-oromia", "cooperative-bank-oromia", "cbo"),
+    "boa": ("bank-of-abyssinia", "abyssinia-bank", "boa"),
+    "nib": ("nib-international-bank", "nib-bank", "nib"),
+    "hibret": ("hibret-bank", "united-bank-ethiopia", "hibret"),
+    "awash": ("awash-international-bank", "awash-bank", "awash"),
+    "zemen": ("zemen-bank", "zemen"),
+}
+SHA256_PATTERN = re.compile(r"(?i)(?:^|[^0-9a-f])([0-9a-f]{64})(?:$|[^0-9a-f])")
+
+
+def extract_sha256(value: Any) -> str | None:
+    match=SHA256_PATTERN.search(str(value or ""))
+    return match.group(1).casefold() if match else None
+
+
+def institution_from_filename(filename: str) -> tuple[str | None,str]:
+    cooked=re.sub(r"[^a-z0-9]+","-",str(filename or "").casefold()).strip("-")
+    matches=set()
+    for institution,aliases in INSTITUTION_ALIASES.items():
+        for alias in aliases:
+            key=re.sub(r"[^a-z0-9]+","-",alias.casefold()).strip("-")
+            if re.search(rf"(?:^|-){re.escape(key)}(?:-|$)",cooked): matches.add(institution)
+    return (next(iter(matches)),"filename") if len(matches)==1 else (None,"unknown")
+
+
+def fiscal_year_from_filename(filename: str) -> tuple[str | None,str]:
+    matches=[];searchable=str(filename or "").replace("\\","/")
+    for match in YEAR.finditer(searchable):
+        start=int(match.group("year"));end_token=match.group("next")
+        if not end_token: continue
+        end=int(("20"+end_token) if len(end_token)==2 else end_token)
+        if abs(end-start)!=1: continue
+        matches.append(f"{start}/{str(end)[-2:]}")
+    distinct=set(matches)
+    return (next(iter(distinct)),"filename") if len(distinct)==1 else (None,"unknown")
+
+
 def normalize_header(header: Any) -> dict[str, Any]:
     raw = str(header or "").strip()
     restated = bool(re.search(r"\brestated\b", raw, re.I))
@@ -91,58 +131,111 @@ def unit_scale(payload: dict[str, Any]) -> dict[str, Any]:
             if item: found.append(item)
     text_factors={item["multiplier"] for item in found}
     factors=list(vals)
+    if vals=={1.0} and len(text_factors)==1 and next(iter(text_factors))!=1.0:
+        item=next(x for x in found if x["multiplier"]==next(iter(text_factors)))
+        return {"label":item["label"],"multiplier":item["multiplier"],"status":"candidate_from_text_unit_label","evidence_labels":sorted({x['label'] for x in found}),"overrode_generic_currency_multiplier":True}
     if len(vals)>1 or len(text_factors)>1 or (vals and text_factors and vals != text_factors):
         return {"label":None,"multiplier":None,"status":"missing_or_conflicting_unit_scale","evidence_labels":sorted({x['label'] for x in found})}
     if len(vals)==1:
-        factor=next(iter(vals));label={1.0:"ETB",1000.0:"ETB Thousands",1000000.0:"ETB Millions",1000000000.0:"ETB Billions"}.get(factor,f"ETB scale x{factor:g}")
+        factor=next(iter(vals))
+        if factor==1.0 and not found:
+            return {"label":"unverified","multiplier":None,"status":"unverified_scale","evidence_labels":[]}
+        label={1.0:"ETB",1000.0:"ETB Thousands",1000000.0:"ETB Millions",1000000000.0:"ETB Billions"}.get(factor,f"ETB scale x{factor:g}")
         return {"label":label,"multiplier":factor,"status":"candidate_from_extractor_metadata"}
     if len(text_factors)==1:
         item=found[0]
         return {"label":item["label"],"multiplier":item["multiplier"],"status":"candidate_from_text_unit_label","evidence_labels":sorted({x['label'] for x in found})}
-    return {"label":None,"multiplier":None,"status":"missing_or_conflicting_unit_scale"}
+    return {"label":"unverified","multiplier":None,"status":"unverified_scale","evidence_labels":sorted({x["label"] for x in found})}
 
 
-def normalize_payload(payload: dict[str, Any], source_file: str = "", source_sha256: str | None = None) -> dict[str, Any]:
+def deduplicate_candidates(candidates: list[dict[str, Any]]) -> tuple[list[dict[str, Any]],int]:
+    kept: dict[tuple[Any,...],dict[str,Any]]={}; collapsed=0
+    for candidate in candidates:
+        period=(candidate.get("normalized_period") or {}).get("normalized") or candidate.get("fiscal_year") or candidate.get("period_raw")
+        key=(candidate.get("source_document_id"),candidate.get("source_pdf_page"),candidate.get("row_label_verbatim"),period,candidate.get("raw_value_token"))
+        if key in kept:
+            kept[key]["duplicate_count"]=int(kept[key].get("duplicate_count",1))+1; collapsed+=1
+        else:
+            kept[key]=dict(candidate); kept[key]["duplicate_count"]=max(1,int(candidate.get("duplicate_count",1) or 1))
+    return list(kept.values()),collapsed
+
+
+def normalize_payload(payload: dict[str, Any], source_file: str = "", source_sha256: str | None = None, filename: str | None = None) -> dict[str, Any]:
     statement, method = classify_statement(payload)
+    source_name=str(filename or payload.get("source_pdf_name") or payload.get("source_relative_path") or source_file or "")
+    institution_id,institution_source=institution_from_filename(source_name)
+    filename_period,filename_period_source=fiscal_year_from_filename(source_name)
+    digest=source_sha256 or payload.get("source_sha256") or extract_sha256(payload.get("source_document_id"))
     candidates=[]
     for cell in payload.get("candidates", []):
         match=match_line_item(cell.get("row_label_verbatim"))
-        candidates.append({**cell, "normalized_period": normalize_header(cell.get("column_heading_verbatim")), "statement_type_candidate": statement, **match})
-    return {"schema_version":"1.0", "source_candidate_file":source_file, "source_document_id":payload.get("source_document_id"), "source_sha256":source_sha256 or payload.get("source_sha256"),
-      "source_pdf_name":payload.get("source_pdf_name"), "source_relative_path":payload.get("source_relative_path"), "statement_type_candidate":statement, "classification_method":method,
-      "unit_scale":unit_scale(payload), "review_status":"candidate_not_verified", "candidates":candidates,
-      "important_note":"Normalization and statement classification are review aids only. Verify source pages, fiscal period, statement basis, restatements, and unit scale before use; no canonical dataset is modified."}
+        period=normalize_header(cell.get("column_heading_verbatim"))
+        has_header_period=period.get("fiscal_year") is not None
+        fiscal_year=period.get("normalized") if has_header_period else filename_period
+        fiscal_source="header" if has_header_period else ("filename" if filename_period else "unknown")
+        candidates.append({**cell,"normalized_period":period,"period_raw":str(cell.get("column_heading_verbatim") or "") if has_header_period else None,"column_type":"period" if has_header_period else cell.get("column_type") or "value","institution_id":institution_id,"institution_id_source":institution_source,"fiscal_year":fiscal_year,"fiscal_year_source":fiscal_source,"statement_type_candidate":statement,**match})
+    candidates,duplicates_collapsed=deduplicate_candidates(candidates)
+    scale=unit_scale(payload)
+    return {"schema_version":"1.0","source_candidate_file":source_file,"source_document_id":payload.get("source_document_id"),"source_sha256":digest,
+      "source_pdf_name":source_name or None,"source_relative_path":payload.get("source_relative_path"),"institution_id":institution_id,"institution_id_source":institution_source,
+      "fiscal_year":filename_period,"fiscal_year_source":filename_period_source,"statement_type_candidate":statement,"classification_method":method,
+      "unit_scale":scale,"duplicates_collapsed":duplicates_collapsed,"review_status":"candidate_not_verified","candidates":candidates,
+      "important_note":"Filename/header identity and unit scales are candidates only. Verify exact institution, period, scale and PDF evidence; no canonical dataset is modified."}
 
 
 def run(input_dir: Path, output_dir: Path, pdf_root: Path | None = None) -> dict[str, int]:
     if not input_dir.is_dir(): raise ValueError(f"Input directory not found: {input_dir}")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    files=sorted(input_dir.rglob("table_candidates_*.json"))
-    done=0; errors=[]; review_rows=[]
+    output_dir.mkdir(parents=True,exist_ok=True); files=sorted(input_dir.rglob("table_candidates_*.json"))
+    done=0;errors=[];review_rows=[];duplicates_collapsed=0
     for path in files:
         try:
-            payload=json.loads(path.read_text(encoding="utf-8"))
-            digest=payload.get("source_sha256")
-            if not digest and pdf_root is not None and payload.get("source_relative_path"):
-                source=(pdf_root/str(payload["source_relative_path"])).resolve()
-                source.relative_to(pdf_root.resolve())
+            payload=json.loads(path.read_text(encoding="utf-8")); filename=str(payload.get("source_pdf_name") or payload.get("source_relative_path") or path.stem)
+            digest=payload.get("source_sha256") or extract_sha256(payload.get("source_document_id"))
+            if not digest and pdf_root is not None:
+                rel=str(payload.get("source_relative_path") or filename)
+                source=(pdf_root/rel).resolve();source.relative_to(pdf_root.resolve())
                 if source.is_file():
                     h=hashlib.sha256()
                     with source.open("rb") as stream:
                         for chunk in iter(lambda:stream.read(1024*1024),b""): h.update(chunk)
                     digest=h.hexdigest()
-            result=normalize_payload(payload, path.name, digest)
-            target=output_dir / f"normalized_{path.stem}.json"
-            target.write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+            result=normalize_payload(payload,path.name,digest,filename)
+            duplicates_collapsed+=result.get("duplicates_collapsed",0)
+            target=output_dir/f"normalized_{path.stem}.json"
+            target.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            scale=result["unit_scale"]
             for cell in result["candidates"]:
-                review_rows.append({"source_candidate_file":path.name,"source_document_id":result.get("source_document_id"),"source_sha256":cell.get("source_sha256") or result.get("source_sha256"),"source_pdf_name":result.get("source_pdf_name"),"source_relative_path":result.get("source_relative_path"),"table_title_candidate":cell.get("table_title_candidate"),"metric":cell.get("canonical_metric_id"),"line_item_match_confidence":cell.get("confidence"),"line_item_match_method":cell.get("method"),"statement_type_candidate":result["statement_type_candidate"],"unit_scale_candidate":result["unit_scale"]["label"],"row_label_verbatim":cell.get("row_label_verbatim"),"period_raw":cell.get("column_heading_verbatim"),"period_normalized":cell.get("normalized_period",{}).get("normalized"),"raw_value_token":cell.get("raw_value_token"),"raw_unit":result["unit_scale"]["label"],"normalized_value":cell.get("normalized_value"),"normalized_etb_millions":(float(cell["normalized_value"])/1_000_000 if cell.get("normalized_value") is not None and cell.get("unit_multiplier") is not None and cell.get("currency")=="ETB" else None),"unit_multiplier":cell.get("unit_multiplier"),"currency":cell.get("currency"),"source_pdf_page":cell.get("source_pdf_page"),"review_status":"candidate_not_verified"})
+                unit_multiplier=scale.get("multiplier")
+                normalized_value=cell.get("normalized_value")
+                review_rows.append({
+                    "source_candidate_file":path.name,"source_document_id":result.get("source_document_id"),"source_sha256":result.get("source_sha256"),
+                    "source_pdf_name":result.get("source_pdf_name"),"source_relative_path":result.get("source_relative_path") or filename,
+                    "institution_id":cell.get("institution_id"),"institution_id_source":cell.get("institution_id_source"),
+                    "fiscal_year":cell.get("fiscal_year"),"fiscal_year_source":cell.get("fiscal_year_source"),
+                    "table_title_candidate":cell.get("table_title_candidate"),"metric":cell.get("canonical_metric_id"),
+                    "line_item_match_confidence":cell.get("confidence"),"line_item_match_method":cell.get("method"),
+                    "statement_type_candidate":result["statement_type_candidate"],"unit_scale_candidate":scale["label"],"unit_scale_status":scale["status"],
+                    "row_label_verbatim":cell.get("row_label_verbatim"),"period_raw":cell.get("period_raw"),
+                    "period_normalized":cell.get("fiscal_year"),"column_type":cell.get("column_type") or "value",
+                    "raw_value_token":cell.get("raw_value_token"),"raw_unit":scale["label"],"normalized_value":normalized_value,
+                    "normalized_etb_millions":(float(normalized_value)/1_000_000 if normalized_value is not None and unit_multiplier is not None and (cell.get("currency") or "ETB")=="ETB" else None),
+                    "unit_multiplier":unit_multiplier,"currency":cell.get("currency") or ("ETB" if scale.get("multiplier") is not None else None),
+                    "source_pdf_page":cell.get("source_pdf_page"),"printed_page_reviewed":"","duplicate_count":cell.get("duplicate_count",1),"review_status":"candidate_not_verified"})
             done+=1
         except Exception as exc: errors.append({"file":str(path),"error":f"{type(exc).__name__}: {exc}"})
-    with (output_dir / "financial_review_candidates.csv").open("w",newline="",encoding="utf-8-sig") as stream:
-        fields=["source_candidate_file","source_document_id","source_sha256","source_pdf_name","source_relative_path","table_title_candidate","metric","line_item_match_confidence","line_item_match_method","statement_type_candidate","unit_scale_candidate","row_label_verbatim","period_raw","period_normalized","raw_value_token","raw_unit","normalized_value","normalized_etb_millions","unit_multiplier","currency","source_pdf_page","review_status"]
-        writer=csv.DictWriter(stream,fieldnames=fields); writer.writeheader(); writer.writerows(review_rows)
-    (output_dir / "normalization_summary.json").write_text(json.dumps({"files_found":len(files),"files_normalized":done,"candidate_rows":len(review_rows),"errors":errors,"review_required":True},indent=2)+"\n",encoding="utf-8")
-    return {"files_found":len(files),"files_normalized":done,"candidate_rows":len(review_rows),"errors":len(errors)}
+    deduped={};
+    for row in review_rows:
+        key=(row.get("source_document_id"),row.get("source_pdf_page"),row.get("row_label_verbatim"),row.get("period_normalized"),row.get("raw_value_token"))
+        if key in deduped:
+            deduped[key]["duplicate_count"]+=int(row.get("duplicate_count",1) or 1);duplicates_collapsed+=int(row.get("duplicate_count",1) or 1)
+        else: deduped[key]=dict(row)
+    review_rows=list(deduped.values())
+    fields=["source_candidate_file","source_document_id","source_sha256","source_pdf_name","source_relative_path","institution_id","institution_id_source","fiscal_year","fiscal_year_source","table_title_candidate","metric","line_item_match_confidence","line_item_match_method","statement_type_candidate","unit_scale_candidate","unit_scale_status","row_label_verbatim","period_raw","period_normalized","column_type","raw_value_token","raw_unit","normalized_value","normalized_etb_millions","unit_multiplier","currency","source_pdf_page","printed_page_reviewed","duplicate_count","review_status"]
+    with (output_dir/"financial_review_candidates.csv").open("w",newline="",encoding="utf-8-sig") as stream:
+        writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader();writer.writerows(review_rows)
+    summary={"files_found":len(files),"files_normalized":done,"candidate_rows":len(review_rows),"duplicates_collapsed":duplicates_collapsed,"errors":errors,"review_required":True}
+    (output_dir/"normalization_summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
+    return {"files_found":len(files),"files_normalized":done,"candidate_rows":len(review_rows),"duplicates_collapsed":duplicates_collapsed,"errors":len(errors)}
 
 
 def main() -> int:

@@ -11,6 +11,16 @@ from pathlib import Path
 from typing import Any
 
 HASH = re.compile(r"^[0-9a-f]{64}$", re.I)
+SHA_IN_TEXT = re.compile(r"(?i)(?:^|[^0-9a-f])([0-9a-f]{64})(?:$|[^0-9a-f])")
+
+
+def _source_sha(row: dict[str, Any]) -> str:
+    for value in (row.get("source_sha256"),row.get("sha256"),row.get("source_document_id")):
+        text=str(value or "").strip()
+        if HASH.fullmatch(text): return text.casefold()
+        match=SHA_IN_TEXT.search(text)
+        if match: return match.group(1).casefold()
+    return ""
 try:
     from .line_item_matcher import ALIASES, match_line_item
     from .normalize_tables import normalize_header
@@ -58,6 +68,28 @@ def _period(row: dict[str, Any]) -> str:
     return ""
 
 
+def _find_source_pdf(pdf_root: Path, relative: str, filename: str) -> tuple[Path | None,str]:
+    root=pdf_root.resolve()
+    relative=relative.replace("\\","/")
+    if relative:
+        candidate=(root/relative).resolve()
+        try: candidate.relative_to(root)
+        except ValueError: return None,"path_outside_root"
+        if candidate.is_file(): return candidate,"found"
+    name=Path(filename or relative).name
+    if not name: return None,"file_missing"
+    matches=[p.resolve() for p in root.rglob(name) if p.is_file()]
+    if len(matches)==1:
+        try: matches[0].relative_to(root)
+        except ValueError: return None,"path_outside_root"
+        return matches[0],"found_by_filename"
+    return None,"file_missing" if not matches else "ambiguous_filename"
+
+
+def _is_true(value: Any) -> bool:
+    return value is True or str(value or "").strip().casefold() in {"true","1","yes","y","reviewed"}
+
+
 def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root: Path | None = None) -> list[dict[str, Any]]:
     results=[]
     hash_cache: dict[Path,str]={}
@@ -83,7 +115,7 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
         issues=[]; warnings=[]; match=_metric_match(row); metric=str(match.get('canonical_metric_id') or '')
         key=(str(row.get("institution_id") or ""),_period(row),str(row.get("source_document_id") or ""))
         page=_num(row,"source_pdf_page","pdf_page")
-        sha=str(row.get("source_sha256") or row.get("sha256") or "").strip()
+        sha=_source_sha(row)
         title=str(row.get("table_title") or row.get("table_title_candidate") or row.get("statement_or_section") or "").strip()
         if not row.get("institution_id"): issues.append("missing_institution_id")
         if not row.get("source_document_id"): issues.append("missing_source_document_id")
@@ -93,29 +125,36 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
         value=_num(row,"normalized_etb_millions","value")
         if value is None: issues.append("missing_or_invalid_normalized_value")
         if _num(row,"raw_value","raw_value_token") is None: issues.append("missing_original_raw_value")
+        unit_multiplier=_num(row,"unit_multiplier")
+        unit_label=str(row.get("unit_scale_candidate") or row.get("raw_unit") or "").strip().casefold()
+        unit_status=str(row.get("unit_scale_status") or "").strip().casefold()
         if not (row.get("raw_unit") or row.get("unit_scale_candidate")): issues.append("missing_original_unit")
+        if unit_status=="unverified_scale" or unit_label=="unverified" or unit_multiplier is None or (unit_label=="etb" and not unit_status):
+            issues.append("unit_scale_unverified")
         if page is None or page < 1 or int(page) != page: issues.append("invalid_or_missing_source_page")
         if not row.get("printed_page"): issues.append("missing_printed_page_review")
+        if not _is_true(row.get("printed_page_reviewed")): issues.append("printed_page_not_reviewer_confirmed")
         if not title: issues.append("missing_table_title")
         if not HASH.fullmatch(sha): issues.append("invalid_or_missing_document_sha256")
-        relative=str(row.get("source_relative_path") or "").strip()
+        relative=str(row.get("source_relative_path") or "").strip(); filename=str(row.get("source_pdf_name") or "").strip()
+        source_hash_status="not_verifiable"
         if pdf_root is None:
             issues.append("source_pdf_root_required_for_hash_verification")
-        elif not relative:
-            issues.append("missing_source_relative_path")
         else:
-            source=(pdf_root/relative).resolve()
-            try: source.relative_to(pdf_root.resolve())
-            except ValueError: issues.append("source_path_outside_pdf_root")
-            else:
-                if not source.is_file(): issues.append("source_pdf_not_found")
-                else:
-                    if source not in hash_cache:
-                        digest=hashlib.sha256()
-                        with source.open('rb') as stream:
-                            for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
-                        hash_cache[source]=digest.hexdigest().casefold()
-                    if hash_cache[source]!=sha.casefold(): issues.append("source_sha256_mismatch")
+            source,source_status=_find_source_pdf(pdf_root,relative,filename)
+            if source_status=="path_outside_root":
+                source_hash_status="path_outside_root";issues.append("source_path_outside_pdf_root")
+            elif source is None:
+                source_hash_status="file_missing" if source_status=="file_missing" else source_status
+                issues.append("source_pdf_not_found" if source_status=="file_missing" else "source_pdf_filename_ambiguous")
+            elif HASH.fullmatch(sha):
+                if source not in hash_cache:
+                    digest=hashlib.sha256()
+                    with source.open('rb') as stream:
+                        for chunk in iter(lambda:stream.read(1024*1024),b''): digest.update(chunk)
+                    hash_cache[source]=digest.hexdigest().casefold()
+                source_hash_status="match" if hash_cache[source]==sha else "mismatch"
+                if source_hash_status=="mismatch": issues.append("source_sha256_mismatch")
         raw=_num(row,"raw_value","raw_value_token"); multiplier=_num(row,"unit_multiplier")
         stated=_num(row,"normalized_value")
         if raw is not None and multiplier is not None and stated is not None:
@@ -137,9 +176,23 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
                 issues.append("adjacent_opening_balance_mismatch")
         bs_applicable=metric in {"assets","liabilities","equity"}
         bs_group_pass=not bs_applicable or (key in grouped and all(k in grouped[key] for k in ("assets","liabilities","equity")) and key not in balance_errors)
-        result={"row_number":i,"metric":metric or None,"line_item_match":{"confidence":match.get('confidence'),"method":match.get('method'),"matched_alias":match.get('matched_alias')},"checks":{"balance_sheet_integrity":"fail" if "balance_sheet_integrity_failed" in issues else ("pass" if bs_applicable and bs_group_pass else "pass_or_not_applicable"),"scale_consistency":"fail" if "scale_consistency_mismatch" in issues else "pass_or_unverified","adjacent_year_opening_balance":"fail" if any(x in issues for x in ("MISSING_ADJACENT_OPENING_BALANCE","adjacent_opening_balance_mismatch")) else "pass_or_not_applicable","source_citation":"fail" if any(x in issues for x in ("invalid_or_missing_source_page","missing_printed_page_review","missing_table_title","invalid_or_missing_document_sha256")) else "pass"},"issues":issues,"warnings":warnings,"valid_for_human_approval":not issues}
+        result={"row_number":i,"metric":metric or None,"line_item_match":{"confidence":match.get('confidence'),"method":match.get('method'),"matched_alias":match.get('matched_alias')},"checks":{"balance_sheet_integrity":"fail" if "balance_sheet_integrity_failed" in issues else ("pass" if bs_applicable and bs_group_pass else "pass_or_not_applicable"),"scale_consistency":"fail" if "scale_consistency_mismatch" in issues else "pass_or_unverified","adjacent_year_opening_balance":"fail" if any(x in issues for x in ("MISSING_ADJACENT_OPENING_BALANCE","adjacent_opening_balance_mismatch")) else "pass_or_not_applicable","source_citation":"fail" if any(x in issues for x in ("invalid_or_missing_source_page","missing_printed_page_review","printed_page_not_reviewer_confirmed","missing_table_title","invalid_or_missing_document_sha256")) else "pass","source_hash_verification":source_hash_status,"unit_scale":"fail" if "unit_scale_unverified" in issues else "pass"},"issues":issues,"warnings":warnings,"valid_for_human_approval":not issues}
         results.append(result)
     return results
+
+
+def _deduplicate_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]],int]:
+    kept={}; collapsed=0
+    for row in rows:
+        count=max(1,int(_num(row,"duplicate_count") or 1))
+        collapsed+=count-1
+        key=(row.get("source_document_id"),row.get("source_pdf_page") or row.get("pdf_page"),row.get("row_label_verbatim") or row.get("verbatim_line_item"),_period(row),row.get("raw_value_token") or row.get("raw_value"))
+        if key in kept:
+            kept[key]["duplicate_count"]=int(_num(kept[key],"duplicate_count") or 1)+count
+            collapsed+=count
+        else:
+            cooked=dict(row);cooked["duplicate_count"]=count;kept[key]=cooked
+    return list(kept.values()),collapsed
 
 
 def canonical_candidate(row: dict[str, Any], auditor: str, timestamp: str) -> dict[str, Any]:
@@ -157,13 +210,21 @@ def canonical_candidate(row: dict[str, Any], auditor: str, timestamp: str) -> di
 
 
 def run(input_csv: Path, output_dir: Path, mode: str, auditor: str | None = None, input_fn=input, pdf_root: Path | None = None, source_registry: Path | None = None) -> dict[str, Any]:
-    with input_csv.open("r",newline="",encoding="utf-8-sig") as stream: rows=list(csv.DictReader(stream))
+    with input_csv.open("r",newline="",encoding="utf-8-sig") as stream: input_rows=list(csv.DictReader(stream))
+    rows,duplicates_collapsed=_deduplicate_rows(input_rows)
     checks=validate_rows(rows,pdf_root=pdf_root)
     approved=[]; decisions=[]
     if mode == "interactive":
         if not auditor or not auditor.strip(): raise ValueError("Interactive approval requires --auditor")
         for row,check in zip(rows,checks):
             decision="n"; mapping_confirmed=False
+            if row.get("printed_page") and not _is_true(row.get("printed_page_reviewed")):
+                page_reviewed=input_fn(f"Row {check['row_number']} confirm printed page {row.get('printed_page')} against the PDF? [y/N] ").strip().casefold()=="y"
+                if page_reviewed:
+                    row["printed_page_reviewed"]=True
+                    check["issues"]=[issue for issue in check["issues"] if issue!="printed_page_not_reviewer_confirmed"]
+                    check["valid_for_human_approval"]=not check["issues"]
+                    check["checks"]["source_citation"]="fail" if "missing_printed_page_review" in check["issues"] else "pass"
             if check.get('metric'):
                 mapping_confirmed=input_fn(f"Row {check['row_number']} label={row.get('row_label_verbatim')} suggests {check['metric']} (confidence {check.get('line_item_match',{}).get('confidence')}, {check.get('line_item_match',{}).get('method')}). Confirm mapping? [y/N] ").strip().casefold()=="y"
             if check["valid_for_human_approval"] and mapping_confirmed:
@@ -173,7 +234,14 @@ def run(input_csv: Path, output_dir: Path, mode: str, auditor: str | None = None
             decisions.append({**check,"mapping_confirmed":mapping_confirmed,"decision":status})
     else: decisions=checks
     output_dir.mkdir(parents=True,exist_ok=True)
-    report={"source_file":input_csv.name,"mode":mode,"rows_reviewed":len(rows),"rows_valid":sum(r["valid_for_human_approval"] for r in checks),"rows_approved":len(approved),"results":decisions,"approved_records_require_explicit_human_action":True}
+    issue_counts={}
+    for check in checks:
+        for issue in check.get("issues",[]): issue_counts[issue]=issue_counts.get(issue,0)+1
+    hash_status_counts={}
+    for check in checks:
+        status=check.get("checks",{}).get("source_hash_verification","not_verifiable")
+        hash_status_counts[status]=hash_status_counts.get(status,0)+1
+    report={"source_file":input_csv.name,"mode":mode,"rows_input":len(input_rows),"rows_reviewed":len(rows),"duplicates_collapsed":duplicates_collapsed,"rows_valid":sum(r["valid_for_human_approval"] for r in checks),"rows_approved":len(approved),"issue_code_counts":dict(sorted(issue_counts.items())),"source_hash_status_counts":dict(sorted(hash_status_counts.items())),"results":decisions,"approved_records_require_explicit_human_action":True}
     (output_dir/"candidate_verification_report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     if approved:
         target=output_dir/"approved_observations.json"

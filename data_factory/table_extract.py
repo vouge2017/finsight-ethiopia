@@ -64,17 +64,15 @@ def detect_currency(text: str) -> str | None:
 
 
 def detect_unit_multiplier(text: str) -> float | None:
-    """Return the multiplicative factor implied by a printed unit statement.
-
-    Returns None when no unit statement is present (caller records a warning).
-    """
-    lowered = f" {text.casefold()} "
-    for pattern, factor in UNIT_PATTERNS:
-        if pattern in lowered:
-            return factor
-    if "etb" in lowered or "birr" in lowered:
-        return 1.0
-    return None
+    """Return an explicit printed scale; currency alone is not a scale."""
+    import re
+    value=str(text or "")
+    matches=[]
+    scale_patterns=((r"\b(?:ETB|Birr)\s*['’]\s*000\b",1000.0),(r"\b(?:ETB|Birr)\s+(?:in\s+)?thousands?\b",1000.0),(r"\b(?:ETB|Birr)\s+(?:in\s+)?millions?\b|\bETB\s+mn\b",1000000.0),(r"\b(?:ETB|Birr)\s+(?:in\s+)?billions?\b",1000000000.0))
+    for pattern,factor in scale_patterns:
+        if re.search(pattern,value,re.I): matches.append(factor)
+    unique=set(matches)
+    return next(iter(unique)) if len(unique)==1 else None
 
 
 def parse_amount_token(token: str) -> tuple[str | None, float | None, list[str]]:
@@ -131,6 +129,56 @@ def parse_note_reference(label: str) -> tuple[int | None, list[str]]:
 
 def _clean_cell(value: str | None) -> str:
     return (value or "").replace("\n", " ").strip()
+
+
+def _header_period(value: str) -> bool:
+    try:
+        from .normalize_tables import normalize_header
+    except ImportError:
+        from normalize_tables import normalize_header
+    return normalize_header(value).get("fiscal_year") is not None
+
+
+def identify_header_row(table: list[list[Any]]) -> tuple[int, list[str]]:
+    """Choose the strongest early row of period headings; fallback is row zero."""
+    if not table: return 0, []
+    best=(0,-1)
+    cues=("particulars","description","line item","item","note","period","year")
+    for idx,row in enumerate(table[:6]):
+        cells=[_clean_cell(str(c) if c is not None else "") for c in row]
+        periods=sum(_header_period(cell) for cell in cells[1:] if cell)
+        first=cells[0].casefold() if cells else ""
+        cue=any(token in first for token in cues)
+        score=periods*10+int(cue)-idx*.01
+        if periods and (periods>=2 or cue) and score>best[1]: best=(idx,score)
+    header_idx=best[0] if best[1]>=0 else 0
+    return header_idx,[_clean_cell(str(c) if c is not None else "") for c in table[header_idx]]
+
+
+def _nearest_table_title(page: Any, table_obj: Any | None, fallback: str | None) -> str | None:
+    try:
+        lines=page.extract_text_lines()
+    except Exception:
+        lines=[]
+    top=None
+    try: top=float(table_obj.bbox[1]) if table_obj is not None else None
+    except (AttributeError,TypeError,ValueError,IndexError): top=None
+    candidates=[]
+    heading_terms=("statement","financial position","profit or loss","income statement","balance sheet","assets and liabilities","cash flow")
+    for line in lines or []:
+        text=_clean_cell(line.get("text")); lower=text.casefold()
+        line_top=line.get("top")
+        if not text or (top is not None and line_top is not None and float(line_top)>=top): continue
+        is_heading=any(term in lower for term in heading_terms)
+        if detect_unit_multiplier(text) is not None and not is_heading: continue
+        if _header_period(text) and not is_heading: continue
+        candidates.append((float(line_top or 0),text))
+    if candidates:
+        # Prefer the nearest meaningful line that resembles a heading; skip page furniture.
+        relevant=[item for item in candidates if any(term in item[1].casefold() for term in heading_terms)]
+        selected=(relevant or candidates)[-1][1]
+        return selected[:200]
+    return (fallback or None)[:200] if fallback else None
 
 
 def parse_page_selection(selection: str | None) -> list[int] | None:
@@ -205,14 +253,19 @@ def extract_financial_candidates(
             unit = detect_unit_multiplier(header_text[:400])
             currency = detect_currency(header_text[:400])
             try:
-                tables = page.extract_tables() or []
+                table_objects=page.find_tables() if hasattr(page,"find_tables") else []
+                tables=[(obj.extract(),obj) for obj in (table_objects or [])]
+                if not tables: tables=[(table,None) for table in (page.extract_tables() or [])]
             except Exception:  # noqa: BLE001
-                tables = []
-            for table_index, table in enumerate(tables, start=1):
+                try: tables=[(table,None) for table in (page.extract_tables() or [])]
+                except Exception: tables=[]
+            for table_index, (table,table_obj) in enumerate(tables, start=1):
                 if not table or len(table) < 2:
                     continue
-                header_cells = [_clean_cell(cell) for cell in table[0]]
-                for row_index, row in enumerate(table[1:], start=1):
+                header_idx,header_cells=identify_header_row(table)
+                table_title=_nearest_table_title(page,table_obj,title_candidate)
+                for row_index, row in enumerate(table):
+                    if row_index==header_idx: continue
                     cells = [_clean_cell(cell) for cell in row]
                     label = cells[0] if cells else ""
                     if not label:
@@ -223,6 +276,7 @@ def extract_financial_candidates(
                             continue
                         raw, normalized, warnings = parse_amount_token(cell)
                         heading = header_cells[column_index] if column_index < len(header_cells) else ""
+                        is_period=_header_period(heading) if heading else False
                         row_warnings = list(warnings) + list(note_warnings)
                         if not heading:
                             row_warnings.append("column_heading_unavailable")
@@ -234,13 +288,14 @@ def extract_financial_candidates(
                             "status": STATUS,
                             "source_document_id": document_id or "NOT_ASSIGNED",
                             "source_sha256": source_sha256,
-                            "table_title_candidate": title_candidate,
+                            "table_title_candidate": table_title,
                             "source_pdf_page": page_number,
                             "table_index": table_index,
                             "row_index": row_index,
                             "row_label_verbatim": label,
                             "note_reference": note,
                             "column_heading_verbatim": heading or None,
+                            "column_type": "period" if is_period else "value",
                             "raw_value_token": raw,
                             "currency": currency,
                             "unit_multiplier": unit,
