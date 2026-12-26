@@ -3,7 +3,7 @@ from pathlib import Path
 from data_factory.verify_candidates import validate_rows, run
 
 def row(metric,value,label,sha):
-    return {'institution_id':'dashen','source_document_id':'doc_dashen_2024_25','fiscal_year':'2024/25','metric':metric,'normalized_etb_millions':value,'raw_value_token':str(value*1000000),'normalized_value':value*1000000,'unit_multiplier':1,'source_pdf_page':'45','printed_page':'11','table_title':'Statement of Financial Position','source_sha256':sha,'source_relative_path':'report.pdf','row_label_verbatim':label,'unit_scale_candidate':'ETB'}
+    return {'institution_id':'dashen','source_document_id':'doc_dashen_2024_25','fiscal_year':'2024/25','metric':metric,'normalized_etb_millions':value,'raw_value_token':str(value*1000000),'normalized_value':value*1000000,'unit_multiplier':1,'source_pdf_page':'45','printed_page':'11','printed_page_reviewed':'true','table_title':'Statement of Financial Position','source_sha256':sha,'source_relative_path':'report.pdf','row_label_verbatim':label,'unit_scale_candidate':'ETB','unit_scale_status':'candidate_from_extractor_metadata'}
 
 class VerifyCandidatesTests(unittest.TestCase):
     def setUp(self):
@@ -22,6 +22,21 @@ class VerifyCandidatesTests(unittest.TestCase):
         self.assertIn('source_sha256_mismatch',validate_rows(rows,pdf_root=self.root)[0]['issues'])
         rows[0]['source_sha256']=self.sha; rows[0]['normalized_value']=102_000_000
         self.assertIn('scale_consistency_mismatch',validate_rows(rows,pdf_root=self.root)[0]['issues'])
+
+    def test_hash_can_come_from_document_id_and_reports_status_separately(self):
+        r=row('deposits',12,'Customer deposits',self.sha);r['source_sha256']='';r['source_document_id']=self.sha
+        check=validate_rows([r],pdf_root=self.root)[0]
+        self.assertEqual(check['checks']['source_hash_verification'],'match')
+        missing=row('deposits',12,'Customer deposits',self.sha);missing['source_relative_path']='missing.pdf';missing['source_pdf_name']='missing.pdf'
+        check=validate_rows([missing],pdf_root=self.root)[0]
+        self.assertEqual(check['checks']['source_hash_verification'],'file_missing')
+        self.assertIn('source_pdf_not_found',check['issues'])
+
+    def test_unverified_scale_and_unreviewed_printed_page_block_row(self):
+        r=row('deposits',12,'Customer deposits',self.sha);r['unit_scale_candidate']='unverified';r['unit_scale_status']='unverified_scale';r['unit_multiplier']=''
+        self.assertIn('unit_scale_unverified',validate_rows([r],pdf_root=self.root)[0]['issues'])
+        r=row('deposits',12,'Customer deposits',self.sha);r['printed_page_reviewed']='false'
+        self.assertIn('printed_page_not_reviewer_confirmed',validate_rows([r],pdf_root=self.root)[0]['issues'])
 
     def test_raw_labels_map_to_canonical_metrics_for_batch_validation(self):
         candidates=[row('',100,'Total assets',self.sha),row('',70,'Total liabilities',self.sha),row('',30,'Total equity',self.sha)]
@@ -43,6 +58,15 @@ class VerifyCandidatesTests(unittest.TestCase):
     def test_adjacent_balance_missing_is_diagnostic(self):
         r=row('assets',100,'Total assets',self.sha); r['opening_balance_value']=''; r['adjacent_year_closing_value']='90'
         self.assertIn('MISSING_ADJACENT_OPENING_BALANCE',validate_rows([r],pdf_root=self.root)[0]['issues'])
+
+    def test_batch_report_counts_blockers_and_collapsed_duplicates(self):
+        source=self.root/'duplicates.csv';out=self.root/'dupe-review'
+        candidate=row('deposits',12,'Customer deposits',self.sha)
+        with source.open('w',newline='',encoding='utf-8') as f:
+            w=csv.DictWriter(f,fieldnames=list(candidate));w.writeheader();w.writerow(candidate);w.writerow(candidate)
+        report=run(source,out,'batch',pdf_root=self.root)
+        self.assertEqual(report['rows_input'],2);self.assertEqual(report['rows_reviewed'],1);self.assertEqual(report['duplicates_collapsed'],1)
+        self.assertEqual(report['rows_approved'],0);self.assertIn('issue_code_counts',report)
 
     def test_batch_only_reports_and_interactive_requires_explicit_yes(self):
         source=self.root/'candidates.csv'; out=self.root/'review'

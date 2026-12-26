@@ -72,6 +72,39 @@ class TestAmountParsing(unittest.TestCase):
 
 
 class TestSelectedPages(unittest.TestCase):
+    def test_nearest_table_heading_is_captured_before_unit_line(self) -> None:
+        class Page:
+            def extract_text_lines(self):
+                return [{'text':'Annual Report','top':10},{'text':'Statement of Financial Position','top':20},{'text':"In ETB'000",'top':30},{'text':'Following section','top':60}]
+        class Table: bbox=(0,40,500,300)
+        self.assertEqual(te._nearest_table_title(Page(),Table(),'fallback'),'Statement of Financial Position')
+
+    def test_wegagen_page_79_structure_keeps_header_separate_from_value(self) -> None:
+        # Structural regression only: founder's exact header/current/prior values were pending.
+        table=[["Statement of Financial Position"],["Particulars","2016/17",None],["Total assets","<current-year-value>","<prior-year-value>"]]
+        header_index,headers=te.identify_header_row(table)
+        self.assertEqual(header_index,1);self.assertEqual(headers[1],'2016/17')
+        class Page:
+            def extract_text(self): return "Statement of Financial Position\\nIn ETB'000"
+            def extract_tables(self): return [table]
+        class Pdf:
+            pages=[object() for _ in range(78)]+[Page()]
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+        class FakePdfplumber:
+            @staticmethod
+            def open(_path): return Pdf()
+        with _tmpdir() as root:
+            path=root/'Wegagen-Bank-2016-17.pdf';path.write_bytes(b'fixture bytes')
+            with patch.object(te,'pdfplumber',FakePdfplumber):
+                result=te.extract_financial_candidates(path,document_id='a'*64,page_numbers=[79])
+        asset=next(c for c in result['candidates'] if c['row_label_verbatim']=='Total assets')
+        self.assertEqual(asset['source_pdf_page'],79)
+        self.assertEqual(asset['column_heading_verbatim'],'2016/17')
+        self.assertEqual(asset['raw_value_token'],'<current-year-value>')
+        self.assertEqual(asset['unit_multiplier'],1000.0)
+        self.assertIn('Statement of Financial Position',asset['table_title_candidate'])
+
     def test_input_and_legacy_pdf_flags_share_destination_and_output_is_consistent(self) -> None:
         modern = te.build_parser().parse_args(["--input", "source.pdf", "--output", "new-output"])
         legacy = te.build_parser().parse_args(["--pdf", "source.pdf", "--output", "new-output"])
@@ -163,7 +196,10 @@ class TestUnitAndNotes(unittest.TestCase):
     def test_unit_detection(self) -> None:
         self.assertEqual(te.detect_unit_multiplier("Statement of financial position ... ETB '000"), 1000.0)
         self.assertEqual(te.detect_unit_multiplier("in ETB Millions"), 1_000_000.0)
-        self.assertEqual(te.detect_unit_multiplier("Amounts in ETB"), 1.0)
+        self.assertIsNone(te.detect_unit_multiplier("Amounts in ETB"))
+        self.assertEqual(te.detect_unit_multiplier("In ETB'000"), 1000.0)
+        self.assertEqual(te.detect_unit_multiplier("In Birr'000"), 1000.0)
+        self.assertEqual(te.detect_unit_multiplier("ETB millions"), 1_000_000.0)
         self.assertIsNone(te.detect_unit_multiplier("no unit statement here"))
 
     def test_currency_detection(self) -> None:
