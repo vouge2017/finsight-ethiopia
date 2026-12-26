@@ -55,7 +55,7 @@ class BenchmarkTests(unittest.TestCase):
         from scripts.run_deposit_campaign_simulation import simulate
         md,page=build_brief(build_benchmarks(self.dataset()),simulate())
         self.assertIn('synthetic',md.casefold()); self.assertIn('incomplete',page.casefold()); self.assertIn('not quantified',md.casefold()); self.assertIn('p.10',md)
-        for feature in ('id="year"','id="scale"','Print Board Pack','Strategic Positioning','Audit Provenance','@media print','id="coverage"'):
+        for feature in ('id="year"','id="scale"','Print Board Pack','Strategic Positioning','Audit Provenance','@media print','id="coverage"','downloadCsv()','active=r=>','Median growth','Median ROE','range-legend','ROA Pending','Selected top bank'):
             self.assertIn(feature,page)
 
 if __name__=='__main__': unittest.main()

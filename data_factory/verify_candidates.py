@@ -13,8 +13,10 @@ from typing import Any
 HASH = re.compile(r"^[0-9a-f]{64}$", re.I)
 try:
     from .line_item_matcher import ALIASES, match_line_item
+    from .normalize_tables import normalize_header
 except ImportError:  # direct script execution from this directory
     from line_item_matcher import ALIASES, match_line_item
+    from normalize_tables import normalize_header
 
 
 def _num(row: dict[str, Any], *keys: str) -> float | None:
@@ -46,6 +48,16 @@ def _metric(row: dict[str, Any]) -> str:
     return str(_metric_match(row).get('canonical_metric_id') or '')
 
 
+def _period(row: dict[str, Any]) -> str:
+    for key in ("fiscal_year", "period_normalized", "period_raw", "period", "column_heading_verbatim"):
+        value=str(row.get(key) or "").strip()
+        if value:
+            parsed=normalize_header(value)
+            if parsed.get("fiscal_year") is not None:
+                return str(parsed.get("normalized") or value)
+    return ""
+
+
 def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root: Path | None = None) -> list[dict[str, Any]]:
     results=[]
     hash_cache: dict[Path,str]={}
@@ -54,7 +66,7 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
         metric=_metric(row)
         value=_num(row,"normalized_etb_millions","value")
         if metric in {"assets","liabilities","equity"} and value is not None:
-            period=str(row.get("period_normalized") or row.get("fiscal_year") or "")
+            period=_period(row)
             key=(str(row.get("institution_id") or ""),period,str(row.get("source_document_id") or ""))
             grouped.setdefault(key,{}).setdefault(metric,[]).append(value)
     balance_errors={}
@@ -69,13 +81,13 @@ def validate_rows(rows: list[dict[str, Any]], tolerance: float = 0.01, pdf_root:
             if abs(delta)>allowed: balance_errors[key]=delta
     for i,row in enumerate(rows, start=1):
         issues=[]; warnings=[]; match=_metric_match(row); metric=str(match.get('canonical_metric_id') or '')
-        key=(str(row.get("institution_id") or ""),str(row.get("period_normalized") or row.get("fiscal_year") or ""),str(row.get("source_document_id") or ""))
+        key=(str(row.get("institution_id") or ""),_period(row),str(row.get("source_document_id") or ""))
         page=_num(row,"source_pdf_page","pdf_page")
         sha=str(row.get("source_sha256") or row.get("sha256") or "").strip()
         title=str(row.get("table_title") or row.get("table_title_candidate") or row.get("statement_or_section") or "").strip()
         if not row.get("institution_id"): issues.append("missing_institution_id")
         if not row.get("source_document_id"): issues.append("missing_source_document_id")
-        if not (row.get("fiscal_year") or row.get("period_normalized")): issues.append("missing_fiscal_year")
+        if not _period(row): issues.append("missing_fiscal_year")
         if not metric: issues.append("missing_or_unmapped_metric")
         elif float(match.get('confidence') or 0) < 0.80: issues.append("low_line_item_match_confidence")
         value=_num(row,"normalized_etb_millions","value")
@@ -137,7 +149,7 @@ def canonical_candidate(row: dict[str, Any], auditor: str, timestamp: str) -> di
     unit=str(row.get("raw_unit") or row.get("unit_scale_candidate") or "")
     unit_map={"ETB":"Birr","ETB Thousands":"Birr'000","ETB in Thousands":"Birr'000","ETB Millions":"ETB millions","ETB in Millions":"ETB millions"}
     return {"institution_id":row["institution_id"],"source_document_id":row["source_document_id"],
-      "fiscal_year":row.get("fiscal_year") or row.get("period_normalized"),"period_end_date":row.get("period_end_date") or None,
+      "fiscal_year":_period(row),"period_end_date":row.get("period_end_date") or None,
       "metric":metric,"value":value,"raw_value":raw,"raw_unit":unit_map.get(unit,unit),
       "pdf_page":str(row.get("source_pdf_page") or row.get("pdf_page")),"printed_page":row.get("printed_page") or None,
       "statement_or_section":row.get("table_title") or row.get("table_title_candidate") or row.get("statement_or_section"),"verbatim_line_item":row.get("row_label_verbatim") or row.get("verbatim_line_item"),
