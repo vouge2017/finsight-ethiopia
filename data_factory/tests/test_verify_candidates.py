@@ -30,6 +30,16 @@ class VerifyCandidatesTests(unittest.TestCase):
         self.assertEqual([item['metric'] for item in checks],['assets','liabilities','equity'])
         self.assertTrue(all(item['valid_for_human_approval'] for item in checks))
 
+    def test_balance_sheet_totals_reconcile_across_pages_of_same_source(self):
+        rows=[row('assets',100,'Total assets',self.sha),row('liabilities',70,'Total liabilities',self.sha),row('equity',30,'Total equity',self.sha)]
+        rows[0]['source_pdf_page']='8'; rows[1]['source_pdf_page']='9'; rows[2]['source_pdf_page']='10'
+        self.assertTrue(all(x['checks']['balance_sheet_integrity']=='pass' for x in validate_rows(rows,pdf_root=self.root)))
+
+    def test_raw_date_header_normalizes_before_balance_grouping(self):
+        rows=[row('assets',100,'Total assets',self.sha),row('liabilities',70,'Total liabilities',self.sha),row('equity',30,'Total equity',self.sha)]
+        for item in rows: item.pop('fiscal_year',None); item['period_raw']='As at 30 June 2023'; item.pop('period_normalized',None)
+        self.assertTrue(all(x['checks']['balance_sheet_integrity']=='pass' for x in validate_rows(rows,pdf_root=self.root)))
+
     def test_adjacent_balance_missing_is_diagnostic(self):
         r=row('assets',100,'Total assets',self.sha); r['opening_balance_value']=''; r['adjacent_year_closing_value']='90'
         self.assertIn('MISSING_ADJACENT_OPENING_BALANCE',validate_rows([r],pdf_root=self.root)[0]['issues'])

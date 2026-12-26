@@ -11,6 +11,12 @@ class CampaignCliTests(unittest.TestCase):
         self.assertEqual(set(result['scenarios']),{'Conservative','Base','Optimistic'})
         self.assertEqual(result['blended_cost_of_funds_pct'],3.8)
         self.assertTrue(result['channel_mix_valid'])
+        self.assertEqual(result['assumptions']['asset_yield_pct'],13.5)
+        cases=result['scenarios']
+        self.assertAlmostEqual(cases['Conservative']['funded_customers'],cases['Base']['funded_customers']*.70)
+        self.assertAlmostEqual(cases['Optimistic']['funded_customers'],cases['Base']['funded_customers']*1.25)
+        self.assertAlmostEqual(cases['Base']['cost_of_funds_pct'],3.8)
+        self.assertGreater(cases['Base']['estimated_contribution_etb'],0)
 
     def test_csv_and_html_exports(self):
         with tempfile.TemporaryDirectory() as t:
@@ -20,7 +26,7 @@ class CampaignCliTests(unittest.TestCase):
             self.assertIn('Conservative',csv_path.read_text(encoding='utf-8-sig'))
             html=html_path.read_text(encoding='utf-8').casefold()
             self.assertIn('synthetic',html)
-            for feature in ('eligible segment size','asset yield %','id="matrix"','breakeven frontier','did readiness'):
+            for feature in ('eligible segment size','asset yield %','id="matrix"','breakeven frontier','did readiness','1. funnel & reach','2. product mix & rates','3. fixed & acquisition costs','etb \''):
                 self.assertIn(feature,html)
             try:
                 import PIL  # noqa: F401

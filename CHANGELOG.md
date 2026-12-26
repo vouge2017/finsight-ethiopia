@@ -77,3 +77,13 @@
 - Added read-only candidate diagnostics for exact unmapped-label frequencies, unit-scale detection and fiscal-year header parsing; expanded Ethiopian IFRS aliases and cached repeat PDF hashes during candidate validation; grouped balance-sheet equality check remains a validation gate.
 - Added `--dataset` as alias for `--input` to benchmarking CLI. Canonical dataset was not changed; real candidate PDFs/CSVs were not present.
 - Verification: 83 Data Factory tests pass (1 expected Pillow skip) in a temporary venv with pypdf; 68 JS test groups pass; Python compile passes; generated inline JS passes Node syntax checks; dataset regression passes at 262 observations / 30 sources / 10 institutions. This is fixture/software verification, not real-document extraction accuracy.
+
+## 2026-12-19 — PR #25 review fixes: campaign economics, peer coverage, and candidate parsing
+
+- Set the campaign model default asset yield to 13.5% and calculate net interest contribution from asset yield less blended CASA/term funding cost; synchronized the standalone HTML calculator. Scenarios now vary funding conversion at 0.70x / 1.00x / 1.25x and retention at 0.90x / 1.00x / 1.10x (with the existing scenario holding-period factors).
+- Reorganized the 13 live controls into funnel, product/rates, and costs groups; added formatted ETB displays, semantic KPI colors, labeled ROI bar, and a holding-month sensitivity axis with CASA mix stated once.
+- Corrected peer coverage classification to use any displayed metric, moved zero-metric bank-years to pending coverage, defaulted year selection to highest active-bank coverage, and added counts, clear status badges, CSV export, padded/labeled scatter axes and chart legend/range layout.
+- Added text scale parsing for Birr/ETB thousands and millions, date/year parsing for 30 June and June 30 headings, Gregorian year ranges and standalone years; Gregorian pairs preserve accompanying Ethiopian-calendar-year notes rather than misreading the EC year.
+- Added common “Total Capital” and “Saving” labels, and tagged IFRS 9 ECL movement / quarterly-bulletin noise separately in line matching and candidate diagnostics.
+- Verified balance-sheet identity across distinct page numbers within the same document/period group; source-document boundaries remain strict to prevent mixing reports.
+- User-reported prior diagnostic figures (12,653 rows, 1,514 mapped, 17.7% year parsing and 59.4% scale detection) were not independently reproduced: no candidate CSV, diagnostic JSON, or source PDF was present in this checkout. No canonical observations were changed.

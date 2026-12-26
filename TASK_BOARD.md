@@ -142,3 +142,11 @@ For each task record: code/files, fixture/source inputs actually used, test comm
 | RESEARCH-002 | Institutional benchmark and campaign workspaces | IMPLEMENTED / REVIEW_REQUIRED | Self-contained HTML/CSS/inline JS; static generation, JS syntax, existing app tests pass. Browser interaction/accessibility and stakeholder design review remain needed. |
 | DATA-004 | Candidate label and validation diagnostics | IMPLEMENTED / REVIEW_REQUIRED | Alias matcher, grouped 1% balance identity, hash-cached PDF verification, read-only CSV diagnostics; synthetic fixtures only, real candidate data inaccessible. |
 | RESEARCH-003 | Benchmark CLI dataset alias | TESTED | `--dataset` accepted as alias for `--input`; CLI fixture uses canonical dataset. |
+
+## PR #25 — review fixes in progress
+
+| ID | Task | State | Evidence / remaining limitation |
+|---|---|---|---|
+| RESEARCH-002-R | Campaign model and institutional terminal review corrections | IMPLEMENTED / TESTING | Yield/spread math, scenario multipliers, grouped controls, active coverage, labeled chart ranges, export and statuses; generated browser workspaces need stakeholder re-review. |
+| DATA-005 | Candidate scale/date/noise diagnostics | IMPLEMENTED / TESTING | Birr/ETB scale variants, Gregorian/date headers and EC notes, IFRS 9/quarterly noise tags; no actual candidate CSV was available for recalculating founder-reported rates. |
+| DF-BS-XPAGE | Cross-page statement identity | TESTED / REVIEW_REQUIRED | Reconciles different PDF pages grouped within one document/institution/period; never aggregates across source documents. |

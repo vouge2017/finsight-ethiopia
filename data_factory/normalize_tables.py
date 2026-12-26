@@ -12,21 +12,59 @@ except ImportError:  # direct script execution from this directory
 BS = re.compile(r"assets|liabilit|equity|cash and cash equivalents|deposits", re.I)
 PL = re.compile(r"income|revenue|expense|profit|loss|interest|operating", re.I)
 CF = re.compile(r"cash flow|cash generated|operating activities|investing activities|financing activities", re.I)
-YEAR = re.compile(r"(?P<year>20\d{2})(?:\s*[/\-]\s*(?P<next>\d{2,4}))?(?P<restated>\s*\(?\s*restated\s*\)?)?", re.I)
+YEAR = re.compile(r"(?P<year>(?:19|20)\d{2})(?:\s*[/\-–]\s*(?P<next>(?:19|20)?\d{2}))?(?P<restated>\s*\(?\s*restated\s*\)?)?", re.I)
+DATE_DAY_FIRST = re.compile(r"\b(?:as\s+at\s+)?\d{1,2}(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s*,?\s*((?:19|20)\d{2})\b", re.I)
+DATE_MONTH_FIRST = re.compile(r"\b(?:as\s+at\s+)?(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s*((?:19|20)\d{2})\b", re.I)
+UNIT_PATTERNS = ((re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s*['’]?\s*000\b|\b(?:ETB|Birr)\s+thousands?\b", re.I), 1000.0, "ETB Thousands"), (re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s+millions?\b", re.I), 1000000.0, "ETB Millions"), (re.compile(r"\b(?:in\s+)?(?:ETB|Birr)\s+billions?\b", re.I), 1000000000.0, "ETB Billions"))
 
 
 def normalize_header(header: Any) -> dict[str, Any]:
     raw = str(header or "").strip()
-    match = YEAR.search(raw)
-    if not match:
-        return {"raw": raw or None, "fiscal_year": None, "restated": False, "normalized": raw or None}
-    year = int(match.group("year"))
-    nxt = match.group("next")
-    end = int(("20" + nxt) if nxt and len(nxt) == 2 else nxt) if nxt else None
-    restated = bool(match.group("restated"))
-    label = f"{year}/{str(end)[-2:]}" if end else str(year)
-    if restated: label += " Restated"
-    return {"raw": raw, "fiscal_year": year, "fiscal_year_end": end, "restated": restated, "normalized": label}
+    restated = bool(re.search(r"\brestated\b", raw, re.I))
+    # Explicit Gregorian fiscal-year pairs take precedence over any Ethiopian-calendar note.
+    matches=list(YEAR.finditer(raw)); match=next((m for m in matches if m.group("next")),None) or (matches[0] if matches else None)
+    if match and (match.group("next") or re.search(r"\b(?:19|20)\d{2}\s*restated\b", raw, re.I)):
+        year = int(match.group("year")); nxt = match.group("next")
+        end = int(("20" + nxt) if nxt and len(nxt) == 2 else nxt) if nxt else None
+        label = f"{year}/{str(end)[-2:]}" if end else str(year)
+        if restated: label += " Restated"
+        ec = re.search(r"\b((?:19|20)\d{2})\s*(?:E\.?\s*C\.?|Ethiopian calendar)(?![A-Za-z])", raw, re.I)
+        return {"raw": raw, "fiscal_year": year, "fiscal_year_end": end, "restated": restated, "normalized": label, "ethiopian_calendar_year": int(ec.group(1)) if ec else None}
+    date_match = DATE_DAY_FIRST.search(raw) or DATE_MONTH_FIRST.search(raw)
+    if date_match:
+        month = date_match.group(1) if DATE_DAY_FIRST.search(raw) else date_match.group(1)
+        year = int(date_match.group(2)); month_number=__import__('datetime').datetime.strptime(month[:3], '%b').month
+        start = year-1 if month_number == 6 else year
+        end = year
+        label = f"{start}/{str(end)[-2:]}" if month_number == 6 else str(year)
+        if restated: label += " Restated"
+        ec = re.search(r"\b((?:19|20)\d{2})\s*(?:E\.?\s*C\.?|Ethiopian calendar)(?![A-Za-z])", raw, re.I)
+        return {"raw": raw, "fiscal_year": start, "fiscal_year_end": end if month_number == 6 else None, "restated": restated, "normalized": label, "period_end_date": f"{year}-{month_number:02d}", "ethiopian_calendar_year": int(ec.group(1)) if ec else None}
+    ec_only=re.search(r"\b((?:19|20)\d{2})\s*(?:E\.?\s*C\.?|Ethiopian calendar)(?![A-Za-z])",raw,re.I)
+    if ec_only and not (match and match.group("next")):
+        return {"raw":raw,"fiscal_year":None,"restated":restated,"normalized":raw or None,"ethiopian_calendar_year":int(ec_only.group(1))}
+    if match:
+        year=int(match.group("year")); nxt=match.group("next")
+        end=int(("20"+nxt) if nxt and len(nxt)==2 else nxt) if nxt else None
+        label=f"{year}/{str(end)[-2:]}" if end else str(year)
+        if restated: label += " Restated"
+        ec=re.search(r"\b((?:19|20)\d{2})\s*(?:E\.?\s*C\.?|Ethiopian calendar)(?![A-Za-z])",raw,re.I)
+        return {"raw":raw,"fiscal_year":year,"fiscal_year_end":end,"restated":restated,"normalized":label,"ethiopian_calendar_year":int(ec.group(1)) if ec else None}
+    # Do not reinterpret an Ethiopian-calendar-only year as Gregorian; retain it for reviewer triage.
+    ec=re.search(r"\b((?:19|20)\d{2})\s*(?:E\.?\s*C\.?|Ethiopian calendar)(?![A-Za-z])",raw,re.I)
+    if ec: return {"raw":raw,"fiscal_year":None,"restated":restated,"normalized":raw or None,"ethiopian_calendar_year":int(ec.group(1))}
+    standalone=re.search(r"\b((?:19|20)\d{2})\b",raw)
+    if standalone:
+        year=int(standalone.group(1));label=str(year)+(" Restated" if restated else "")
+        return {"raw":raw,"fiscal_year":year,"fiscal_year_end":None,"restated":restated,"normalized":label}
+    return {"raw":raw or None,"fiscal_year":None,"restated":restated,"normalized":raw or None}
+
+
+def detect_unit_text(text: Any) -> dict[str, Any] | None:
+    value=str(text or "")
+    for pattern,multiplier,label in UNIT_PATTERNS:
+        if pattern.search(value): return {"label":label,"multiplier":multiplier}
+    return None
 
 
 def classify_statement(payload: dict[str, Any]) -> tuple[str, str]:
@@ -41,13 +79,27 @@ def classify_statement(payload: dict[str, Any]) -> tuple[str, str]:
 
 
 def unit_scale(payload: dict[str, Any]) -> dict[str, Any]:
-    vals = {c.get("unit_multiplier") for c in payload.get("candidates", []) if c.get("unit_multiplier") is not None}
-    vals.discard(None)
-    factors = list(vals)
-    if len(factors) == 1:
-        factor = float(factors[0]); label = {1.0: "ETB", 1000.0: "ETB Thousands", 1000000.0: "ETB Millions"}.get(factor, f"ETB scale x{factor:g}")
-        return {"label": label, "multiplier": factor, "status": "candidate_from_extractor_metadata"}
-    return {"label": None, "multiplier": None, "status": "missing_or_conflicting_unit_scale"}
+    vals = {float(c.get("unit_multiplier")) for c in payload.get("candidates", []) if c.get("unit_multiplier") is not None}
+    text_fields=("unit","unit_label","currency_unit","raw_unit","unit_scale_candidate","unit_of_measure","table_title_candidate","statement_title","header","column_heading_verbatim")
+    found=[]
+    for key in text_fields:
+        item=detect_unit_text(payload.get(key))
+        if item: found.append(item)
+    for cell in payload.get("candidates", []):
+        for key in text_fields:
+            item=detect_unit_text(cell.get(key))
+            if item: found.append(item)
+    text_factors={item["multiplier"] for item in found}
+    factors=list(vals)
+    if len(vals)>1 or len(text_factors)>1 or (vals and text_factors and vals != text_factors):
+        return {"label":None,"multiplier":None,"status":"missing_or_conflicting_unit_scale","evidence_labels":sorted({x['label'] for x in found})}
+    if len(vals)==1:
+        factor=next(iter(vals));label={1.0:"ETB",1000.0:"ETB Thousands",1000000.0:"ETB Millions",1000000000.0:"ETB Billions"}.get(factor,f"ETB scale x{factor:g}")
+        return {"label":label,"multiplier":factor,"status":"candidate_from_extractor_metadata"}
+    if len(text_factors)==1:
+        item=found[0]
+        return {"label":item["label"],"multiplier":item["multiplier"],"status":"candidate_from_text_unit_label","evidence_labels":sorted({x['label'] for x in found})}
+    return {"label":None,"multiplier":None,"status":"missing_or_conflicting_unit_scale"}
 
 
 def normalize_payload(payload: dict[str, Any], source_file: str = "", source_sha256: str | None = None) -> dict[str, Any]:

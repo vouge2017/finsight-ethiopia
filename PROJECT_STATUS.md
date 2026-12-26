@@ -111,3 +111,9 @@ Update after each substantial accepted task. Record factual state, dated commit,
 - Verification observed: 83 Data Factory tests pass (one expected Pillow skip), 68 JS groups pass, Python compilation and generated inline-JS syntax checks pass, and the canonical dataset regression gate passes at 262 observations / 30 sources / 10 institutions. Local real-document candidate files/PDFs were not available; no real rows were processed and no canonical data changed.
 - Interactive finance workspaces are synthetic/output interfaces over benchmark inputs; they do not infer uncovered financial observations, approve candidates, or establish causality. The campaign model carries explicit planning/DiD guardrails.
 - PR creation and CI review remain pending.
+
+## Update — PR #25 candidate/UI review fixes
+
+- Implemented user-reported review findings on the active FinSight branch: campaign yield-versus-funding-cost math and scenario multipliers; clearer grouped controls and sensitivity labels; active-metric coverage routing, highest-coverage default year, chart tick labels/legends, status badges and active table CSV export; richer unit/date normalization and noise tags.
+- Cross-page balance check is explicitly scoped to Assets/Liabilities/Equity observations from different PDF pages within the same source document, institution and normalized period. It does not combine different source documents.
+- Local checkout contained no `candidate_diagnostics.json`, candidate CSV, or PDF. The 12,653/1,514/17.7%/59.4% figures remain user-reported and were not recalculated here. All parsing additions are heuristic review candidates, not approval or extraction accuracy claims.
